@@ -1,13 +1,13 @@
 <template>
-  <RadioGroupItem
+  <RadioRoot
     :id="inputId"
-    :value="props.value as AcceptableValue"
-    :disabled="props.disabled"
+    :value="String(props.value)"
+    :disabled="isDisabled"
     :aria-labelledby="props.label || $slots.label ? labelId : undefined"
     :aria-describedby="hasDescription ? descriptionId : undefined"
     :class="rowClasses"
-    data-slot="control"
     :data-size="size"
+    @keydown="skipUnusedKeys"
   >
     <span :class="circleClasses" aria-hidden="true" />
     <span class="flex flex-col items-start gap-0.5 text-start">
@@ -28,14 +28,13 @@
         <slot name="description">{{ props.description }}</slot>
       </span>
     </span>
-  </RadioGroupItem>
+  </RadioRoot>
 </template>
 
 <script lang="ts" setup>
-import { computed, inject } from 'vue'
+import { computed, inject, watchEffect } from 'vue'
+import { Radio as RadioRoot } from '@ui-sdk/vue/radio'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
-// See RadioGroup.vue — AcceptableValue omits `boolean` at the type level only.
-import { RadioGroupItem, type AcceptableValue } from 'reka-ui'
 import { useId } from '../../utils/useId'
 import { RadioGroupContextKey } from './types'
 import type { RadioProps } from './types'
@@ -53,8 +52,8 @@ const declaredSlots = defineSlots<{
   description?: () => any
 }>()
 
-// `Radio` is only meaningful inside a `RadioGroup` — reka-ui's RadioGroupItem
-// needs the root context for selection and roving focus. Fail loudly rather
+// `Radio` is only meaningful inside a `RadioGroup` — ui-sdk's Radio
+// needs the group for selection and roving focus. Fail loudly rather
 // than rendering an option that silently never selects.
 const group = inject(RadioGroupContextKey, null)
 if (!group) {
@@ -66,6 +65,18 @@ const padded = computed(() => group.padded.value)
 // A disabled group disables every option; an option can also disable itself.
 const isDisabled = computed(() => group.disabled.value || props.disabled)
 
+watchEffect(() => group.values.set(String(props.value), props.value))
+
+// ui-sdk moves on all four arrows and submits the form on Enter. The group
+// moves along its orientation only, and Enter does nothing.
+const skipUnusedKeys = (event: KeyboardEvent) => {
+  const unused =
+    group.orientation.value === 'horizontal'
+      ? ['Enter', 'ArrowUp', 'ArrowDown']
+      : ['Enter', 'ArrowLeft', 'ArrowRight']
+  if (unused.includes(event.key)) event.preventDefault()
+}
+
 const fallbackId = useId()
 const inputId = computed(() => props.id ?? fallbackId)
 const labelId = computed(() => `${inputId.value}-label`)
@@ -74,7 +85,7 @@ const hasDescription = computed(() =>
   Boolean(props.description || slots.description),
 )
 
-// The whole row is the control: reka-ui renders it as a `role="radio"` button,
+// The whole row is the control: ui-sdk renders it as a `role="radio"` button,
 // so hover, focus and the click target cover the label and description without
 // any click forwarding. Padding just adds the surface.
 const rowClasses = computed(() => {
@@ -106,8 +117,8 @@ const rowClasses = computed(() => {
 
 // The control is a plain span, so the selected state is drawn entirely with
 // border width and colour: a thick ring whose surface-base centre is the hole.
-// `data-state` lives on the RadioGroupItem button (the `group`), not here, so
-// every checked style is written as `group-data-[state=checked]:`.
+// `data-checked` lives on the radio button (the `group`), not here, so every
+// checked style is written as `group-data-[checked]:`.
 // frappe-ui scopes its tokens by property (`outline-*` → border, `surface-*` →
 // background), so the selected ring colour — which lives on the surface scale,
 // matching Checkbox and the Switch "on" state — is applied as an arbitrary
@@ -121,16 +132,16 @@ const circleClasses = computed(() => {
   const { control, offset } =
     size.value === 'md'
       ? {
-          control: 'size-4 group-data-[state=checked]:border-[4.5px]',
+          control: 'size-4 group-data-[checked]:border-[4.5px]',
           offset: 'mt-[2.5px]',
         }
       : size.value === 'sm'
         ? {
-            control: 'size-3.5 group-data-[state=checked]:border-4',
+            control: 'size-3.5 group-data-[checked]:border-4',
             offset: 'mt-[3.5px]',
           }
         : {
-            control: 'size-[13px] group-data-[state=checked]:border-[3.7px]',
+            control: 'size-[13px] group-data-[checked]:border-[3.7px]',
             offset: 'mt-1',
           }
 
@@ -145,7 +156,7 @@ const circleClasses = computed(() => {
     // surface-gray-5 for the selected one, on a plain surface-base fill.
     classes.push(
       'border-outline-gray-3 bg-surface-base',
-      'group-data-[state=checked]:border-[color:var(--surface-gray-5)]',
+      'group-data-[checked]:border-[color:var(--surface-gray-5)]',
     )
     return classes
   }
@@ -157,9 +168,9 @@ const circleClasses = computed(() => {
     // hover both sit on the same button, so they combine in one arbitrary group
     // selector — stacking `group-hover:group-data-[…]:` would instead ask for
     // two nested groups and never match.
-    'group-data-[state=checked]:border-[color:var(--surface-gray-10)]',
-    'group-[[data-state=checked]:hover]:border-[color:var(--surface-gray-9)]',
-    'group-[[data-state=checked]:active]:border-[color:var(--surface-gray-8)]',
+    'group-data-[checked]:border-[color:var(--surface-gray-10)]',
+    'group-[[data-checked]:hover]:border-[color:var(--surface-gray-9)]',
+    'group-[[data-checked]:active]:border-[color:var(--surface-gray-8)]',
   )
   return classes
 })
