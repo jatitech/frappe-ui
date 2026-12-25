@@ -478,7 +478,7 @@ type CommandPaletteItemProps: CommandPaletteItemProps
 type CommandPaletteItemSlotProps: CommandPaletteItemSlotProps
 const CommandPaletteList: unknown
 type CommandPaletteProps: CommandPaletteProps
-type CommandPaletteSelectEvent: CustomEvent<{ originalEvent: PointerEvent; value?: AcceptableValue | undefined; }>
+type CommandPaletteSelectEvent: CustomEvent<{ originalEvent: PointerEvent; value?: CommandPaletteValue | undefined; }>
 type CommandPaletteSlotProps: CommandPaletteSlotProps
 type CommandPaletteValue: string | number | bigint | Record<string, any> | null
 const DateCalendar: unknown
