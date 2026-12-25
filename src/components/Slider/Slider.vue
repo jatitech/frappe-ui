@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, normalizeClass, ref, useAttrs } from 'vue'
 import type { StyleValue } from 'vue'
-import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
+import { injectConfigProviderContext } from 'reka-ui'
+import {
+  Slider as SliderRoot,
+  SliderControl,
+  SliderIndicator,
+  SliderTrack,
+} from '@ui-sdk/vue/slider'
+import { SliderThumb } from './SliderThumb'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
@@ -25,17 +32,17 @@ const model = defineModel<SliderValue>()
 const slots = useReactiveSlots<typeof declaredSlots>()
 
 const attrs = useAttrs()
+const config = injectConfigProviderContext(null)
 
 defineOptions({
   inheritAttrs: false,
 })
 
-// reka-ui's SliderRoot is a generic function component, so `InstanceType` does
-// not apply. The ref only needs `$el`, the rendered root element.
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 
-// The tabbable element is the thumb, not the root, the same reason every
-// caller `aria-*` is re-routed below. A range slider focuses its first thumb.
+// The tabbable element is the range input in each thumb, not the root, the same
+// reason every caller `aria-*` is re-routed below. A range slider focuses its
+// first thumb.
 defineExpose<InputExposed>({
   /** Moves focus to the thumb. A range slider focuses its first thumb. */
   focus: (options?: FocusOptions) =>
@@ -54,10 +61,9 @@ defineExpose<InputExposed>({
 // violation, and the caller's actual intent never reaches the root.
 const rootOnlyAria = new Set(['aria-hidden'])
 
-// Hiding the root is only half of it. reka gives every thumb `tabindex="0"`
-// unless the slider is disabled (`SliderThumbImpl`), so `aria-hidden` alone
-// leaves keyboard focus landing inside a subtree that assistive technology
-// cannot see — the second clause of axe's `aria-hidden-focus`. `inert` takes
+// Hiding the root is only half of it. Every thumb holds a focusable range input
+// unless the slider is disabled, so `aria-hidden` alone leaves keyboard focus
+// landing inside a subtree that assistive technology cannot see — the second clause of axe's `aria-hidden-focus`. `inert` takes
 // them out of the tab order, which is what the caller asked for.
 const isHiddenFromAria = computed(() => {
   const value = attrs['aria-hidden']
@@ -146,9 +152,7 @@ const thumbLabelledBy = computed(() => {
   return labelledBy.value
 })
 
-// reka puts `aria-disabled` on the root but not on the thumb, so without this
-// the element carrying `role="slider"` announces no disabled state. Caller
-// values survive when the prop is not set, same as the error attributes.
+// Caller values survive when the prop is not set, same as the error attributes.
 const thumbDisabled = computed(() => {
   if (props.disabled) return true
   return (attrs['aria-disabled'] as string | boolean | undefined) || undefined
@@ -177,11 +181,9 @@ const thumbDescribedBy = computed(() => {
   return merged || undefined
 })
 
-// A range slider renders one `role="slider"` per value. Unnamed, reka already
-// tells them apart ("Minimum"/"Maximum", or "Value N of M" past two — see
-// `getLabel` in reka-ui). A name of ours overrides that and lands on every
-// thumb at once, so it has to carry the qualifier itself. Same wording as
-// reka's, so a user never meets two vocabularies.
+// A range slider renders one `role="slider"` per value. The slider's name lands
+// on every thumb at once, so each one adds a qualifier to tell them apart. With
+// no name, the qualifier is the name.
 const isRange = computed(() => sliderValue.value.length > 1)
 
 function thumbPart(index: number): string {
@@ -213,9 +215,10 @@ function thumbNameFor(index: number): string | undefined {
   // A referenced name is qualified through `aria-labelledby`, which beats
   // `aria-label`, so setting one here would only delete the reference.
   if (thumbLabelledBy.value) return undefined
-  // Nothing names this slider, so leave reka's own "Minimum"/"Maximum" in
-  // place rather than restate it.
-  if (!callerLabel) return undefined
+  if (!callerLabel) {
+    const part = thumbPart(index)
+    return part[0].toUpperCase() + part.slice(1)
+  }
   return `${callerLabel} ${thumbPart(index)}`
 }
 
@@ -269,7 +272,7 @@ const rootClasses = computed(() => {
 
 const thumbClasses = computed(() => {
   return [
-    'rounded-full bg-surface-base shadow-md ring-gray-600/20 transition-shadow duration-200 ease-out hover:ring-[6px] focus:outline-none dark:bg-surface-gray-10 dark:ring-gray-100/20',
+    'rounded-full bg-surface-base shadow-md ring-gray-600/20 transition-shadow duration-200 ease-out hover:ring-[6px] dark:bg-surface-gray-10 dark:ring-gray-100/20',
     props.size === 'md' ? 'size-5' : 'size-4',
     props.disabled
       ? 'cursor-not-allowed opacity-60 hover:ring-0'
@@ -306,51 +309,61 @@ const onValueCommit = (value: SliderValue) => {
     <SliderRoot
       ref="rootRef"
       :id="inputId"
-      v-model="sliderValue"
+      v-model:value="sliderValue"
+      thumb-alignment="edge"
+      :dir="config?.dir?.value === 'rtl' ? 'rtl' : undefined"
+      :aria-disabled="props.disabled || undefined"
       :class="[rootClasses, hasLabeling ? null : normalizeClass(attrs.class)]"
       :style="hasLabeling ? null : (attrs.style as StyleValue)"
       :max="props.max"
       :min="props.min"
       :step="props.step"
       :disabled="props.disabled"
-      data-slot="control"
       :inert="isHiddenFromAria || undefined"
       v-bind="{ ...dataAttrs, ...rootAttrs }"
       @value-commit="onValueCommit"
     >
-      <SliderTrack :class="trackClasses">
-        <SliderRange v-if="!isBidirectional" :class="rangeClasses" />
-        <div
-          v-else
-          :class="rangeClasses"
-          :style="bidirectionalRangeStyles"
-          data-orientation="horizontal"
-          :data-disabled="props.disabled ? '' : undefined"
-        />
-      </SliderTrack>
-
-      <template v-for="(_, i) in sliderValue" :key="`slider-thumb-${i}`">
-        <!-- The second half of a range thumb's referenced name. Rendered only
-             when the name comes from an id, which is the one case the string
-             qualifier cannot reach. -->
-        <span
-          v-if="isRange && thumbLabelledBy"
-          :id="thumbPartId(i)"
-          class="sr-only"
-        >
-          {{ thumbPart(i) }}
-        </span>
-        <SliderThumb
-          :class="thumbClasses"
-          v-bind="callerAria"
-          :aria-label="thumbNameFor(i)"
-          :aria-labelledby="thumbLabelledByFor(i)"
-          :aria-describedby="thumbDescribedBy"
-          :aria-errormessage="thumbErrorMessage"
-          :aria-invalid="thumbInvalid"
-          :aria-disabled="thumbDisabled"
-        />
-      </template>
+      <SliderControl class="flex h-full w-full items-center">
+        <SliderTrack :class="trackClasses">
+          <SliderIndicator v-if="!isBidirectional" :class="rangeClasses" />
+          <div
+            v-else
+            :class="rangeClasses"
+            :style="bidirectionalRangeStyles"
+            data-orientation="horizontal"
+            :data-disabled="props.disabled ? '' : undefined"
+          />
+          <template
+            v-for="(value, i) in sliderValue"
+            :key="`slider-thumb-${i}`"
+          >
+            <!-- The second half of a range thumb's referenced name. Rendered only
+                 when the name comes from an id, which is the one case the string
+                 qualifier cannot reach. -->
+            <span
+              v-if="isRange && thumbLabelledBy"
+              :id="thumbPartId(i)"
+              class="sr-only"
+            >
+              {{ thumbPart(i) }}
+            </span>
+            <SliderThumb
+              :index="i"
+              :class="thumbClasses"
+              :input="{
+                'aria-valuenow': value,
+                ...callerAria,
+                'aria-label': thumbNameFor(i),
+                'aria-labelledby': thumbLabelledByFor(i),
+                'aria-describedby': thumbDescribedBy,
+                'aria-errormessage': thumbErrorMessage,
+                'aria-invalid': thumbInvalid,
+                'aria-disabled': thumbDisabled,
+              }"
+            />
+          </template>
+        </SliderTrack>
+      </SliderControl>
     </SliderRoot>
     <InputDescription
       v-if="showDescription || $slots.description"

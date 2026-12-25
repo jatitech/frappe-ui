@@ -12,9 +12,9 @@ describe('Slider', () => {
       },
     })
 
-    cy.get('[role="slider"]').focus().trigger('keydown', { key: 'ArrowRight' })
+    cy.get('[role="slider"]').focus().type('{rightarrow}')
     cy.get('@onUpdate').should('have.been.calledWith', [60])
-    cy.get('[role="slider"]').trigger('keydown', { key: 'Home' })
+    cy.get('[role="slider"]').should('be.focused').type('{home}')
     cy.get('@onUpdate').should('have.been.calledWith', [0])
   })
 
@@ -323,7 +323,7 @@ describe('Slider', () => {
     cy.get('.w-64').should('not.have.class', 'w-full')
     // The control still fills that wrapper. Without the `hasLabeling` half of
     // the guard it falls back to `width: auto`, which is zero in a flex parent.
-    cy.get('.w-64 [data-slot="control"]').should('have.class', 'w-full')
+    cy.get('.w-64 [data-slot="slider"]').should('have.class', 'w-full')
 
     cy.mount(Slider, {
       props: { id: 'sl-bare-w', modelValue: [25] },
@@ -504,7 +504,7 @@ describe('Slider', () => {
           modelValue: [25],
         },
       })
-      cy.get('#sl-data').should('have.attr', 'data-slot', 'control')
+      cy.get('#sl-data').should('have.attr', 'data-slot', 'slider')
       cy.get('#sl-data').should('have.attr', 'data-size', 'md')
       cy.get('#sl-data').should('have.attr', 'data-state', 'valid')
       cy.get('#sl-data').should('have.attr', 'data-required', 'true')
@@ -526,7 +526,7 @@ describe('Slider', () => {
     /** The fill's left and right edges, as percentages of the track from its left. */
     function fillEdges() {
       // The range is the only absolutely-positioned element inside the control.
-      return cy.get('[data-slot="control"] .absolute').then(($fill) => {
+      return cy.get('[data-slot="slider"] .absolute').then(($fill) => {
         const fill = $fill[0].getBoundingClientRect()
         const track = $fill[0].parentElement!.getBoundingClientRect()
         const percent = (x: number) =>
