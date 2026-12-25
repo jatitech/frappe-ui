@@ -426,7 +426,7 @@ describe('FloatingWindow', () => {
     // in `<body>` and the assertion holds against the old hardcoded
     // `Teleport to="body"` too, so the test would pass while broken.
     //
-    // Not a hit test: reka puts `pointer-events: none` outside a modal dialog,
+    // Not a hit test: the page behind a modal dialog is inert,
     // so `elementFromPoint` misses the window whatever the paint order is.
     it('paints under a dialog and over page chrome', () => {
       const host = document.createElement('div')

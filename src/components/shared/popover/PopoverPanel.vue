@@ -28,11 +28,10 @@
  * at a fixed spot, so an entrance only puts motion between the press and the
  * content.
  *
- * It owns NO behavior and NO reka root: render it INSIDE a reka
- * `PopoverContent` / `SelectContent` / `ComboboxContent` / `DropdownMenuContent`
- * (or directly). Each consumer keeps its own reka `*Root`, `*Portal`,
- * `*Content`, `FocusScope` and a11y wiring, and renders its contents in the
- * default slot.
+ * It owns NO behavior and NO ui-sdk root: render it INSIDE a ui-sdk
+ * `PopoverContent` / `SelectContent` / `ComboboxContent` (or directly). Each
+ * consumer keeps its own ui-sdk `*Root`, `*Content` and a11y wiring, and
+ * renders its contents in the default slot.
  *
  * It is a thin pass-through: Vue auto-merges any `class`/`style`/attrs onto the
  * single root, so consumers add layout (flex/grid/divide/min-w) without losing
@@ -43,10 +42,9 @@ import './popoverPanel.css'
 
 defineProps<{
   /**
-   * The reka content's `data-state`, forwarded onto the panel element so the
-   * co-located motion CSS is self-contained. Omit when the parent reka
-   * `*Content` already exposes `data-state` and you rely on reka's own state
-   * (the motion CSS matches an ancestor `[data-state]` too).
+   * The popup's open state, forwarded onto the panel element so the
+   * co-located motion CSS is self-contained. Omit when an
+   * ancestor already carries `data-state`: the motion CSS matches that too.
    */
   state?: 'open' | 'closed'
 }>()

@@ -334,7 +334,7 @@ const height15Min = minuteHeight * 15
 
 // Week view puts the card beside the event; the other views centre it below.
 // `align` is always 'center' — the old `placement="center"` was never a valid
-// side and reached reka as one.
+// side and reached the popover as one.
 const popoverSide = computed<PopoverSide>(() =>
   activeView.value === 'Week' ? 'inline-start' : 'bottom',
 )

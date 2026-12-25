@@ -12,13 +12,12 @@
  * either wiring style:
  *   1. the panel element itself, when the consumer passes the `state` prop
  *      (fully self-contained — preferred for new code), or
- *   2. an ancestor reka `*Content` carrying `data-state`, when the consumer
- *      omits `state` and relies on reka's own state (matches how the legacy
- *      selection stylesheet worked).
+ *   2. an ancestor carrying `data-state`, when the consumer omits `state`
+ *      (matches how the legacy selection stylesheet worked).
  * `data-motion` always lives on the panel element.
  *
  * One rhythm, and nothing scales. A ~80ms opacity fade runs on open to mask
- * reka's 1-frame position-settle after mount, and nothing runs on close. A
+ * the frame in which the popup is placed after mount, and nothing runs on close. A
  * panel appears at a fixed spot with no origin to grow from, so an entrance
  * only puts motion between the press and the content.
  */

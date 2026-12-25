@@ -8,7 +8,7 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 
-/** Anything reka-ui's `<*Portal to>` (a Vue `<Teleport>`) accepts. */
+/** Anything a Vue `<Teleport>` accepts as its target. */
 export type PortalTarget = string | HTMLElement
 
 /**
@@ -35,8 +35,8 @@ export function providePortalTarget(
 
 /**
  * Resolve where an overlay teleports: `override` (the component's own
- * `portalTo`), else the host's target, else undefined — which leaves reka-ui on
- * its `'body'` default. See [the spec](../../spec/portal-target.md).
+ * `portalTo`), else the host's target, else undefined — which leaves the
+ * overlay on `<body>`. See [the spec](../../spec/portal-target.md).
  *
  * A `portalTo` prop must stay undefaulted. A `'body'` default outranks the host
  * and silently defeats embedding.

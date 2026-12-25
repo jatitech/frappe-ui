@@ -58,7 +58,7 @@ function portalElement(id: string) {
 }
 
 describe('usePortalTarget', () => {
-  it('resolves to undefined so reka keeps its own body default', () => {
+  it('resolves to undefined so overlays keep their own body default', () => {
     expect(resolve()).toBeUndefined()
   })
 
@@ -125,7 +125,7 @@ describe('overlays honour the host target', () => {
     const app = createApp(Dialog, { open: true, title: 'Embedded' })
     app.provide(portalTargetKey, portal)
     mount(app)
-    // reka's portal only renders once mounted, one tick after app.mount().
+    // The dialog only renders once mounted, one tick after app.mount().
     await nextTick()
 
     expect(portal.querySelector('[role="dialog"]')).not.toBeNull()
@@ -143,12 +143,13 @@ describe('overlays honour the host target', () => {
     mount(app)
     await nextTick()
 
-    expect(explicit.querySelector('[data-slot="content"]')).not.toBeNull()
-    expect(host.querySelector('[data-slot="content"]')).toBeNull()
+    expect(
+      explicit.querySelector('[data-slot="popover-content"]'),
+    ).not.toBeNull()
+    expect(host.querySelector('[data-slot="popover-content"]')).toBeNull()
     host.remove()
     explicit.remove()
   })
-
 })
 
 describe('no component teleports past the host target', () => {
@@ -173,9 +174,13 @@ describe('no component teleports past the host target', () => {
   }
 
   const SCRIPT_BLOCK = /<script\b[^>]*>[\s\S]*?<\/script>/g
-  const TELEPORTING_TAG = /<([A-Z]\w*Portal|Teleport)\b[^>]*>/g
-  const BOUND_TARGET = /(?::|v-bind:)to=/
-  const LITERAL_BODY = /(?::|v-bind:)to="\s*'body'\s*"|(?<!:)\bto="body"/
+  // A `Teleport` takes its target in `to`. A ui-sdk popup takes it in
+  // `container`, on the content part, or on the root for a dialog.
+  const TELEPORTING_TAG =
+    /<(Teleport|DialogRoot|\w*Portal|(?:Popover|HoverCard|Tooltip|Select|Combobox|Menu|Submenu|ContextMenu)Content)\b(?:"[^"]*"|[^>"])*>/g
+  const BOUND_TARGET = /(?::|v-bind:)(?:to|container)=/
+  const LITERAL_BODY =
+    /(?::|v-bind:)(?:to|container)="\s*(?:'body'|document\.body)\s*"|(?<!:)\bto="body"/
 
   it('binds every portal and Teleport to a resolved target', () => {
     const offenders: string[] = []
@@ -192,15 +197,15 @@ describe('no component teleports past the host target', () => {
       for (const [tag, name] of markup.matchAll(TELEPORTING_TAG)) {
         scanned++
         if (!BOUND_TARGET.test(tag)) {
-          offenders.push(`${path}: <${name}> has no :to binding`)
+          offenders.push(`${path}: <${name}> has no :to or :container binding`)
         } else if (LITERAL_BODY.test(tag)) {
           offenders.push(`${path}: <${name}> hardcodes 'body'`)
         }
       }
     }
 
-    // A broken scan would find nothing and pass. There are 24 teleporting tags
-    // across both roots (19 in `src`, 5 in `experimental`), so a drop means the
+    // A broken scan would find nothing and pass. There are 22 teleporting tags
+    // across both roots (18 in `src`, 4 in `experimental`), so a drop means the
     // walk broke, not that the components changed. Kept close to the real count
     // so losing one root fails here instead of passing quietly.
     expect(scanned).toBeGreaterThan(20)

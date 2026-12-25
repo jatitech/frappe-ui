@@ -15,7 +15,7 @@ describe('Tooltip', () => {
   it('Renders', () => {
     cy.mount(Comp)
 
-    cy.get('[data-reka-popper-content-wrapper]').should('not.exist')
+    cy.get('[data-slot="tooltip-content"]').should('not.exist')
     cy.get('button').should('have.attr', 'data-state', 'closed')
 
     cy.get('[role=tooltip]').should('not.exist')

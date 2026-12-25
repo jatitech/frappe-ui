@@ -277,9 +277,8 @@ function syncSelectedMonth(year: number, month: number) {
 // press with nothing focused reports <body> itself as the target — `closest()`
 // from there would see neither.
 //
-// By role, which is what tells an overlay apart from the rest of the page: reka
-// gives dialogs and popovers `dialog`, menus `menu`, selects `listbox`, and each
-// is in the DOM only while open. Tooltips are `tooltip` and so are left out — one
+// By role, which is what tells an overlay apart from the rest of the page:
+// dialogs and popovers are `dialog`, menus `menu`, selects `listbox`, and each is in the DOM only while open. Tooltips are `tooltip` and so are left out — one
 // showing under the pointer is not something the keyboard is talking to.
 const OVERLAY_SELECTOR =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'

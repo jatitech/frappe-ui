@@ -539,8 +539,6 @@ describe('MultiSelect', () => {
 
   // Regression: a Dialog's trapped FocusScope used to steal focus from the
   // portaled popover, so the search input couldn't be focused or typed into.
-  // The fix wraps the popover body in its own FocusScope so it pushes onto
-  // reka's focus-scope stack and pauses the dialog's trap.
   describe('inside a Dialog', () => {
     it('focuses and accepts typing in the popover search input', () => {
       const Wrapper = defineComponent({

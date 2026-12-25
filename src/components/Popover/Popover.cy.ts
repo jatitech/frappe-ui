@@ -62,7 +62,7 @@ describe('Popover', () => {
 
       // Open, then click the trigger again. The trigger click must END closed.
       // Regression: a trigger pointerdown looks "outside" the content, so the
-      // dismissable layer would close it and reka's onOpenToggle would reopen
+      // outside press would close it and the trigger's own click would reopen
       // it — leaving it stuck open (close-then-reopen flicker).
       cy.get('[data-cy="trigger"]').click()
       cy.get('[data-slot="popover-content"]').should('exist')
@@ -71,7 +71,7 @@ describe('Popover', () => {
     })
 
     it('exposes reactive open state and setOpen to the #trigger slot', () => {
-      // The #trigger click is auto-wired by reka, so the slot must NOT bind its
+      // The #trigger click is auto-wired, so the slot must NOT bind its
       // own onClick (that would double-toggle). It can still read `open` to
       // reflect state — e.g. flip a label or a chevron.
       let setOpen: ((value: boolean) => void) | undefined

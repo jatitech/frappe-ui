@@ -35,9 +35,8 @@ const MIN_HEIGHT = 300
  * came down to document order — and a dialog the app renders before the window
  * loses that tie and is unreachable.
  *
- * Popover surfaces sit above both: reka copies a content's z-index onto the
- * teleported wrapper, and every reka content in the library carries `z-[100]`.
- * `IconPicker` was the one exception, at `z-10`, and is corrected here.
+ * Dialogs and popover surfaces open in the browser's top layer, so they sit
+ * above it whatever its z-index.
  */
 const Z_INDEX = 40
 
@@ -86,7 +85,8 @@ export function useFloatingWindow(
     const left = Math.max(0, rect.left)
     const right = Math.min(root.clientWidth, rect.right)
     pageLeft.value = left > 0 ? left + EDGE_MARGIN : 0
-    pageRight.value = right < root.clientWidth ? right - EDGE_MARGIN : root.clientWidth
+    pageRight.value =
+      right < root.clientWidth ? right - EDGE_MARGIN : root.clientWidth
     pageEndGap.value = documentDir() === 'rtl' ? left : root.clientWidth - right
   }
   measurePage()
@@ -99,7 +99,10 @@ export function useFloatingWindow(
         ? pageEndGap.value + EDGE_MARGIN
         : Math.max(
             0,
-            document.documentElement.clientWidth - pageEndGap.value - EDGE_MARGIN - DEFAULT_WIDTH,
+            document.documentElement.clientWidth -
+              pageEndGap.value -
+              EDGE_MARGIN -
+              DEFAULT_WIDTH,
           ),
     y: Math.max(0, viewportHeight.value - DEFAULT_HEIGHT - EDGE_MARGIN),
     width: DEFAULT_WIDTH,
@@ -143,7 +146,12 @@ export function useFloatingWindow(
     if (!storageKey) return
     saved.value = {
       mode: mode.value,
-      rect: { x: x.value, y: y.value, width: width.value, height: height.value },
+      rect: {
+        x: x.value,
+        y: y.value,
+        width: width.value,
+        height: height.value,
+      },
     }
   }
 
@@ -166,9 +174,16 @@ export function useFloatingWindow(
         ? pageRight.value
         : pageRight.value - EDGE_MARGIN
     width.value = Math.min(width.value, right - left)
-    height.value = Math.min(height.value, viewportHeight.value - 2 * EDGE_MARGIN)
+    height.value = Math.min(
+      height.value,
+      viewportHeight.value - 2 * EDGE_MARGIN,
+    )
     x.value = clamp(x.value, left, Math.max(left, right - width.value))
-    y.value = clamp(y.value, EDGE_MARGIN, Math.max(EDGE_MARGIN, viewportHeight.value - height.value - EDGE_MARGIN))
+    y.value = clamp(
+      y.value,
+      EDGE_MARGIN,
+      Math.max(EDGE_MARGIN, viewportHeight.value - height.value - EDGE_MARGIN),
+    )
   }
 
   const dock = () => setMode('docked')
@@ -186,15 +201,35 @@ export function useFloatingWindow(
     if (!isFloating.value) return
     // Bail if the click originated on an interactive element inside the header
     // (button, link, input…) so their own click handlers still fire.
-    if ((event.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')) return
+    if (
+      (event.target as HTMLElement).closest(
+        'button, a, input, select, textarea, [role="button"]',
+      )
+    )
+      return
     event.preventDefault()
     // ponytail: best-effort; synthetic test events have no registered pointer id
-    try { ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId) } catch {}
+    try {
+      ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    } catch {}
     isDragging.value = true
-    const origin = { pointerX: event.clientX, pointerY: event.clientY, x: x.value, y: y.value }
+    const origin = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      x: x.value,
+      y: y.value,
+    }
     const stopMove = useEventListener('pointermove', (e: PointerEvent) => {
-      x.value = clamp(origin.x + e.clientX - origin.pointerX, pageLeft.value, pageRight.value - width.value)
-      y.value = clamp(origin.y + e.clientY - origin.pointerY, 0, viewportHeight.value - height.value)
+      x.value = clamp(
+        origin.x + e.clientX - origin.pointerX,
+        pageLeft.value,
+        pageRight.value - width.value,
+      )
+      y.value = clamp(
+        origin.y + e.clientY - origin.pointerY,
+        0,
+        viewportHeight.value - height.value,
+      )
     })
     const stopDrag = () => {
       isDragging.value = false
@@ -216,7 +251,9 @@ export function useFloatingWindow(
     isResizing.value = true
     event.preventDefault()
     // ponytail: best-effort; synthetic test events have no registered pointer id
-    try { ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId) } catch {}
+    try {
+      ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    } catch {}
     const origin = {
       pointerX: event.clientX,
       pointerY: event.clientY,
@@ -229,15 +266,31 @@ export function useFloatingWindow(
       const dx = e.clientX - origin.pointerX
       const dy = e.clientY - origin.pointerY
       if (dir.x === 1) {
-        width.value = clamp(origin.width + dx, MIN_WIDTH, pageRight.value - pageLeft.value)
+        width.value = clamp(
+          origin.width + dx,
+          MIN_WIDTH,
+          pageRight.value - pageLeft.value,
+        )
       } else if (dir.x === -1) {
-        width.value = clamp(origin.width - dx, MIN_WIDTH, pageRight.value - pageLeft.value)
+        width.value = clamp(
+          origin.width - dx,
+          MIN_WIDTH,
+          pageRight.value - pageLeft.value,
+        )
         x.value = origin.x + origin.width - width.value
       }
       if (dir.y === 1) {
-        height.value = clamp(origin.height + dy, MIN_HEIGHT, viewportHeight.value)
+        height.value = clamp(
+          origin.height + dy,
+          MIN_HEIGHT,
+          viewportHeight.value,
+        )
       } else if (dir.y === -1) {
-        height.value = clamp(origin.height - dy, MIN_HEIGHT, viewportHeight.value)
+        height.value = clamp(
+          origin.height - dy,
+          MIN_HEIGHT,
+          viewportHeight.value,
+        )
         y.value = origin.y + origin.height - height.value
       }
     })
@@ -254,7 +307,11 @@ export function useFloatingWindow(
 
   /** Resize by a fixed delta — the keyboard path on the bottom-right corner. */
   function resizeBy(dx: number, dy: number) {
-    width.value = clamp(width.value + dx, MIN_WIDTH, pageRight.value - pageLeft.value)
+    width.value = clamp(
+      width.value + dx,
+      MIN_WIDTH,
+      pageRight.value - pageLeft.value,
+    )
     height.value = clamp(height.value + dy, MIN_HEIGHT, viewportHeight.value)
     persist()
   }

@@ -614,8 +614,8 @@ describe('<SidebarItem /> collapsed tooltip side', () => {
         cy.mount(() =>
           navSide ? h(DesktopShell, { navSide }, { sidebar }) : sidebar(),
         )
-        cy.get('[data-slot=trigger]').trigger('pointermove')
-        cy.get('[data-slot=trigger]').trigger('focus')
+        cy.get('[data-slot=tooltip-trigger]').trigger('pointermove')
+        cy.get('[data-slot=tooltip-trigger]').trigger('focus')
         cy.contains('[data-side]', 'Reports').should(
           'have.attr',
           'data-side',

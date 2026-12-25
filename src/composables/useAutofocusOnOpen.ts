@@ -11,22 +11,16 @@ import { watch, nextTick, toValue, type MaybeRefOrGetter } from 'vue'
  *   first time a dialog opens, the browser focuses the marked element; on
  *   subsequent opens it logs "Autofocus processing was blocked because a
  *   document already has a focused element" and does nothing.
- * - Reka UI's `FocusScope` emits `mountAutoFocus` only when
- *   `previouslyFocusedElement` is **not** inside the container. The browser
- *   autofocus on first open puts focus inside the container, which causes
- *   Reka to suppress its event — so consumers can't rely on it either.
- * - The same `FocusScope`, when `trap-focus` is on, runs a `MutationObserver`
- *   that can re-focus the container on reopens because its
- *   `lastFocusedElementRef` still points to the previous instance's element.
+ * - The dialog focuses its own first target on open, which need not be the
+ *   element the app marked.
  *
- * Driving autofocus from app reactivity sidesteps all three: we own the
+ * Driving autofocus from app reactivity sidesteps both: we own the
  * "focus on every open" semantic and don't fight the library or browser.
  *
  * Implementation notes:
  *
  * - We wait for `nextTick` so the new content is committed to the DOM, then
- *   one `requestAnimationFrame` so any pending microtasks (notably Reka's
- *   `MutationObserver` callback) drain first — our focus is the last word.
+ *   one `requestAnimationFrame` so the dialog has taken focus first — our focus is the last word.
  * - The container lookup is scoped via `getContainer()` so nested dialogs
  *   each focus their own `[autofocus]`, not the first one in document order.
  * - If `[autofocus]` is set on a non-focusable wrapper, we walk into it and

@@ -32,8 +32,8 @@ describe('Dialog description', () => {
   })
 
   // Most custom dialogs have no `message`. Pointing aria-describedby at a
-  // description that never renders is a dangling reference, and reka warned
-  // about it every time such a dialog opened.
+  // description that never renders is a dangling reference, and a dialog
+  // library may warn about it on every open.
   it('has no dangling description without a message', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { app, content } = await openDialog({ title: 'Rename' })

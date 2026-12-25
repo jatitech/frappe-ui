@@ -3,7 +3,7 @@
     The popover every drawn event opens — a grid pill, a month pill, an agenda
     row — so `#event-popover-content` behaves the same wherever an event is
     shown. Controlled rather than trigger-driven: a single click opens it only
-    after a 200ms wait, so a double click can edit the event instead. Reka's
+    after a 200ms wait, so a double click can edit the event instead. The popover's
     trigger toggles on click with no such delay, so `update:open` is honoured
     only on the way down — Escape and outside-click still close it.
   -->

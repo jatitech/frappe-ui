@@ -1233,8 +1233,8 @@ describe('Combobox', () => {
       })
 
       // Native <button> without a negative tabindex — browser includes it
-      // in the default tab order. If reka's ComboboxTrigger ever creeps
-      // back into this path it will set tabindex=-1 and this will fail.
+      // in the default tab order. A combobox trigger part may set
+      // tabindex=-1, and then this fails.
       cy.get('[data-slot="combobox-trigger"]')
         .should('have.prop', 'tagName', 'BUTTON')
         .should(($btn) => {
@@ -1428,8 +1428,7 @@ describe('Combobox', () => {
 
   // Regression: a Dialog's trapped FocusScope used to steal focus from the
   // portaled popover, so the in-popover search input couldn't be focused or
-  // typed into. The FocusScope inside ComboboxContent pushes onto reka's
-  // focus-scope stack on open and pauses the dialog's trap.
+  // typed into.
   describe('inside a Dialog', () => {
     it('focuses and accepts typing in the popover search input (button mode)', () => {
       const Wrapper = defineComponent({
