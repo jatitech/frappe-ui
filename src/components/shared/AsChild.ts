@@ -12,6 +12,7 @@ const CHILD_WINS = new Set([
   'id',
   'type',
   'data-slot',
+  'data-state',
   'aria-label',
   'aria-labelledby',
 ])

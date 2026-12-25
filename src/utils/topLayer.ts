@@ -9,10 +9,9 @@ import type { ObjectDirective } from 'vue'
  * The browser's own popover box styles are reset inline; the caller still
  * positions the element. Returns a function that undoes it.
  */
-export function keepAboveDialogs(el: HTMLElement): () => void {
-  if (typeof el.showPopover !== 'function') return () => {}
-  el.popover = 'manual'
-  Object.assign(el.style, {
+export function keepAboveDialogs(
+  el: HTMLElement,
+  reset: Partial<CSSStyleDeclaration> = {
     inset: 'auto',
     margin: '0',
     padding: '0',
@@ -20,7 +19,11 @@ export function keepAboveDialogs(el: HTMLElement): () => void {
     overflow: 'visible',
     background: 'none',
     color: 'inherit',
-  })
+  },
+): () => void {
+  if (typeof el.showPopover !== 'function') return () => {}
+  el.popover = 'manual'
+  Object.assign(el.style, reset)
   // A second show has to leave the top layer first to come back on top.
   if (el.matches(':popover-open')) el.hidePopover()
   el.showPopover()
@@ -38,22 +41,32 @@ function drop(el: HTMLElement) {
   releases.delete(el)
 }
 
-function raise(el: HTMLElement) {
+// What a styled element placed with `left` and `top` still has to undo.
+const STYLED_RESET = {
+  right: 'auto',
+  bottom: 'auto',
+  margin: '0',
+  overflow: 'visible',
+  color: 'inherit',
+}
+
+function raise(el: HTMLElement, styled = false) {
   drop(el)
-  releases.set(el, keepAboveDialogs(el))
+  releases.set(el, keepAboveDialogs(el, styled ? STYLED_RESET : undefined))
 }
 
 /**
  * `keepAboveDialogs` while the value is true. Put it on an unstyled element
  * around the floating content, because the reset styles are inline. The content
- * positions itself with `fixed`.
+ * positions itself with `fixed`. With `.styled` it goes on the content itself,
+ * which then keeps its own padding, border and background.
  */
-export const vAboveDialogs: ObjectDirective<HTMLElement, boolean> = {
-  mounted(el, { value }) {
-    if (value) raise(el)
+export const vAboveDialogs: ObjectDirective<HTMLElement, boolean, 'styled'> = {
+  mounted(el, { value, modifiers }) {
+    if (value) raise(el, modifiers.styled)
   },
-  updated(el, { value, oldValue }) {
-    if (value && !oldValue) raise(el)
+  updated(el, { value, oldValue, modifiers }) {
+    if (value && !oldValue) raise(el, modifiers.styled)
     else if (!value && oldValue) drop(el)
   },
   beforeUnmount: drop,

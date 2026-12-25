@@ -1,68 +1,67 @@
 <template>
   <Teleport :to="portalTarget ?? 'body'">
-    <div v-above-dialogs="open && items.length > 0">
-      <div
-        v-if="open && items.length"
-        ref="tooltipEl"
-        data-slot="chart-tooltip"
-        class="pointer-events-none fixed z-[100] max-w-xs rounded-6 bg-surface-elevation-2 px-3 py-2 shadow-lg"
-        :style="style"
-        :dir="dir"
-        role="tooltip"
-      >
-        <slot :label="label" :items="items" :rows="rows">
-          <div v-if="label" class="mb-2 text-p-sm text-ink-gray-5">
-            {{ label }}
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <div
-              v-for="item in seriesItems"
-              :key="item.name"
-              class="flex items-center justify-between gap-5 text-p-sm"
-            >
-              <span class="flex min-w-0 items-center gap-2">
-                <span
-                  class="size-2 shrink-0 rounded-1"
-                  :style="{ backgroundColor: item.color }"
-                />
-                <span class="truncate text-ink-gray-6">{{ item.label }}</span>
-              </span>
+    <div
+      v-if="open && items.length"
+      ref="tooltipEl"
+      v-above-dialogs.styled="true"
+      data-slot="chart-tooltip"
+      class="pointer-events-none fixed z-[100] max-w-xs rounded-6 bg-surface-elevation-2 px-3 py-2 shadow-lg"
+      :style="style"
+      :dir="dir"
+      role="tooltip"
+    >
+      <slot :label="label" :items="items" :rows="rows">
+        <div v-if="label" class="mb-2 text-p-sm text-ink-gray-5">
+          {{ label }}
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div
+            v-for="item in seriesItems"
+            :key="item.name"
+            class="flex items-center justify-between gap-5 text-p-sm"
+          >
+            <span class="flex min-w-0 items-center gap-2">
               <span
-                class="shrink-0 text-p-sm-semibold tabular-nums text-ink-gray-8"
+                class="size-2 shrink-0 rounded-1"
+                :style="{ backgroundColor: item.color }"
+              />
+              <span class="truncate text-ink-gray-6">{{ item.label }}</span>
+            </span>
+            <span
+              class="shrink-0 text-p-sm-semibold tabular-nums text-ink-gray-8"
+            >
+              {{ item.formattedValue }}
+              <span
+                v-if="item.percent !== undefined"
+                class="text-p-sm text-ink-gray-5"
               >
-                {{ item.formattedValue }}
-                <span
-                  v-if="item.percent !== undefined"
-                  class="text-p-sm text-ink-gray-5"
-                >
-                  {{ formatPercent(item.percent) }}
-                </span>
+                {{ formatPercent(item.percent) }}
               </span>
-            </div>
+            </span>
           </div>
+        </div>
 
-          <!-- Context rows carry no swatch: a swatch says the reader can find
+        <!-- Context rows carry no swatch: a swatch says the reader can find
              this on the plot, and a context reading is drawn nowhere. The rule
              is what tells them apart from the series above. -->
+        <div
+          v-if="contextItems.length"
+          class="mt-2 flex flex-col gap-1.5 border-t border-outline-gray-1 pt-2"
+        >
           <div
-            v-if="contextItems.length"
-            class="mt-2 flex flex-col gap-1.5 border-t border-outline-gray-1 pt-2"
+            v-for="item in contextItems"
+            :key="item.name"
+            class="flex items-center justify-between gap-5 text-p-sm"
           >
-            <div
-              v-for="item in contextItems"
-              :key="item.name"
-              class="flex items-center justify-between gap-5 text-p-sm"
-            >
-              <span class="min-w-0 truncate text-ink-gray-5">{{
-                item.label
-              }}</span>
-              <span class="shrink-0 tabular-nums text-ink-gray-7">
-                {{ item.formattedValue }}
-              </span>
-            </div>
+            <span class="min-w-0 truncate text-ink-gray-5">{{
+              item.label
+            }}</span>
+            <span class="shrink-0 tabular-nums text-ink-gray-7">
+              {{ item.formattedValue }}
+            </span>
           </div>
-        </slot>
-      </div>
+        </div>
+      </slot>
     </div>
   </Teleport>
 </template>
