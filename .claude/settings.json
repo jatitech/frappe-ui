@@ -1,0 +1,18 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": true
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledPlugins": {
+    "pstack@cursor-plugins": true,
+    "modern-web-guidance@googlechrome": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "hookify@anthropic-plugin-directory": true
+  },
+  "outputStyle": "Proactive"
+}
