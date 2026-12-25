@@ -110,6 +110,26 @@ describe('Tabs', () => {
     cy.get('[role=tab]').eq(1).should('have.attr', 'aria-selected', 'true')
   })
 
+  it('emits number values as numbers', () => {
+    cy.mount(Tabs, {
+      props: {
+        tabs: [
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ],
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+      slots: {
+        'tab-panel': ({ tab }: { tab: { label: string } }) =>
+          h('div', `${tab.label} content`),
+      },
+    })
+
+    cy.get('[role=tab]').eq(1).click()
+    cy.get('@onUpdate').should('have.been.calledOnceWithExactly', 2)
+    cy.contains('Two content').should('exist')
+  })
+
   it('falls back to the first tab and emits when the model matches nothing', () => {
     cy.mount(Tabs, {
       props: {

@@ -406,7 +406,7 @@ value input, not a panel switcher. The two share:
   because the roles differ (radiogroup, not tablist); the shared parts —
   indicator, prefix, suffix — do not
 - `data-variant` and `data-size` on `TabList`
-- `data-state="active|inactive"` on triggers and panels via the primitive
+- `data-state="active|inactive"` on triggers and panels
 - `data-disabled` on disabled triggers
 - `data-orientation="horizontal|vertical"` on root, list, and triggers
 
@@ -434,7 +434,7 @@ value input, not a panel switcher. The two share:
 
 ## Accessibility and semantics
 
-- `Tabs` follows the tabs pattern via the underlying reka-ui primitives:
+- `Tabs` follows the tabs pattern via the underlying ui-sdk primitives:
   `role="tablist"`, `role="tab"`, `role="tabpanel"`, `aria-selected`,
   `aria-controls`
 - activation is automatic: arrow keys move focus and select. A list holding
@@ -444,10 +444,9 @@ value input, not a panel switcher. The two share:
   side effect. This does not depend on whether a model is bound: with a bound
   model the router still moves on click, so automatic activation would land
   the keyboard and the mouse on different URLs
-- the mode is decided before the first render, because the reka primitive
-  reads it once during its own setup. It cannot come from the trigger
-  registry — triggers register after the root renders — and remounting the
-  root to force a re-read would tear down every panel. Shorthand mode reads
+- the mode is decided once, before the first render. It does not come from the
+  trigger registry, because triggers register after the root renders. Shorthand
+  mode reads
   `tabs`; composed mode reads the default slot's vnodes, which exist before
   they mount. That walk is narrow by rule: it enters fragments, plain
   elements, and `TabList`, and reads `route` off `TabTrigger`. It must never
@@ -469,10 +468,10 @@ value input, not a panel switcher. The two share:
   on the track would cut the outer half of the ring — it never sets it. The
   active pill's shadow is clipped one layer down instead, by a layer that
   holds the indicator and nothing else
-- the root never hands the reka primitive an undefined model. reka reads
+- the root never hands the ui-sdk primitive an undefined model. ui-sdk reads
   that as uncontrolled and starts driving selection itself, which would flip
   `aria-selected` onto a trigger the rest of the component still draws as
-  inactive. With nothing selected it receives a value no trigger carries
+  inactive. With nothing selected it receives `null`
 - roving tabindex; disabled triggers are skipped
 - route mode renders links inside the tablist; the selected link carries
   `aria-selected`
