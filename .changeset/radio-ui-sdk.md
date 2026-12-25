@@ -11,4 +11,4 @@ and events are unchanged. Each radio's `data-slot` is now `radio` instead of
 child, and is also rendered outside a form. Update any selector that matches
 `[data-slot="control"]`, `[data-state="checked"]` or `[data-required="true"]` on
 Radio. A click on a radio now also reaches its parent elements, and `Home` and
-`End` no longer move focus.
+`End` no longer move focus. Option values are compared as strings, so a model `'1'` now matches an option with the value `1`. Arrow keys on the cross axis no longer scroll the page.
