@@ -23,9 +23,9 @@
          to clip the animating fill to the rounded corners.
          https://gist.github.com/domske/b66047671c780a238b51c51ffde8d3a0 -->
     <ProgressRoot
-      :model-value="clampedValue"
+      :value="clampedValue"
       :max="MAX_VALUE"
-      :get-value-label="() => valueLabel"
+      :aria-label="accessibleName"
       class="transform-gpu overflow-hidden rounded-7"
       :class="[
         indicatorContainerClasses,
@@ -36,10 +36,10 @@
       <!-- Continuous Progress Bar -->
       <!-- The fill is full width and slid left so only `value`% of it shows.
            `transform` is composited, where animating `width` reflows the bar on
-           every frame. -->
+           every frame. `!w-full` overrides the inline width ui-sdk sets. -->
       <ProgressIndicator
         v-if="!props.intervals"
-        class="h-full w-full bg-surface-gray-10 transition-transform duration-[660ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
+        class="h-full !w-full bg-surface-gray-10 transition-transform duration-[660ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
         :style="`transform: translateX(${fillOffset}%)`"
       />
 
@@ -60,7 +60,10 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { ProgressIndicator, ProgressRoot } from 'reka-ui'
+import {
+  Progress as ProgressRoot,
+  ProgressIndicator,
+} from '@ui-sdk/vue/progress'
 import type { ProgressProps } from './types'
 
 const MIN_VALUE = 0
@@ -85,11 +88,7 @@ const indicatorContainerClasses = computed(() => {
   return [heightClass, layoutClasses]
 })
 
-/**
- * Clamped so the fill can only ever be pulled fully off or fully into view. It
- * also keeps `ProgressRoot` quiet — it treats an out-of-range value as invalid,
- * logs an error and falls back to indeterminate.
- */
+/** Clamped so the fill can only ever be pulled fully off or fully into view. */
 const clampedValue = computed(() =>
   Math.min(Math.max(Number(props.value), MIN_VALUE), MAX_VALUE),
 )
@@ -99,10 +98,10 @@ const fillOffset = computed(() => clampedValue.value - MAX_VALUE)
 
 /**
  * The progressbar's accessible name: the visible label, or a generic name.
- * Not reka-ui's default percentage, because `aria-valuenow` already announces
- * the value and a "40%" name would be read twice.
+ * Never the percentage, because the bar already announces its value and a "40%"
+ * name would be read twice.
  */
-const valueLabel = computed(() => props.label || 'Progress')
+const accessibleName = computed(() => props.label || 'Progress')
 
 const filledIntervalCount = computed(() =>
   Math.round((clampedValue.value / MAX_VALUE) * (props.intervals ?? 0)),
