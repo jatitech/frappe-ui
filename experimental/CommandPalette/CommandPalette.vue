@@ -6,40 +6,46 @@
     bare
     @after-leave="reset"
   >
-    <ListboxRoot
-      ref="listbox"
-      v-model="selectedValue"
-      as="div"
-      data-slot="command-palette"
-      class="flex max-h-[60vh] flex-col"
-      v-bind="$attrs"
-      highlight-on-hover
-      selection-behavior="replace"
-      @highlight="onHighlight"
-      @leave="onLeave"
+    <Command
+      :controller="command"
+      :query="query"
+      :filter="false"
+      :auto-highlight="false"
+      :loop="false"
+      :announcement="() => null"
+      @value-change="onValueChange"
+      @query-change="onQueryChange"
     >
-      <!-- The dialog's accessible name. `bare` draws no header. -->
-      <DialogTitle class="sr-only">{{ title }}</DialogTitle>
-      <!--
-        The parts sit in a column. `CommandPaletteList` is the listbox and the
-        only thing that scrolls; the field, the empty state and the footer are
-        its siblings. A listbox may own options and groups and nothing else, so
-        they cannot live inside it, and being outside it they never need to be
-        pinned over the rows.
-      -->
-      <slot v-bind="slotProps" />
-    </ListboxRoot>
+      <template #render="{ props: root }">
+        <div
+          v-bind="mergeProps(root, $attrs)"
+          data-slot="command-palette"
+          class="flex max-h-[60vh] flex-col"
+        >
+          <!-- The dialog's accessible name. `bare` draws no header. -->
+          <DialogTitle class="sr-only">{{ title }}</DialogTitle>
+          <!--
+            The parts sit in a column. `CommandPaletteList` is the listbox and
+            the only thing that scrolls; the field, the empty state and the
+            footer are its siblings. A listbox may own options and groups and
+            nothing else, so they cannot live inside it, and being outside it
+            they never need to be pinned over the rows.
+          -->
+          <slot v-bind="slotProps" />
+        </div>
+      </template>
+    </Command>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-import { ListboxRoot } from 'reka-ui'
+import { Command, createCommandController } from '@ui-sdk/vue/command'
 import {
   computed,
+  mergeProps,
   nextTick,
   shallowRef,
   triggerRef,
-  useTemplateRef,
   watch,
 } from 'vue'
 import Dialog from '../../src/components/Dialog/Dialog.vue'
@@ -48,6 +54,7 @@ import {
   provideCommandPaletteContext,
   type CommandPaletteItemRegistration,
 } from './context'
+import { isEqual } from './isEqual'
 import type {
   CommandPaletteEmits,
   CommandPaletteProps,
@@ -75,31 +82,25 @@ const open = defineModel<boolean>('open', { default: false })
 /** The search text. Cleared when the palette closes. */
 const query = defineModel<string>('query', { default: '' })
 
-const listbox = useTemplateRef<{
-  highlightFirstItem: () => void
-  highlightItem: (value: CommandPaletteValue) => void
-  highlightedElement: HTMLElement | null
-}>('listbox')
-
 // `shallowRef`, so an object value comes back out of the slot props as the
 // object the caller passed in and not a reactive proxy of it.
 const activeValue = shallowRef<CommandPaletteValue | undefined>()
-// Reka records the pick in the instant before the palette closes. Bound here
-// so `reset` clears it with the query, and the next open starts clean.
-const selectedValue = shallowRef<CommandPaletteValue | undefined>()
+// ui-sdk tells rows apart by a string key, which each row makes for itself.
+const activeKey = shallowRef<string | null>(null)
+const command = createCommandController()
 
 // `shallowRef` + `triggerRef`, so the registrations keep their `ComputedRef`
 // shape instead of being unwrapped by a deep `ref`.
-const items = shallowRef(new Map<symbol, CommandPaletteItemRegistration>())
+const items = shallowRef(new Map<string, CommandPaletteItemRegistration>())
 
 function registerItem(
-  id: symbol,
+  key: string,
   registration: CommandPaletteItemRegistration,
 ) {
-  items.value.set(id, registration)
+  items.value.set(key, registration)
   triggerRef(items)
   return () => {
-    items.value.delete(id)
+    items.value.delete(key)
     triggerRef(items)
   }
 }
@@ -137,70 +138,77 @@ function select(value: CommandPaletteValue, event: CommandPaletteSelectEvent) {
 
 function reset() {
   query.value = ''
+  activeKey.value = null
   activeValue.value = undefined
-  selectedValue.value = undefined
 }
 
-function onHighlight(
-  payload: { ref: HTMLElement; value: CommandPaletteValue } | undefined,
-) {
-  activeValue.value = payload?.value
+function onValueChange(key: string | null, { reason }: { reason: string }) {
+  activeKey.value = key
+  // The row left. Keep its value, so the watcher below can find it again.
+  if (reason === 'item-removed') return
+  activeValue.value = valueOf(key)
 }
 
-// Put the keyboard on the first item, so Enter always has a target. Reka does
-// this while the user types in the field, but not when the palette opens and
-// not when the app writes `query` itself.
+function highlight(key: string | null) {
+  // Nothing for ui-sdk to change, but the value of a row that left may remain.
+  if (key === activeKey.value) activeValue.value = valueOf(key)
+  else command.setValue(key)
+}
+
+function valueOf(key: string | null) {
+  return key === null ? undefined : items.value.get(key)?.value()
+}
+
+// Text still being composed is not a query yet.
+function onQueryChange(value: string, { composing }: { composing: boolean }) {
+  if (!composing) query.value = value
+}
+
+/** The rows the keyboard can reach, in the order they are on screen. */
+function reachableRows() {
+  return Array.from(items.value)
+    .filter(([, item]) => item.visible.value && !item.disabled())
+    .sort(([, a], [, b]) => {
+      const [first, second] = [a.element(), b.element()]
+      if (!first || !second) return 0
+      return first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1
+    })
+}
+
+// Put the keyboard on the first item, so Enter always has a target.
 watch(
   [open, query],
   async () => {
     if (!open.value) return
     await nextTick()
-    listbox.value?.highlightFirstItem()
+    highlight(reachableRows()[0]?.[0] ?? null)
   },
   { immediate: true },
 )
 
-// Reka holds its highlight on the row it last had, even once the filter has
-// unmounted that row, so the field keeps an `aria-activedescendant` naming an
-// id that has left the document. Now that the empty state is a live region,
-// that is two answers at once for a screen reader.
-//
-// `changeHighlight` refuses a null and nothing else reka exposes lets go of
-// the highlight, so this writes the exposed `highlightedElement` ref, which is
-// what reka's own pointer-leave handler does. Post-flush, so the rows have
-// gone by the time it runs. The watch above puts the highlight back on the
-// first row as soon as the query matches something again.
+// Rows can change while the query stays put. The highlight stays on its row,
+// or on the row that now carries an equal value, or else goes to the first.
 watch(
-  empty,
-  (isEmpty) => {
-    if (!isEmpty || !listbox.value) return
-    listbox.value.highlightedElement = null
-    // Reka only emits `highlight` from `changeHighlight`, so the palette's own
-    // active value has to be let go of here too.
-    activeValue.value = undefined
+  () =>
+    Array.from(
+      items.value.values(),
+      (item) => item.visible.value && !item.disabled(),
+    ),
+  async () => {
+    if (!open.value) return
+    await nextTick()
+    const rows = reachableRows()
+    if (rows.some(([key]) => key === activeKey.value)) return
+    const same = rows.find(([, item]) =>
+      isEqual(item.value(), activeValue.value),
+    )
+    highlight((same ?? rows[0])?.[0] ?? null)
   },
   { flush: 'post' },
 )
-
-watch(
-  () => Array.from(items.value.values(), (item) => item.visible.value),
-  () => {
-    if (listbox.value?.highlightedElement?.isConnected) return
-    nextTick(restoreHighlight)
-  },
-  { flush: 'post' },
-)
-
-function onLeave() {
-  nextTick(restoreHighlight)
-}
-
-function restoreHighlight() {
-  const current = listbox.value
-  if (!open.value || empty.value || !current) return
-  if (activeValue.value !== undefined) current.highlightItem(activeValue.value)
-  if (!current.highlightedElement?.isConnected) current.highlightFirstItem()
-}
 
 const slotProps = computed<CommandPaletteSlotProps>(() => ({
   query: query.value,
@@ -212,6 +220,7 @@ provideCommandPaletteContext({
   query,
   title: computed(() => props.title),
   filterable: computed(() => props.filterable),
+  activeKey,
   activeValue,
   empty,
   matches,

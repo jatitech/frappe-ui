@@ -1,4 +1,8 @@
 <template>
+  <!--
+    ui-sdk clears the search text on Escape. The palette closes instead, so its
+    dialog has to see that key.
+  -->
   <div
     data-slot="command-palette-input"
     class="flex shrink-0 items-center gap-3 border-b border-outline-gray-1 px-4.5 dark:border-outline-gray-2"
@@ -6,22 +10,22 @@
     <slot name="prefix">
       <span class="lucide-search size-4 shrink-0 text-ink-gray-6" />
     </slot>
-    <ListboxFilter
-      v-model="query"
-      as="input"
+    <CommandInput
       autofocus
-      autocomplete="off"
       :placeholder="placeholder"
       class="w-full border-none bg-transparent py-3 px-0 text-base leading-tighter text-ink-gray-8 placeholder-ink-gray-4 focus:ring-0"
       v-bind="$attrs"
-    />
+    >
+      <template #render="{ props: field }">
+        <input v-bind="withoutEscape(field)" />
+      </template>
+    </CommandInput>
     <slot name="suffix" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ListboxFilter } from 'reka-ui'
-import { computed } from 'vue'
+import { CommandInput } from '@ui-sdk/vue/command'
 import { useCommandPaletteContext } from './context'
 import type { CommandPaletteInputProps } from './types'
 
@@ -46,12 +50,12 @@ if (import.meta.env.DEV && !palette) {
   )
 }
 
-// Writes go through the palette's `query` model, so `v-model:query` on the
-// parent stays the single source of truth.
-const query = computed({
-  get: () => palette?.query.value ?? '',
-  set: (value: string) => {
-    if (palette) palette.query.value = value
-  },
-})
+function withoutEscape(field: Record<string, any>) {
+  return {
+    ...field,
+    onKeydown: (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') field.onKeydown(event)
+    },
+  }
+}
 </script>

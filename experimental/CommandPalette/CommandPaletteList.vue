@@ -1,16 +1,21 @@
 <template>
-  <ListboxContent
-    as="div"
-    data-slot="command-palette-list"
-    :aria-label="palette?.title.value"
-    class="min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-none"
-  >
-    <slot />
-  </ListboxContent>
+  <CommandList :aria-label="palette?.title.value">
+    <template #render="{ props: list }">
+      <div
+        ref="listEl"
+        v-bind="list"
+        data-slot="command-palette-list"
+        class="min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-none"
+      >
+        <slot />
+      </div>
+    </template>
+  </CommandList>
 </template>
 
 <script setup lang="ts">
-import { ListboxContent } from 'reka-ui'
+import { CommandList } from '@ui-sdk/vue/command'
+import { onUnmounted, useTemplateRef, watch } from 'vue'
 import {
   provideCommandPaletteListContext,
   useCommandPaletteContext,
@@ -35,4 +40,31 @@ if (import.meta.env.DEV && !palette) {
 }
 
 provideCommandPaletteListContext()
+
+// A palette runs commands and selects nothing, so no row is `aria-selected`.
+// ui-sdk marks the highlighted row, and writes that to the element itself, past
+// anything the row renders.
+const listEl = useTemplateRef<HTMLElement>('listEl')
+const observer =
+  typeof MutationObserver === 'undefined'
+    ? null
+    : new MutationObserver(clearSelected)
+
+function clearSelected() {
+  listEl.value
+    ?.querySelectorAll('[aria-selected=true]')
+    .forEach((row) => row.setAttribute('aria-selected', 'false'))
+}
+
+watch(
+  listEl,
+  (el) => {
+    observer?.disconnect()
+    if (!el) return
+    clearSelected()
+    observer?.observe(el, { attributeFilter: ['aria-selected'], subtree: true })
+  },
+  { flush: 'post' },
+)
+onUnmounted(() => observer?.disconnect())
 </script>

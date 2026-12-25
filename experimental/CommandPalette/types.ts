@@ -1,11 +1,15 @@
-import type { AcceptableValue } from 'reka-ui'
 import type { Component } from 'vue'
 
 /**
  * A value a `CommandPaletteItem` can carry. The palette hands it back
  * untouched in `select`, so most apps pass their own command object.
  */
-export type CommandPaletteValue = AcceptableValue
+export type CommandPaletteValue =
+  | string
+  | number
+  | bigint
+  | Record<string, any>
+  | null
 
 /**
  * The event `CommandPalette` and `CommandPaletteItem` emit on `select`.

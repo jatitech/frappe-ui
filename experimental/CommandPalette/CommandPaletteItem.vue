@@ -1,40 +1,44 @@
 <template>
   <!-- No wrapper element: a listbox owns options and groups, nothing else. -->
-  <ListboxItem
+  <CommandItem
     v-if="visible"
-    ref="item"
-    :value="value"
+    :value="key"
+    :label="filterText || undefined"
     :disabled="disabled"
-    as-child
-    @select="onSelect"
+    :on-select="() => element()?.click()"
   >
-    <component
-      :is="as"
-      data-slot="command-palette-item"
-      :data-state="active ? 'active' : undefined"
-      :data-disabled="disabled ? '' : undefined"
-      class="mx-2.5 flex min-w-0 cursor-default items-center rounded-4 px-2 py-2 text-base leading-tighter text-ink-gray-8 outline-none data-[state=active]:bg-surface-gray-2 data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-gray-4"
-      v-bind="{ ...$attrs, ...checkedHref($attrs) }"
-    >
-      <slot name="prefix" v-bind="slotProps" />
-      <span
-        ref="labelEl"
-        data-slot="command-palette-item-label"
-        class="overflow-hidden text-ellipsis whitespace-nowrap"
+    <template #render="{ props: { onClick: _, ...row } }">
+      <component
+        :is="as"
+        ref="item"
+        v-bind="mergeProps(row, { onClick }, $attrs, checkedHref($attrs))"
+        :id="row.id"
+        data-slot="command-palette-item"
+        :data-state="active ? 'active' : undefined"
+        aria-selected="false"
+        class="mx-2.5 flex min-w-0 cursor-default items-center rounded-4 px-2 py-2 text-base leading-tighter text-ink-gray-8 outline-none data-[state=active]:bg-surface-gray-2 data-[disabled]:cursor-not-allowed data-[disabled]:text-ink-gray-4"
       >
-        <slot v-bind="slotProps" />
-      </span>
-      <span v-if="$slots.suffix" class="ms-auto whitespace-nowrap ps-2">
-        <slot name="suffix" v-bind="slotProps" />
-      </span>
-    </component>
-  </ListboxItem>
+        <slot name="prefix" v-bind="slotProps" />
+        <span
+          ref="labelEl"
+          data-slot="command-palette-item-label"
+          class="overflow-hidden text-ellipsis whitespace-nowrap"
+        >
+          <slot v-bind="slotProps" />
+        </span>
+        <span v-if="$slots.suffix" class="ms-auto whitespace-nowrap ps-2">
+          <slot name="suffix" v-bind="slotProps" />
+        </span>
+      </component>
+    </template>
+  </CommandItem>
 </template>
 
 <script setup lang="ts">
-import { ListboxItem, injectListboxRootContext } from 'reka-ui'
+import { CommandItem } from '@ui-sdk/vue/command'
 import {
   computed,
+  mergeProps,
   nextTick,
   onMounted,
   onUnmounted,
@@ -49,6 +53,7 @@ import {
   useCommandPaletteListContext,
 } from './context'
 import { safeHref } from '#utils/url-safety'
+import { useId } from '#utils/useId'
 import type {
   CommandPaletteItemEmits,
   CommandPaletteItemProps,
@@ -83,14 +88,23 @@ if (import.meta.env.DEV && !palette) {
     '[frappe-ui] CommandPaletteItem has to render inside a CommandPalette.',
   )
 } else if (import.meta.env.DEV && !list) {
-  // Reka builds the listbox from `CommandPaletteList`. Outside it there is no
-  // listbox at all, so the row draws and the arrow keys never reach it.
+  // `CommandPaletteList` is the listbox. Outside it a row belongs to none, and
+  // a screen reader cannot place it.
   console.warn(
     '[frappe-ui] CommandPaletteItem has to render inside a CommandPaletteList.',
   )
 }
 
-const id = Symbol('command-palette-item')
+// ui-sdk tells rows apart by a string, and a palette value can be any object.
+const key = useId()
+
+// A plain element, or the root of the component `as` renders.
+const item = useTemplateRef<HTMLElement | { $el: HTMLElement }>('item')
+
+function element() {
+  const current = item.value
+  return current && '$el' in current ? current.$el : current
+}
 
 // The label's own text, so the filter reads the label and not the shortcut
 // hint or the badge a caller draws in `#suffix`. `label` overrides it.
@@ -150,26 +164,19 @@ if (import.meta.env.DEV) {
   )
 }
 
-const unregister = palette?.registerItem(id, {
+const unregister = palette?.registerItem(key, {
   groupId: group?.id ?? null,
   visible,
+  value: () => props.value,
+  disabled: () => !!props.disabled,
+  element,
 })
 
 onUnmounted(() => unregister?.())
 
-// Read the highlight off the listbox's own element, not off a copy of the
-// value. A caller that rebuilds its item objects on every render would break
-// a value comparison; the element does not move.
-const listbox = injectListboxRootContext(null)
-const item = useTemplateRef<{ $el: HTMLElement }>('item')
-
 // The one row state a palette has. There is no lasting selection to draw: a
-// pick closes the palette, and a handler that keeps it open does so by
-// preventing the event, which is also how reka is told not to record the pick.
-const active = computed(() => {
-  const el = item.value?.$el
-  return !!el && listbox?.highlightedElement.value === el
-})
+// pick closes the palette, unless a handler keeps it open.
+const active = computed(() => palette?.activeKey.value === key)
 
 const slotProps = computed<CommandPaletteItemSlotProps>(() => ({
   active: active.value,
@@ -182,7 +189,16 @@ function checkedHref(attrs: Record<string, unknown>) {
   return 'href' in attrs ? { href: safeHref(attrs.href) } : {}
 }
 
-function onSelect(event: CommandPaletteSelectEvent) {
+// Enter clicks the row too, so every pick carries a click for the caller.
+function onClick(originalEvent: PointerEvent) {
+  if (props.disabled) {
+    originalEvent.preventDefault()
+    return
+  }
+  const event: CommandPaletteSelectEvent = new CustomEvent(
+    'command-palette.select',
+    { cancelable: true, detail: { originalEvent, value: props.value } },
+  )
   emit('select', event)
   if (event.defaultPrevented) return
   palette?.select(props.value, event)

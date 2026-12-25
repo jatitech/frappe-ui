@@ -52,7 +52,7 @@
   {
     name: 'select',
     description: 'Fired when the user picks an item. The palette closes right after, unless\nthe handler calls `event.preventDefault()`.',
-    type: '[value: AcceptableValue, event: CommandPaletteSelectEvent]'
+    type: '[value: CommandPaletteValue, event: CommandPaletteSelectEvent]'
   },
   {
     name: 'update:query',
@@ -114,7 +114,7 @@
     name: 'value',
     description: 'The value the palette reports in `select`.',
     required: true,
-    type: 'AcceptableValue'
+    type: 'CommandPaletteValue'
   },
   {
     name: 'label',

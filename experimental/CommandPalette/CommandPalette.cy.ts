@@ -142,8 +142,8 @@ describe('CommandPalette', () => {
 
     // `.type()` focuses its own subject first, so this cannot show that the
     // focus was still in the field before the keys. What it does show is that
-    // walking the list never hands the focus to a row, which is what
-    // `ListboxFilter` turns off and what would stop the user typing. The
+    // walking the list never hands the focus to a row, which would stop the
+    // user typing. The
     // highlight assertion is here so a no-op key press cannot pass this.
     press('downArrow', 3)
     cy.get(`${ITEM}[data-state=active]`).should('have.text', 'Row 4')
@@ -151,13 +151,13 @@ describe('CommandPalette', () => {
   })
 
   it('moves the highlight to the row under the pointer', () => {
-    // `pointermove` is the only event reka binds on a row. `mouseover` and
+    // `pointermove` is the only event ui-sdk binds on a row. `mouseover` and
     // `mouseenter` are silent no-ops, and a highlight assertion after one of
-    // them reads the row that was already highlighted. Reka ignores the event
-    // object itself, so the default constructor is enough.
+    // them reads the row that was already highlighted. ui-sdk reads only
+    // `pointerType` off it, so the default constructor is enough.
     cy.get(ITEM).eq(3).trigger('pointermove')
     cy.get(`${ITEM}[data-state=active]`).should('have.text', 'Row 4')
-    // Reka highlights on hover with focus off, so the pointer never takes the
+    // ui-sdk highlights on hover with focus off, so the pointer never takes the
     // caret away from the field.
     cy.get(`${INPUT} input`).should('be.focused')
   })
