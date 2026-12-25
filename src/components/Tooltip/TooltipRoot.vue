@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { inject, onBeforeUnmount, ref } from 'vue'
+import { inject, mergeProps, onBeforeUnmount, ref } from 'vue'
 import {
   Tooltip,
   TooltipTrigger,
   createTooltipController,
 } from '@ui-sdk/vue/tooltip'
 import { AsChild } from '../shared/AsChild'
+import { useFocusOpening } from '../shared/focusOpening'
 import TooltipBubble from './TooltipBubble.vue'
 import { tooltipGroupKey } from './provider'
 import type { TooltipSide } from './types'
@@ -29,7 +30,7 @@ const props = withDefaults(
   { side: 'top', offset: 4, bare: false, hoverDelay: 700 },
 )
 
-const slots = defineSlots<{
+defineSlots<{
   default?: () => any
   /** The bubble's content. Takes precedence over `text`. */
   content?: () => any
@@ -48,7 +49,7 @@ const state = ref<'closed' | 'delayed-open' | 'instant-open'>('closed')
 let fromFocus = false
 
 function onOpenChange(value: boolean, details: { reason: string }) {
-  open.value = value && Boolean(props.text || slots.content)
+  open.value = value
   fromFocus = details.reason === 'trigger-focus'
   if (!value) state.value = 'closed'
 }
@@ -66,8 +67,11 @@ function hover(event: PointerEvent, enter?: unknown) {
   if (typeof enter === 'function') enter(event)
 }
 
-defineExpose({
-  open: () => void controller.open({ reason: 'trigger-focus' }),
+const { listeners } = useFocusOpening({
+  open: () => {
+    if (!open.value) controller.open({ reason: 'trigger-focus' })
+  },
+  ignorePress: true,
 })
 </script>
 
@@ -79,13 +83,14 @@ defineExpose({
   <Tooltip
     :controller="controller"
     :delay="group?.hoverDelay ?? hoverDelay"
+    :disabled="!text && !$slots.content"
     type="description"
     @open-change="onOpenChange"
   >
     <TooltipTrigger>
       <template #render="{ props: part }">
         <AsChild
-          v-bind="part"
+          v-bind="mergeProps(part, listeners)"
           :aria-describedby="open ? part['aria-describedby'] : undefined"
           :data-state="state"
           @pointerenter="hover($event)"

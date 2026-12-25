@@ -1,18 +1,20 @@
 <script setup lang="ts">
+import { computed, mergeProps, watch } from 'vue'
 import {
+  HoverCard as HoverCardRoot,
   HoverCardArrow,
   HoverCardContent,
-  HoverCardPortal,
-  HoverCardRoot,
   HoverCardTrigger,
-  Slot,
-  injectHoverCardRootContext,
-} from 'reka-ui'
-import { computed, defineComponent, ref, watch } from 'vue'
+  createHoverCardController,
+} from '@ui-sdk/vue/hover-card'
+import type { ChangeDetails } from '@ui-sdk/core'
+import { AsChild } from '../shared/AsChild'
+import PopupArrow from '../shared/popover/PopupArrow.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import { physicalSide } from '../../utils/document'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import { useDeferredTrigger } from '../shared/deferredTrigger'
+import { useFocusOpening } from '../shared/focusOpening'
 import type {
   HoverCardExposed,
   HoverCardProps,
@@ -33,57 +35,65 @@ const props = withDefaults(defineProps<HoverCardProps>(), {
   arrow: false,
 })
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted: hydrated } = usePopupContainer(() => props.portalTo)
 
 const open = defineModel<boolean>('open', { default: false })
+const state = computed(() => (open.value ? 'open' : 'closed'))
 
-const openDelay = computed(() => props.hoverDelay)
-const closeDelay = computed(() => props.leaveDelay)
-
-const triggerRef = ref<{ $el: Element } | null>(null)
-const controllerRef = ref<{ setOpen: (value: boolean) => void } | null>(null)
+const controller = createHoverCardController()
 
 // The trigger renders alone until it is first hovered or focused.
 const { mounted, mount, shellProps } = useDeferredTrigger('hoverCard')
 
-const HoverCardController = defineComponent({
-  setup(_, { expose }) {
-    const context = injectHoverCardRootContext()
-    expose({
-      setOpen(value: boolean) {
-        if (value) {
-          context.onOpen()
-          context.onOpenChange(true)
-        } else {
-          // onClose clears Reka's pending open timer. onDismiss closes now.
-          context.onClose()
-          context.onDismiss()
-        }
-      },
-    })
-    return () => null
+// ui-sdk returns focus to the trigger as the card closes, which must not open it
+// again.
+let closing = false
+function onOpenChangeComplete(isOpen: boolean) {
+  if (!isOpen) setTimeout(() => (closing = false))
+}
+
+const { listeners, clear } = useFocusOpening({
+  open: () => {
+    if (!open.value) controller.open({ reason: 'trigger-focus' })
   },
+  delay: () => props.hoverDelay,
+  skip: () => closing,
 })
 
 function setOpen(value: boolean) {
-  const controller = controllerRef.value
-  if (controller) controller.setOpen(value)
-  else open.value = value
+  open.value = value
 }
 
 function close() {
   setOpen(false)
 }
 
+// A press outside closes the card once its click is over, so a button that
+// toggles the card can close it instead of opening it again.
+function onOpenChange(value: boolean, details: ChangeDetails) {
+  if (details.reason !== 'outside-press') return setOpen(value)
+  details.cancel()
+  const ended = new AbortController()
+  const closeAfterClick = () => {
+    ended.abort()
+    setTimeout(() => open.value && close())
+  }
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, closeAfterClick, {
+      capture: true,
+      signal: ended.signal,
+    })
+  }
+}
+
 // Opening from the model, a template ref or a slot control mounts the card
-// without a hover first. A controlled parent can also close without calling
-// the slot control, so clear any imperative-open timer then, or Reka could
-// reopen after the model turns false.
+// without a hover first.
 watch(
   open,
   (isOpen) => {
+    closing = !isOpen && mounted.value
     if (isOpen) mount()
-    else controllerRef.value?.setOpen(false)
+    else clear()
   },
   { immediate: true },
 )
@@ -105,52 +115,45 @@ defineSlots<{
   /** Card contents, rendered inside the standard PopoverPanel shell. */
   default?: (props: HoverCardSlotProps) => any
 }>()
-
-function onPointerDownOutside(event: Event) {
-  const target = event.target
-  const triggerEl = triggerRef.value?.$el
-  if (target instanceof Node && triggerEl?.contains(target))
-    event.preventDefault()
-}
 </script>
 
 <template>
-  <Slot v-if="!mounted" v-bind="shellProps">
+  <AsChild v-if="!mounted" v-bind="shellProps">
     <slot name="trigger" v-bind="slotProps" />
-  </Slot>
+  </AsChild>
   <HoverCardRoot
     v-else
-    v-model:open="open"
-    :open-delay="openDelay"
-    :close-delay="closeDelay"
+    :open="hydrated && open"
+    :controller="controller"
+    :delay="hoverDelay"
+    :close-delay="leaveDelay"
+    @open-change="onOpenChange"
+    @open-change-complete="onOpenChangeComplete"
   >
-    <HoverCardController ref="controllerRef" />
-    <HoverCardTrigger ref="triggerRef" as-child data-slot="trigger">
-      <slot name="trigger" v-bind="slotProps" />
+    <HoverCardTrigger>
+      <template #render="{ props: part }">
+        <AsChild v-bind="mergeProps(part, listeners)" :data-state="state">
+          <slot name="trigger" v-bind="slotProps" />
+        </AsChild>
+      </template>
     </HoverCardTrigger>
-    <HoverCardPortal :to="portalTarget">
-      <HoverCardContent
-        data-slot="content"
-        class="z-[100]"
-        :side="physicalSide(side)"
-        :align="align"
-        :side-offset="offset"
-        :collision-padding="collisionPadding"
-        @pointer-down-outside="onPointerDownOutside"
-      >
-        <!--
-          The panel relies on the ancestor HoverCardContent's data-state for
-          motion.
-        -->
-        <PopoverPanel>
-          <slot v-bind="slotProps" />
-        </PopoverPanel>
-        <HoverCardArrow
-          v-if="arrow"
-          data-slot="arrow"
-          class="fill-surface-elevation-2"
-        />
-      </HoverCardContent>
-    </HoverCardPortal>
+    <HoverCardContent
+      class="z-[100] overflow-visible"
+      :data-state="state"
+      :container="container"
+      :side="physicalSide(side)"
+      :align="align"
+      :side-offset="offset"
+      :collision-padding="collisionPadding"
+    >
+      <PopoverPanel>
+        <slot v-bind="slotProps" />
+      </PopoverPanel>
+      <HoverCardArrow v-if="arrow" class="fill-surface-elevation-2">
+        <template #render="{ props: part }">
+          <PopupArrow v-bind="part" />
+        </template>
+      </HoverCardArrow>
+    </HoverCardContent>
   </HoverCardRoot>
 </template>

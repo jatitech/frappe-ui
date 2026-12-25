@@ -15,22 +15,22 @@ describe('HoverCard', () => {
       props: { hoverDelay: 500, leaveDelay: 300 },
     })
 
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
     cy.get('[data-cy="trigger"]').trigger('pointerenter')
 
     // Still closed before the delay elapses.
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
     cy.tick(500)
 
-    cy.get('[data-slot="content"]').should('exist')
-    cy.get('[data-slot="content"]')
+    cy.get('[data-slot="hover-card-content"]').should('exist')
+    cy.get('[data-slot="hover-card-content"]')
       .find('[data-slot="content-body"]')
       .find('[data-cy="content"]')
       .should('have.text', 'Card content')
   })
 
   it('closes when the open model is set back to false', () => {
-    // reka owns the leave-delay timing internally; here we verify the wrapper's
+    // ui-sdk owns the leave-delay timing internally; here we verify the wrapper's
     // two-way open binding tears the card down when the parent closes it.
     const Harness = defineComponent({
       setup() {
@@ -60,22 +60,22 @@ describe('HoverCard', () => {
 
     cy.mount(Harness)
     cy.get('[data-cy="toggle"]').click()
-    cy.get('[data-slot="content"]').should('exist')
+    cy.get('[data-slot="hover-card-content"]').should('exist')
     cy.get('[data-cy="toggle"]').click()
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
   })
 
   it('opens on keyboard focus and closes on Escape (P12)', () => {
-    // A hover-only card is unreachable without a pointer. reka's trigger opens
+    // A hover-only card is unreachable without a pointer. the trigger opens
     // on focus and closes on Escape; this pins that wiring to the wrapper.
     cy.mount(HoverCard, { slots: Slots, props: { hoverDelay: 0 } })
 
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
     cy.get('[data-cy="trigger"]').focus()
-    cy.get('[data-slot="content"]').should('exist')
+    cy.get('[data-slot="hover-card-content"]').should('exist')
 
     cy.get('body').trigger('keydown', { key: 'Escape' })
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
   })
 
   it('emits update:open when the card opens from the trigger', () => {
@@ -99,9 +99,9 @@ describe('HoverCard', () => {
 
     cy.mount(Harness)
     cy.then(() => cardRef.value.open())
-    cy.get('[data-slot="content"]').should('exist')
+    cy.get('[data-slot="hover-card-content"]').should('exist')
     cy.then(() => cardRef.value.close())
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
   })
 
   it('exposes open controls to trigger and content slots', () => {
@@ -119,9 +119,9 @@ describe('HoverCard', () => {
     })
 
     cy.then(() => setOpen?.(true))
-    cy.get('[data-slot="trigger"]').should('exist')
+    cy.get('[data-slot="hover-card-trigger"]').should('exist')
     cy.get('[data-cy="close"]').should('have.text', 'true').click()
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="hover-card-content"]').should('not.exist')
   })
 
   it('stays open when the trigger is re-entered after an explicit close', () => {
@@ -172,11 +172,11 @@ describe('HoverCard', () => {
 
     cy.mount(Harness)
     cy.then(() => cardRef.value.open())
-    cy.get('[data-slot=content]').should('exist')
+    cy.get('[data-slot=hover-card-content]').should('exist')
     cy.then(() => (open.value = false))
-    cy.get('[data-slot=content]').should('not.exist')
+    cy.get('[data-slot=hover-card-content]').should('not.exist')
     cy.wait(50)
-    cy.get('[data-slot=content]').should('not.exist')
+    cy.get('[data-slot=hover-card-content]').should('not.exist')
   })
 
   it('does not forward arbitrary attributes to the content', () => {
@@ -185,7 +185,7 @@ describe('HoverCard', () => {
       slots: Slots,
     })
     cy.get('[data-cy="trigger"]').focus()
-    cy.get('[data-slot="content"]').should(
+    cy.get('[data-slot="hover-card-content"]').should(
       'not.have.attr',
       'data-consumer-attr',
     )
@@ -200,7 +200,7 @@ describe('HoverCard', () => {
 
     cy.get('[data-cy="trigger"]').trigger('pointerenter')
     cy.tick(0)
-    cy.get('[data-slot="content"]')
+    cy.get('[data-slot="hover-card-content"]')
       .should('have.attr', 'data-side', 'right')
       .and('have.attr', 'data-align', 'end')
   })
@@ -211,7 +211,9 @@ describe('HoverCard', () => {
 
     cy.get('[data-cy="trigger"]').trigger('pointerenter')
     cy.tick(0)
-    cy.get('[data-slot="content"]').find('[data-slot="arrow"]').should('exist')
+    cy.get('[data-slot="hover-card-content"]')
+      .find('[data-slot="hover-card-arrow"]')
+      .should('exist')
   })
 
   it('opens without an enter/exit animation (instant motion)', () => {
@@ -235,14 +237,14 @@ describe('HoverCard', () => {
       ]),
     )
     // Hosted in a bare div, so its child nodes show everything HoverCard
-    // renders: no reka root, no portal anchors, no wrapper element.
+    // renders: no card root, no portal anchors, no wrapper element.
     const onlyTheTrigger = ($host: JQuery) =>
       expect($host[0].childNodes).to.have.length(1)
 
     cy.get('[data-cy=host]').should(onlyTheTrigger)
     cy.get('[data-cy=trigger]')
       .should('have.attr', 'data-state', 'closed')
-      .and('have.attr', 'data-slot', 'trigger')
+      .and('have.attr', 'data-slot', 'hover-card-trigger')
 
     // Touch never hovers, so it mounts nothing.
     cy.get('[data-cy=trigger]').trigger('pointerenter', {
@@ -254,7 +256,7 @@ describe('HoverCard', () => {
       pointerType: 'mouse',
     })
     cy.tick(299)
-    cy.get('[data-slot=content]').should('not.exist')
+    cy.get('[data-slot=hover-card-content]').should('not.exist')
     cy.tick(1)
     cy.get('[data-cy=content]').should('have.text', 'Card content')
   })

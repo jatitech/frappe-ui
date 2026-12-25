@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
 import TooltipRoot from './TooltipRoot.vue'
 import { AsChild } from '../shared/AsChild'
 import { useDeferredTrigger } from '../shared/deferredTrigger'
@@ -18,13 +17,8 @@ const props = withDefaults(defineProps<TooltipProps>(), {
   disabled: false,
 })
 
-const root = ref<InstanceType<typeof TooltipRoot>>()
-
 // The trigger renders alone until it is first hovered or focused.
-const { mounted, shellProps, stopHandoff } = useDeferredTrigger(
-  'tooltip',
-  () => void nextTick(() => root.value?.open()),
-)
+const { mounted, shellProps, stopHandoff } = useDeferredTrigger('tooltip')
 
 defineSlots<{
   /**
@@ -46,7 +40,6 @@ defineSlots<{
   </AsChild>
   <TooltipRoot
     v-else
-    ref="root"
     :hover-delay="hoverDelay"
     :side="side"
     :offset="offset"

@@ -24,14 +24,7 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
  * Call it from the overlay's `setup`, and render the full overlay as its root
  * once `mounted` is true.
  */
-export function useDeferredTrigger(
-  kind: 'tooltip' | 'hoverCard',
-  /**
-   * Opens the overlay for a focus that did not come from a press. ui-sdk opens
-   * on keyboard focus only, so it ignores focus a script moved.
-   */
-  openFromFocus?: () => void,
-) {
+export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   trackTabKey()
   const instance = getCurrentInstance()!
   const mounted = ref(false)
@@ -70,7 +63,9 @@ export function useDeferredTrigger(
     const trigger = root.matches(part)
       ? root
       : (root.querySelector(part) ?? root)
-    focus?.restore(trigger)
+    const gotFocus = receivesEvent(trigger, 'focus', () =>
+      focus?.restore(trigger),
+    )
     if (
       event.type === 'pointermove' &&
       event instanceof PointerEvent &&
@@ -78,9 +73,7 @@ export function useDeferredTrigger(
     ) {
       stopPointerHandoff = trackPointerHandoff(trigger, parent, event.pointerId)
     }
-    if (event.type === 'focus') openFromFocus?.()
-    else if (event.type !== 'focusin')
-      dispatchPointerEvent(trigger, 'pointerenter', event)
+    replay(event, trigger, gotFocus)
   }
 
   function onPointer(event: Event) {
@@ -184,6 +177,21 @@ function trackPointerHandoff(
   return stop
 }
 
+// Sends the event that mounted the overlay to the new trigger, so it opens with
+// its hover delay and touch filtering.
+function replay(event: Event, trigger: Element, gotFocus: boolean) {
+  if (event.type === 'pointermove' || event.type === 'pointerenter') {
+    dispatchPointerEvent(trigger, 'pointerenter', event)
+    return
+  }
+  // A focused trigger opens on `focus`. A descendant's focus only arrives as
+  // `focusin`, so it is not sent again. Restoring focus already sends `focus`,
+  // unless the window does not have focus.
+  if (event.type === 'focus' && !gotFocus) {
+    trigger.dispatchEvent(new FocusEvent('focus'))
+  }
+}
+
 function readPointerType(event: Event) {
   if ('pointerType' in event && typeof event.pointerType === 'string') {
     return event.pointerType
@@ -237,6 +245,17 @@ function firstElement(node: unknown): Element | null {
   if (node instanceof Element) return node
   if (node instanceof CharacterData) return node.nextElementSibling
   return null
+}
+
+// Runs `action` and reports whether it dispatched `type` on `target`.
+// Focus events dispatch synchronously inside `focus()`.
+function receivesEvent(target: Element, type: string, action: () => void) {
+  let received = false
+  const listener = () => (received = true)
+  target.addEventListener(type, listener)
+  action()
+  target.removeEventListener(type, listener)
+  return received
 }
 
 // Remembers where focus is inside the trigger by child position, so it can be
