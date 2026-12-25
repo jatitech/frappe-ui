@@ -1,6 +1,8 @@
 ---
-'frappe-ui': patch
+'frappe-ui': major
 ---
+
+Migrate: `--reka-scroll-area-*` to `--scroll-area-*`; `[data-state=...]` on the scrollbar to `[data-visible]`; `[data-reka-scroll-area-viewport]` to `[data-slot="scroll-area-viewport"]`.
 
 ScrollArea: scrolling now comes from `@ui-sdk/vue` instead of `reka-ui`. Props,
 `viewportClass`, the slot, `viewportElement` and the four `scroll-area*`

@@ -1,6 +1,8 @@
 ---
-'frappe-ui': patch
+'frappe-ui': major
 ---
+
+Migrate: `[data-slot="trigger"]` and `[data-slot="content"]` on Popover and the pickers to `popover-trigger` and `popover-content`; `--reka-*` variables to `--anchor-width` or the ui-sdk names.
 
 Overlays: Popover, HoverCard, Tooltip, Dialog, BottomSheet, Dropdown,
 ContextMenu, Select, Combobox, MultiSelect, TimePicker, Accordion,

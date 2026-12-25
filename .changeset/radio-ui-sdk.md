@@ -1,6 +1,8 @@
 ---
-'frappe-ui': patch
+'frappe-ui': major
 ---
+
+Migrate: `[data-slot="control"]` on Radio to `[data-slot="radio"]`; `[data-state="checked"]` to `[data-checked]`; `[data-required="true"]` to `[data-required]`.
 
 Radio: the group now comes from `@ui-sdk/vue` instead of `reka-ui`. Props, slots
 and events are unchanged. Each radio's `data-slot` is now `radio` instead of

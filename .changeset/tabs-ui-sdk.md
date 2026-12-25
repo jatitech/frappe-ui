@@ -1,6 +1,8 @@
 ---
-'frappe-ui': patch
+'frappe-ui': major
 ---
+
+Migrate: `--reka-tabs-indicator-size` to `--active-tab-width` and `--active-tab-height`; `--reka-tabs-indicator-position` to `--active-tab-left` and `--active-tab-top`; `data-active` to `data-selected`.
 
 Tabs: the tabs now come from `@ui-sdk/vue` instead of `reka-ui`. Props, slots,
 events, the `tab-*` `data-slot` names, `data-state` and `data-disabled` are
