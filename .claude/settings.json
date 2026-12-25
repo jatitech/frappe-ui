@@ -14,5 +14,16 @@
     "typescript-lsp@claude-plugins-official": true,
     "hookify@anthropic-plugin-directory": true
   },
+  "extraKnownMarketplaces": {
+    "cursor-plugins": {
+      "source": { "source": "github", "repo": "cursor/plugins" }
+    },
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    }
+  },
   "outputStyle": "Proactive"
 }
