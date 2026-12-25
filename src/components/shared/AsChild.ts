@@ -8,7 +8,13 @@ import {
 } from 'vue'
 
 /** What the caller wrote on its own element stays, as a label points at it. */
-const CHILD_WINS = new Set(['id', 'type', 'aria-label', 'aria-labelledby'])
+const CHILD_WINS = new Set([
+  'id',
+  'type',
+  'data-slot',
+  'aria-label',
+  'aria-labelledby',
+])
 
 /**
  * ui-sdk gives every trigger `type="button"`, which would turn a text field
