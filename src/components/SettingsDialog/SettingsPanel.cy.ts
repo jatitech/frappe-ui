@@ -160,7 +160,7 @@ describe('SettingsRow', () => {
     cy.get('label[for]')
       .invoke('attr', 'for')
       .then((forId) => {
-        cy.get(`#${forId}`).should('have.attr', 'data-slot', 'control')
+        cy.get(`#${forId}`).should('have.attr', 'data-slot', 'switch')
       })
   })
 
@@ -169,9 +169,9 @@ describe('SettingsRow', () => {
       props: { title: 'Public profile' },
       slots: { default: () => h(Switch) },
     })
-    cy.get('[data-slot=control]').should('have.attr', 'aria-checked', 'false')
+    cy.get('[data-slot=switch]').should('have.attr', 'aria-checked', 'false')
     cy.get('label[for]').click()
-    cy.get('[data-slot=control]').should('have.attr', 'aria-checked', 'true')
+    cy.get('[data-slot=switch]').should('have.attr', 'aria-checked', 'true')
   })
 
   it('respects an explicit label-for override', () => {
