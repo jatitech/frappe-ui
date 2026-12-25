@@ -1,5 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import FrappeUIProvider from '../FrappeUIProvider/FrappeUIProvider.vue'
 import TabButtons from './TabButtons.vue'
 import type { TabButtonsProps } from './types'
 
@@ -336,6 +337,143 @@ describe('<TabButtons />', () => {
       const br = $btn[0].getBoundingClientRect()
       expect(ir.x, 'x').to.be.closeTo(br.x, 0.5)
       expect(ir.width, 'width').to.be.closeTo(br.width, 0.5)
+    })
+  })
+
+  describe('keyboard and links', () => {
+    const tab = (value: string | number) =>
+      cy.get(`[data-slot="tab-button"][data-value="${value}"]`)
+
+    afterEach(() => {
+      document.documentElement.dir = ''
+    })
+
+    it('selects with the arrow keys and runs onClick', () => {
+      const onClick = cy.spy().as('onClick')
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            { label: 'One', value: 1 },
+            { label: 'Two', value: 2, disabled: true },
+            { label: 'Three', value: 3, onClick },
+          ],
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+      })
+      tab(1).click()
+      cy.focused().type('{rightArrow}')
+
+      tab(3).should('be.focused').and('have.attr', 'data-state', 'active')
+      cy.get('@onClick').should('have.been.calledOnce')
+      cy.get('@onUpdate').should('have.been.calledWith', 3)
+    })
+
+    it('ignores the arrow keys of the other axis', () => {
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            { label: 'Day', value: 'day' },
+            { label: 'Week', value: 'week' },
+          ],
+        },
+      })
+      tab('day').click()
+      cy.focused().type('{downArrow}')
+      tab('day').should('be.focused').and('have.attr', 'data-state', 'active')
+    })
+
+    it('mirrors the arrow keys on an RTL page', () => {
+      document.documentElement.dir = 'rtl'
+      cy.mount(() =>
+        h(FrappeUIProvider, () =>
+          h(TabButtons, {
+            options: [
+              { label: 'Day', value: 'day' },
+              { label: 'Week', value: 'week' },
+              { label: 'Month', value: 'month' },
+            ],
+          }),
+        ),
+      )
+      tab('day').click()
+      cy.focused().type('{leftArrow}')
+      tab('week').should('be.focused').and('have.attr', 'data-state', 'active')
+    })
+
+    it('reports every click, also on the selected option', () => {
+      cy.mount(TabButtons, {
+        props: {
+          options: [{ label: 'Day', value: 'day' }],
+          modelValue: 'day',
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+      })
+      tab('day').click()
+      cy.get('@onUpdate').should('have.been.calledOnceWith', 'day')
+    })
+
+    it('navigates a route option by click and by arrow key', () => {
+      const router = routerWithInboxAndSent()
+      cy.wrap(router.push('/'))
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            { label: 'Inbox', value: 'inbox', route: '/inbox' },
+            { label: 'Sent', value: 'sent', route: '/sent' },
+          ],
+        },
+        global: { plugins: [router] },
+      })
+      tab('inbox').click()
+      tab('inbox').should('have.attr', 'data-state', 'active')
+      cy.wrap(router.currentRoute).its('value.path').should('eq', '/inbox')
+
+      cy.focused().type('{rightArrow}')
+      tab('sent').should('have.attr', 'data-state', 'active')
+      cy.wrap(router.currentRoute).its('value.path').should('eq', '/sent')
+    })
+
+    it('leaves the browser to follow an href option', () => {
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            {
+              label: 'Guide',
+              value: 'guide',
+              href: 'https://example.com/guide',
+              onClick: () => {
+                // Read after every listener ran, then keep the test on the page.
+                window.addEventListener(
+                  'click',
+                  (e) => {
+                    followed = !e.defaultPrevented
+                    e.preventDefault()
+                  },
+                  { once: true },
+                )
+              },
+            },
+          ],
+        },
+      })
+      let followed: boolean | undefined
+      tab('guide').click()
+      tab('guide')
+        .should('have.attr', 'data-state', 'active')
+        .then(() => expect(followed).to.equal(true))
+    })
+
+    it('stays reachable with Tab when the model matches no option', () => {
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            { label: 'Day', value: 'day' },
+            { label: 'Week', value: 'week' },
+          ],
+          modelValue: 'month',
+        },
+      })
+      tab('day').should('have.attr', 'tabindex', '0')
     })
   })
 
