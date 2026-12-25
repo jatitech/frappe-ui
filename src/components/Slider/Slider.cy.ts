@@ -1,5 +1,4 @@
 import { h } from 'vue'
-import { ConfigProvider } from 'reka-ui'
 import Slider from './Slider.vue'
 
 describe('Slider', () => {
@@ -537,7 +536,7 @@ describe('Slider', () => {
 
     function mountSlider(modelValue: number, dir: 'ltr' | 'rtl' = 'ltr') {
       const props = { modelValue: [modelValue], min: -100, max: 100 }
-      cy.mount(() => h(ConfigProvider, { dir }, () => h(Slider, props)))
+      cy.mount(() => h('div', { dir }, h(Slider, props)))
     }
 
     it('fills from zero-crossing to a positive value', () => {

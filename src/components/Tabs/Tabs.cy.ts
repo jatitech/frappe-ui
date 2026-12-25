@@ -1,6 +1,5 @@
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { ConfigProvider } from 'reka-ui'
 import Tabs from './Tabs.vue'
 import TabList from './TabList.vue'
 import TabTrigger from './TabTrigger.vue'
@@ -1582,20 +1581,16 @@ describe('Tabs', () => {
       document.documentElement.dir = ''
     })
 
-    it('takes the direction of a surrounding Reka ConfigProvider', () => {
-      cy.mount(() =>
-        h(ConfigProvider, { dir: 'rtl' }, () => h(Tabs, { tabs: items })),
-      )
+    it('takes the `dir` prop over the direction of the page', () => {
+      cy.mount(Tabs, { props: { tabs: items, dir: 'rtl' } })
       direction().should('have.attr', 'dir', 'rtl')
     })
 
-    it('follows an RTL page under a ConfigProvider that never set dir', () => {
+    it('follows an RTL page', () => {
       cy.document().then((doc) => {
         doc.documentElement.dir = 'rtl'
       })
-      cy.mount(() =>
-        h(ConfigProvider, { nonce: 'abc' }, () => h(Tabs, { tabs: items })),
-      )
+      cy.mount(Tabs, { props: { tabs: items } })
       direction().should('have.attr', 'dir', 'rtl')
     })
 

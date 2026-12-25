@@ -10,7 +10,6 @@ import {
   watch,
 } from 'vue'
 import { Tabs as TabsRoot } from '@ui-sdk/vue/tabs'
-import { injectConfigProviderContext } from 'reka-ui'
 import { documentDir } from '../../utils/document'
 import { routerKey } from 'vue-router'
 import TabList from './TabList.vue'
@@ -361,14 +360,8 @@ function select(value: TabValue) {
   emit('update:modelValue', value)
 }
 
-// The prop wins, then an RTL Reka ConfigProvider, then the page. A provider's
-// `ltr` is not trusted, because Reka defaults `dir` to `ltr` when the app
-// never set it (e.g. a provider added only for `nonce`). `documentDir`
-// re-reads when the page's `dir` changes after mount.
-const config = injectConfigProviderContext(null)
-const dir = computed<'ltr' | 'rtl'>(
-  () => props.dir ?? (config?.dir?.value === 'rtl' ? 'rtl' : documentDir()),
-)
+// `documentDir` re-reads when the page's `dir` changes after mount.
+const dir = computed(() => props.dir ?? documentDir())
 
 const visibleTabs = computed(() =>
   (props.tabs ?? []).filter((tab) => !tab.condition || tab.condition()),

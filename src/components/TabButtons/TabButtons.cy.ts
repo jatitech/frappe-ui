@@ -1,6 +1,5 @@
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import FrappeUIProvider from '../FrappeUIProvider/FrappeUIProvider.vue'
 import TabButtons from './TabButtons.vue'
 import type { TabButtonsProps } from './types'
 
@@ -384,17 +383,15 @@ describe('<TabButtons />', () => {
 
     it('mirrors the arrow keys on an RTL page', () => {
       document.documentElement.dir = 'rtl'
-      cy.mount(() =>
-        h(FrappeUIProvider, () =>
-          h(TabButtons, {
-            options: [
-              { label: 'Day', value: 'day' },
-              { label: 'Week', value: 'week' },
-              { label: 'Month', value: 'month' },
-            ],
-          }),
-        ),
-      )
+      cy.mount(TabButtons, {
+        props: {
+          options: [
+            { label: 'Day', value: 'day' },
+            { label: 'Week', value: 'week' },
+            { label: 'Month', value: 'month' },
+          ],
+        },
+      })
       tab('day').click()
       cy.focused().type('{leftArrow}')
       tab('week').should('be.focused').and('have.attr', 'data-state', 'active')

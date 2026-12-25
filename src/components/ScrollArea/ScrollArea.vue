@@ -1,7 +1,6 @@
 <template>
   <ScrollAreaRoot
     ref="root"
-    :dir="config?.dir?.value === 'rtl' ? 'rtl' : undefined"
     :scroll-hide-delay="scrollHideDelay"
     class="relative overflow-hidden"
   >
@@ -46,7 +45,6 @@ import {
   ScrollAreaCorner,
   ScrollAreaViewport,
 } from '@ui-sdk/vue/scroll-area'
-import { injectConfigProviderContext } from 'reka-ui'
 import ScrollBar from './ScrollBar.vue'
 import type { ScrollAreaExposed, ScrollAreaProps } from './types'
 
@@ -59,10 +57,6 @@ defineSlots<{
   /** The scrolling content. */
   default?: () => any
 }>()
-
-// A provider's `ltr` is not trusted: Reka defaults to it when the app never set
-// `dir`. Without an attribute the area follows the page.
-const config = injectConfigProviderContext(null)
 
 const root = ref<InstanceType<typeof ScrollAreaRoot>>()
 const viewport = ref<InstanceType<typeof ScrollAreaViewport>>()

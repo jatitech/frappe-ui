@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, normalizeClass, ref, useAttrs } from 'vue'
 import type { StyleValue } from 'vue'
-import { injectConfigProviderContext } from 'reka-ui'
 import {
   Slider as SliderRoot,
   SliderControl,
@@ -32,7 +31,6 @@ const model = defineModel<SliderValue>()
 const slots = useReactiveSlots<typeof declaredSlots>()
 
 const attrs = useAttrs()
-const config = injectConfigProviderContext(null)
 
 defineOptions({
   inheritAttrs: false,
@@ -311,7 +309,6 @@ const onValueCommit = (value: SliderValue) => {
       :id="inputId"
       v-model:value="sliderValue"
       thumb-alignment="edge"
-      :dir="config?.dir?.value === 'rtl' ? 'rtl' : undefined"
       :aria-disabled="props.disabled || undefined"
       :class="[rootClasses, hasLabeling ? null : normalizeClass(attrs.class)]"
       :style="hasLabeling ? null : (attrs.style as StyleValue)"
