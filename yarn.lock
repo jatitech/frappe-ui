@@ -1850,6 +1850,16 @@
     "@typescript-eslint/types" "8.57.1"
     eslint-visitor-keys "^5.0.0"
 
+"@ui-sdk/core@^0.1.0-beta.26":
+  version "0.1.0-beta.26"
+  resolved "https://registry.yarnpkg.com/@ui-sdk/core/-/core-0.1.0-beta.26.tgz#38c93c7682b72470b6b525fd97874d1022df8b93"
+  integrity sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==
+
+"@ui-sdk/vue@^0.1.0-beta.26":
+  version "0.1.0-beta.26"
+  resolved "https://registry.yarnpkg.com/@ui-sdk/vue/-/vue-0.1.0-beta.26.tgz#dc7b520a27901ae34f4b8d449637d962fc476914"
+  integrity sha512-Fp1/C2/Djt/lDI9DtuH2p5mHCFhi2EB7lXVPS/5Yz3447I2KlkYyVIOTL9SZ8Ctr1cBrbwntYDfznqsGa1TRGw==
+
 "@ungap/structured-clone@^1.0.0":
   version "1.3.0"
   resolved "https://registry.yarnpkg.com/@ungap/structured-clone/-/structured-clone-1.3.0.tgz#d06bbb384ebcf6c505fde1c3d0ed4ddffe0aaff8"

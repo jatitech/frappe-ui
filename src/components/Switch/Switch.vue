@@ -69,7 +69,7 @@
 
 <script lang="ts" setup>
 import { computed, ref, useAttrs } from 'vue'
-import { SwitchRoot, SwitchThumb } from 'reka-ui'
+import { Switch as SwitchRoot, SwitchThumb } from '@ui-sdk/vue/switch'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
@@ -90,8 +90,7 @@ const props = withDefaults(defineProps<SwitchProps>(), {
 
 const model = defineModel<boolean>({ default: false })
 const attrs = useAttrs()
-// reka-ui's SwitchRoot is a generic function component, so `InstanceType` does
-// not apply. The ref only needs `$el`, the rendered `<button>`.
+// The ref only needs `$el`, the rendered `<button>`.
 const switchRef = ref<{ $el: HTMLElement } | null>(null)
 
 const controlAttrs = computed(() =>
@@ -283,7 +282,7 @@ const containerClasses = computed(() => {
 const onContainerClick = (event: MouseEvent) => {
   if (!props.padded || props.disabled) return
   const target = event.target as HTMLElement
-  // The control toggles itself via reka-ui; ignore to avoid double toggling.
+  // The control toggles itself; ignore to avoid double toggling.
   if (target.closest('[data-slot="control"]')) return
   // The label activates the control via its `for` attribute; ignore to avoid double toggling.
   if (target.closest('[data-slot="label"]')) return
