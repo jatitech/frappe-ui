@@ -123,19 +123,6 @@ export type MenuOption = MenuActionOption | MenuSwitchOption | MenuSubmenuOption
 export type MenuItem = MenuOption | MenuGroupOption
 export type MenuOptions = Array<MenuItem>
 
-/**
- * Reka-ui menu primitives injected by the wrapping menu component
- * (Dropdown / ContextMenu) so the shared renderer stays variant-agnostic.
- */
-export interface MenuPrimitives {
-  Item: any
-  Label: any
-  Portal: any
-  Sub: any
-  SubContent: any
-  SubTrigger: any
-}
-
 export interface MenuProps {
   /** Normalized groups of menu options to render. */
   groups?: NormalizedMenuGroup[]
@@ -151,9 +138,6 @@ export interface MenuProps {
 
   /** `--menu-max-width` read from the root trigger, set again on submenu content. */
   maxWidth?: string
-
-  /** Reka-ui primitives supplied by the wrapping menu component. */
-  primitives: MenuPrimitives
 }
 
 export interface MenuSlotProps {

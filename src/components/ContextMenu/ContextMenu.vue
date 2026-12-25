@@ -1,44 +1,50 @@
 <template>
-  <ContextMenuRoot v-model:open="openModel">
-    <ContextMenuTrigger ref="triggerRef" as-child data-slot="trigger">
-      <slot v-if="$slots.trigger" name="trigger" v-bind="triggerSlotProps" />
-      <slot v-else v-bind="triggerSlotProps" />
-    </ContextMenuTrigger>
+  <MenuRoot
+    :open="mounted && openModel"
+    :controller="controller"
+    modal
+    @open-change="openModel = $event"
+  >
+    <MenuContextTrigger>
+      <template #render="{ props: part }">
+        <AsChild ref="triggerRef" v-bind="part" :data-state="state">
+          <slot
+            v-if="$slots.trigger"
+            name="trigger"
+            v-bind="triggerSlotProps"
+          />
+          <slot v-else v-bind="triggerSlotProps" />
+        </AsChild>
+      </template>
+    </MenuContextTrigger>
 
-    <ContextMenuPortal :to="portalTarget">
-      <ContextMenuContent
-        ref="contentRef"
-        data-slot="content"
-        data-motion="instant"
-        :class="menuClasses.content"
-        :style="{ '--menu-max-width': maxWidth }"
-      >
-        <Menu
-          :groups="groups"
-          :max-width="maxWidth"
-          :close="close"
-          :slot-fns="slots"
-          :primitives="primitives"
-          :portal-to="portalTo"
-        />
-      </ContextMenuContent>
-    </ContextMenuPortal>
-  </ContextMenuRoot>
+    <MenuContent
+      data-motion="instant"
+      :data-state="state"
+      :class="menuClasses.content"
+      :container="container"
+      :style="{ '--menu-max-width': maxWidth }"
+    >
+      <Menu
+        :groups="groups"
+        :max-width="maxWidth"
+        :close="close"
+        :slot-fns="slots"
+        :portal-to="portalTo"
+      />
+    </MenuContent>
+  </MenuRoot>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from 'reka-ui'
+  Menu as MenuRoot,
+  MenuContent,
+  MenuContextTrigger,
+  createMenuController,
+} from '@ui-sdk/vue/menu'
+import { AsChild, refElement } from '../shared/AsChild'
 import Menu from '../Menu/Menu.vue'
 import {
   menuClasses,
@@ -50,7 +56,7 @@ import type {
   ContextMenuSlots,
   ContextMenuTriggerSlotProps,
 } from './types'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 
 defineOptions({ inheritAttrs: false })
@@ -65,81 +71,32 @@ defineSlots<ContextMenuSlots>()
 
 const slots = useReactiveSlots<ContextMenuSlots>()
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted } = usePopupContainer(() => props.portalTo)
 
 const groups = computed(() => normalizeMenuOptions(props.options))
-const triggerRef = ref<{ $el?: HTMLElement } | null>(null)
-const contentRef = ref<{ $el?: HTMLElement } | null>(null)
+const controller = createMenuController()
+const state = computed(() => (openModel.value ? 'open' : 'closed'))
+const triggerRef = ref<unknown>(null)
 // Read on each open, so the value follows the trigger's current styles.
 const maxWidth = computed(() =>
-  openModel.value ? readMenuMaxWidth(triggerRef.value?.$el) : undefined,
+  openModel.value ? readMenuMaxWidth(refElement(triggerRef.value)) : undefined,
 )
-let setOpenRequest = 0
-
-const primitives = {
-  Item: ContextMenuItem,
-  Label: ContextMenuLabel,
-  Portal: ContextMenuPortal,
-  Sub: ContextMenuSub,
-  SubContent: ContextMenuSubContent,
-  SubTrigger: ContextMenuSubTrigger,
-}
 
 function close() {
   setOpen(false)
 }
 
-function dismissContent() {
-  const content = contentRef.value?.$el
-  if (!content) return false
-  content.dispatchEvent(
-    new KeyboardEvent('keydown', {
-      key: 'Escape',
-      code: 'Escape',
-      bubbles: true,
-      cancelable: true,
-    }),
-  )
-  return true
-}
-
 function setOpen(value: boolean) {
-  const request = ++setOpenRequest
-  if (!value) {
-    // ContextMenuRoot owns a private open ref. It emits model updates but does
-    // not accept an open prop, so close it through the same Escape path as a
-    // keyboard dismissal.
-    if (dismissContent()) return
-    // A same-tick open has no content yet. Reka opens after one tick and Vue
-    // mounts the portal on the next, so dismiss it after both have settled.
-    void nextTick()
-      .then(() => nextTick())
-      .then(() => {
-        if (request !== setOpenRequest) return
-        if (!dismissContent()) openModel.value = false
-      })
+  if (!value || openModel.value) {
+    openModel.value = value
     return
   }
-
-  if (openModel.value) return
-
-  // The context-menu primitive needs a pointer coordinate for its virtual
-  // anchor. Open at the trigger's lower-left corner for explicit controls.
-  const trigger = triggerRef.value?.$el
-  if (trigger) {
-    const bounds = trigger.getBoundingClientRect()
-    trigger.dispatchEvent(
-      new MouseEvent('contextmenu', {
-        bubbles: true,
-        cancelable: true,
-        clientX: bounds.left,
-        clientY: bounds.bottom,
-      }),
-    )
-    return
-  }
-
-  openModel.value = true
+  // A menu opened without a right-click has no point to open at. Use the
+  // trigger's lower-left corner.
+  const bounds = refElement(triggerRef.value)?.getBoundingClientRect()
+  void controller.open({
+    anchor: bounds && { x: bounds.left, y: bounds.bottom },
+  })
 }
 
 const triggerSlotProps = computed<ContextMenuTriggerSlotProps>(() => ({
@@ -187,7 +144,6 @@ watch(
 )
 
 onUnmounted(() => {
-  setOpenRequest++
   removeScrollLock?.()
 })
 </script>

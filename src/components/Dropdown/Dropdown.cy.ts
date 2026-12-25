@@ -156,7 +156,7 @@ describe('Dropdown', () => {
     // Sent bare, with no fresh pointerdown: a real press releases into exactly
     // one click, while `.click()` would synthesize a whole new press. Pointer
     // clicks carry `detail: 1` (0 marks keyboard/script clicks).
-    // `force` because the open modal menu puts `pointer-events: none` on body.
+    // `force` because the open modal menu makes the page inert.
     cy.get('[aria-haspopup=menu]').trigger('pointerup', {
       button: 0,
       force: true,
@@ -178,7 +178,7 @@ describe('Dropdown', () => {
     // …but this press ends without a click (released outside the window,
     // canceled). A fresh press+click is an independent gesture and must
     // toggle normally, closing the open menu.
-    // `force` because the open modal menu puts `pointer-events: none` on body.
+    // `force` because the open modal menu makes the page inert.
     cy.get('[aria-haspopup=menu]').click({ force: true })
     cy.get('[role=menu]').should('not.exist')
   })
@@ -200,7 +200,7 @@ describe('Dropdown', () => {
     cy.get('[role=menu]').should('not.exist')
 
     // A keyboard or assistive-tech activation emits a bare click
-    // (`detail: 0`) with no pointerdown: it must reach reka's trigger.
+    // (`detail: 0`) with no pointerdown: it must reach the trigger.
     // Dispatched by hand — cy.trigger() ignores a custom `detail`.
     cy.get('[aria-haspopup=menu]').then(($trigger) => {
       $trigger[0].dispatchEvent(
@@ -244,7 +244,7 @@ describe('Dropdown', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').should('exist')
+    cy.get('[data-slot="menu-trigger"]').should('exist')
     cy.then(() => {
       expect(controls.disabled).to.equal(false)
       controls.setOpen(true)
@@ -445,7 +445,7 @@ describe('Dropdown', () => {
     cy.mount(Dropdown, { props: { options: longOptions } })
 
     cy.get('[aria-haspopup=menu]').click()
-    cy.get('[data-slot=content]').should(($el) => {
+    cy.get('[data-slot=menu-content]').should(($el) => {
       expect($el[0].getBoundingClientRect().bottom).to.be.at.most(300)
       expect($el[0].scrollHeight).to.be.greaterThan($el[0].clientHeight)
     })
