@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useAttrs, watch } from 'vue'
+import { computed, reactive, ref, useAttrs, watch } from 'vue'
+import type { ChangeDetails } from '@ui-sdk/core'
 import {
-  ComboboxAnchor,
+  Combobox as ComboboxRoot,
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
   ComboboxContent,
   ComboboxInput,
   ComboboxItem,
-  ComboboxPortal,
-  ComboboxRoot,
-  ComboboxViewport,
-  TagsInputInput,
-  TagsInputItem,
-  TagsInputItemDelete,
-  TagsInputRoot,
-} from 'reka-ui'
+  ComboboxList,
+} from '@ui-sdk/vue/combobox'
 import { physicalSide } from '#utils/document'
 import Avatar from '../../src/components/Avatar/Avatar.vue'
 import ItemListRow from '../../src/components/ItemListRow/ItemListRow.vue'
@@ -25,7 +23,8 @@ import {
 } from '../../src/components/InputLabeling'
 import { useInputLabeling } from '../../src/composables/useInputLabeling'
 import { useReactiveSlots } from '../../src/composables/useReactiveSlots'
-import { usePortalTarget } from '../../src/composables/usePortalTarget'
+import { usePopupContainer } from '../../src/composables/usePopupContainer'
+import { announceEmpty } from '../../src/components/shared/selection/announceEmpty'
 import {
   inputFontSizeClasses,
   isValidEmail,
@@ -63,13 +62,12 @@ const attrs = useAttrs()
 
 // `portalTo` stays undefaulted on purpose: a `'body'` default outranks the
 // host's target and silently defeats embedding.
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted } = usePopupContainer(() => props.portalTo)
 
 const model = defineModel<string[]>({ default: () => [] })
 
 const query = ref('')
 const open = ref(false)
-const rootRef = ref<{ highlightFirstItem?: () => void } | null>(null)
 
 const {
   inputId,
@@ -209,16 +207,12 @@ const boxClasses = computed(() => [
 // Matches the design system's tag: 20px tall, padded 3px 4px 3px 6px, a 12px
 // avatar (8px initials, as the xs avatar's would overflow) and close icon. The padding is 1px less on each side for the border.
 const chipClasses =
-  'inline-flex h-5 max-w-full items-center gap-1 rounded-2 border border-outline-gray-1 bg-surface-base py-0.5 ps-[5px] pe-[3px] text-xs leading-tighter text-ink-gray-7 transition-colors data-[disabled]:opacity-60 aria-[current=true]:ring-2 aria-[current=true]:ring-outline-gray-3'
+  'inline-flex h-5 max-w-full items-center gap-1 rounded-2 border border-outline-gray-1 bg-surface-base py-0.5 ps-[5px] pe-[3px] text-xs leading-tighter text-ink-gray-7 transition-colors data-[disabled]:opacity-60 aria-[current=true]:ring-2 aria-[current=true]:ring-outline-gray-3 outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3'
 
 const inputClasses = computed(() => [
   'min-w-[6rem] flex-1 border-0 bg-transparent p-0.5 text-ink-gray-8 outline-none ring-0 placeholder:text-ink-gray-4 focus:ring-0 disabled:cursor-not-allowed',
   inputFontSizeClasses(props.size),
 ])
-
-function highlightFirst() {
-  rootRef.value?.highlightFirstItem?.()
-}
 
 function removeAt(index: number) {
   const next = model.value.slice()
@@ -238,9 +232,9 @@ watch(
 )
 
 watch(query, (q) => {
+  marked.value = null
   emit('update:query', q)
   if (q && !props.disabled) open.value = true
-  nextTick(highlightFirst)
 })
 
 function onFocus(event: FocusEvent) {
@@ -256,9 +250,44 @@ function onClick() {
   if (!props.disabled) open.value = true
 }
 
-// Reka closes on blur and Escape, and clears the query, only while its list is
-// mounted. A hidden list hears neither, so close the way reka would; otherwise
-// a fetch landing later reopens a field the user has left.
+function onOpenChange(value: boolean, details: ChangeDetails) {
+  // A press on the input opens the list through `onClick`; ui-sdk's own close
+  // on a second press there would undo it.
+  if (details.reason === 'trigger-press') return details.cancel()
+  if (value) open.value = true
+  else close()
+}
+
+function onQueryChange(value: string, details: ChangeDetails) {
+  if (details.reason === 'input-change') query.value = value
+  else details.cancel()
+}
+
+// Backspace in the empty input marks the last chip, and a second press removes
+// it. ui-sdk removes it at once.
+const marked = ref<string | null>(null)
+
+function onValueChange(values: string[] | null, details: ChangeDetails) {
+  const last = model.value.at(-1) ?? null
+  const isBackspace = details.event?.target instanceof HTMLInputElement
+  if (
+    details.reason === 'remove-press' &&
+    isBackspace &&
+    marked.value !== last
+  ) {
+    marked.value = last
+    return details.cancel()
+  }
+  marked.value = null
+  model.value = values ?? []
+}
+
+const announcement = computed(() => announceEmpty(props.emptyText ?? ''))
+const optionLabel = (value: string) => optionFor(value)?.label ?? value
+
+// ui-sdk closes the list on blur and Escape only while it is showing. A hidden
+// list hears neither, so close here too; otherwise a fetch landing later
+// reopens a field the user has left.
 function close() {
   open.value = false
   query.value = ''
@@ -266,16 +295,20 @@ function close() {
 
 function onBlur(event: FocusEvent) {
   emit('blur', event)
+  marked.value = null
   if (listOpen.value) return
   const control = (event.target as HTMLElement).closest('[data-slot="control"]')
-  // Same check as reka: a frame later, focus has settled (a chip's delete
+  // A frame later, focus has settled (a chip's delete
   // button stays inside; switching windows keeps the input active).
   requestAnimationFrame(() => {
     if (!control?.contains(document.activeElement)) close()
   })
 }
 
-function onEnter() {
+function onEnter(event: KeyboardEvent) {
+  // ui-sdk picks the highlighted row, and skips an event that is already
+  // prevented. With no list, Enter would submit the form around the field.
+  if (!listOpen.value) event.preventDefault()
   const q = typed.value
   if (!q) return
   // Valid addresses and matching suggestions are committed by Combobox selecting
@@ -339,185 +372,186 @@ defineSlots<MultiEmailInputSlots>()
     </InputLabel>
 
     <ComboboxRoot
-      ref="rootRef"
-      v-model="model"
       multiple
-      ignore-filter
-      :open="listOpen"
+      :value="model"
+      :query="query"
+      :open="mounted && listOpen"
       :disabled="disabled"
-      class="relative"
-      @update:open="open = $event"
+      :filter="false"
+      auto-highlight="always"
+      :item-to-label="optionLabel"
+      :status="loading ? 'loading' : undefined"
+      :announcement="announcement"
+      @value-change="onValueChange"
+      @query-change="onQueryChange"
+      @open-change="onOpenChange"
     >
-      <ComboboxAnchor as-child>
-        <TagsInputRoot
-          v-model="model"
-          :disabled="disabled"
-          delimiter=""
-          :add-on-paste="false"
-          :add-on-tab="false"
-          :add-on-blur="false"
-          data-slot="control"
-          :data-size="size"
-          :data-disabled="disabled ? '' : undefined"
-          :data-invalid="hasError ? 'true' : undefined"
-          :class="[boxClasses, hasLabeling ? null : (attrs.class as any)]"
-          :style="hasLabeling ? null : (attrs.style as any)"
-        >
-          <TagsInputItem
-            v-for="chip in chips"
-            :key="chip.value"
-            :value="chip.value"
-            data-slot="tag"
-            :class="chipClasses"
+      <ComboboxChips>
+        <template #render="{ props: part }">
+          <div
+            v-bind="part"
+            data-slot="control"
+            :data-size="size"
+            :data-disabled="disabled ? '' : undefined"
+            :data-invalid="hasError ? 'true' : undefined"
+            :class="[boxClasses, hasLabeling ? null : (attrs.class as any)]"
+            :style="hasLabeling ? null : (attrs.style as any)"
           >
-            <slot
-              name="tag"
+            <ComboboxChip
+              v-for="chip in chips"
+              :key="chip.value"
               :value="chip.value"
-              :option="chip.option"
-              :index="chip.index"
-              :remove-tag="() => removeAt(chip.index)"
             >
-              <Avatar
-                class="size-3 [&>div]:text-[8px]"
-                :image="chip.option?.avatar"
-                :label="chip.label"
-                size="xs"
-              />
-              <span class="truncate">{{ chip.label }}</span>
-              <TagsInputItemDelete
-                :aria-label="`Remove ${chip.value}`"
-                class="inline-flex shrink-0 items-center justify-center rounded-1 text-ink-gray-7 transition hover:text-ink-gray-9"
-              >
-                <span class="lucide-x size-3" />
-              </TagsInputItemDelete>
-            </slot>
-          </TagsInputItem>
+              <template #render="{ props: chipPart }">
+                <div
+                  v-bind="chipPart"
+                  data-slot="tag"
+                  :aria-current="marked === chip.value || undefined"
+                  :class="chipClasses"
+                >
+                  <slot
+                    name="tag"
+                    :value="chip.value"
+                    :option="chip.option"
+                    :index="chip.index"
+                    :remove-tag="() => removeAt(chip.index)"
+                  >
+                    <Avatar
+                      class="size-3 [&>div]:text-[8px]"
+                      :image="chip.option?.avatar"
+                      :label="chip.label"
+                      size="xs"
+                    />
+                    <span class="truncate">{{ chip.label }}</span>
+                    <ComboboxChipRemove
+                      :aria-label="`Remove ${chip.value}`"
+                      class="inline-flex shrink-0 items-center justify-center rounded-1 text-ink-gray-7 transition hover:text-ink-gray-9"
+                    >
+                      <span class="lucide-x size-3" />
+                    </ComboboxChipRemove>
+                  </slot></div></template
+            ></ComboboxChip>
 
-          <ComboboxInput v-model="query" as-child>
-            <TagsInputInput
+            <ComboboxInput
               :id="inputId"
-              data-slot="input"
-              autocomplete="off"
               :placeholder="model.length ? '' : placeholder"
-              :disabled="disabled"
               :class="inputClasses"
               v-bind="inputAriaAttrs"
-              @keydown.enter.prevent="onEnter"
+              @keydown.enter="onEnter"
               @keydown.esc="close"
               @paste="onPaste"
               @focus="onFocus"
               @click="onClick"
               @blur="onBlur"
-            />
-          </ComboboxInput>
-        </TagsInputRoot>
-      </ComboboxAnchor>
-
-      <ComboboxPortal :to="portalTarget">
-        <ComboboxContent
-          data-slot="content"
-          :data-size="size"
-          position="popper"
-          :side="physicalSide(side)"
-          :align="align"
-          :side-offset="offset"
-          class="z-[100] min-w-[--reka-combobox-trigger-width] overflow-hidden rounded-6 bg-surface-elevation-2 shadow-2xl"
-          @open-auto-focus.prevent
-        >
-          <ComboboxViewport class="max-h-60 overflow-auto p-1">
-            <div
-              v-if="showLoading"
-              data-slot="loading"
-              class="flex items-center gap-2 px-2 py-1.5 text-base text-ink-gray-5"
             >
-              <Spinner class="size-4" />
-              <span>{{ loadingText }}</span>
-            </div>
+              <template #render="{ props: input }">
+                <input v-bind="input" data-slot="input" />
+              </template>
+            </ComboboxInput>
+          </div>
+        </template>
+      </ComboboxChips>
 
-            <template v-else>
-              <!-- Rendered before suggestions so a valid typed address is the
+      <ComboboxContent
+        :data-size="size"
+        :data-state="listOpen ? 'open' : 'closed'"
+        :container="container"
+        :side="physicalSide(side)"
+        :align="align"
+        :side-offset="offset"
+        class="z-[100] min-w-[--anchor-width] overflow-hidden rounded-6 bg-surface-elevation-2 shadow-2xl"
+      >
+        <ComboboxList class="max-h-60 overflow-auto p-1">
+          <div
+            v-if="showLoading"
+            data-slot="loading"
+            class="flex items-center gap-2 px-2 py-1.5 text-base text-ink-gray-5"
+          >
+            <Spinner class="size-4" />
+            <span>{{ loadingText }}</span>
+          </div>
+
+          <template v-else>
+            <!-- Rendered before suggestions so a valid typed address is the
                    highlighted row, and Enter commits what the user typed. -->
-              <ComboboxItem
-                v-if="showCreateOption"
-                :value="typed"
-                data-slot="item"
-                data-create="true"
-                :data-size="size"
-                :text-value="typed"
-                :class="[itemClasses, itemRootSizeClasses(size)]"
-              >
-                <ItemListRow :size="toItemListSize(size)">
-                  <template #prefix>
-                    <span
-                      class="grid size-7 place-items-center text-ink-gray-5"
-                      aria-hidden="true"
-                    >
-                      <span class="lucide-mail size-4" />
-                    </span>
-                  </template>
-                  <template #label>
-                    <div class="min-w-0 truncate text-ink-gray-8">
-                      {{ createLabel(typed) }}
-                    </div>
-                  </template>
-                </ItemListRow>
-              </ComboboxItem>
+            <ComboboxItem
+              v-if="showCreateOption"
+              :value="typed"
+              data-create="true"
+              :data-size="size"
+              :label="typed"
+              :class="[itemClasses, itemRootSizeClasses(size)]"
+            >
+              <ItemListRow :size="toItemListSize(size)">
+                <template #prefix>
+                  <span
+                    class="grid size-7 place-items-center text-ink-gray-5"
+                    aria-hidden="true"
+                  >
+                    <span class="lucide-mail size-4" />
+                  </span>
+                </template>
+                <template #label>
+                  <div class="min-w-0 truncate text-ink-gray-8">
+                    {{ createLabel(typed) }}
+                  </div>
+                </template>
+              </ItemListRow>
+            </ComboboxItem>
 
-              <ComboboxItem
-                v-for="option in suggestions"
-                :key="option.value"
-                :value="option.value"
+            <ComboboxItem
+              v-for="option in suggestions"
+              :key="option.value"
+              :value="option.value"
+              :disabled="option.disabled"
+              :label="option.label"
+              :data-size="size"
+              :class="[itemClasses, itemRootSizeClasses(size)]"
+            >
+              <ItemListRow
+                :size="toItemListSize(size)"
                 :disabled="option.disabled"
-                :text-value="`${option.label} ${option.value}`"
-                data-slot="item"
-                :data-size="size"
-                :class="[itemClasses, itemRootSizeClasses(size)]"
               >
-                <ItemListRow
-                  :size="toItemListSize(size)"
-                  :disabled="option.disabled"
-                >
-                  <template #prefix>
-                    <slot name="item-prefix" :item="option" :query="query">
-                      <Avatar
-                        :image="option.avatar"
-                        :label="option.label"
-                        :size="rowAvatarSize"
-                      />
-                    </slot>
-                  </template>
-                  <template #label>
-                    <slot name="item-label" :item="option" :query="query">
-                      <div class="min-w-0">
-                        <div class="truncate text-ink-gray-8">
-                          {{ option.label }}
-                        </div>
-                        <div
-                          v-if="option.label !== option.value"
-                          class="truncate text-p-sm text-ink-gray-5"
-                        >
-                          {{ option.value }}
-                        </div>
+                <template #prefix>
+                  <slot name="item-prefix" :item="option" :query="query">
+                    <Avatar
+                      :image="option.avatar"
+                      :label="option.label"
+                      :size="rowAvatarSize"
+                    />
+                  </slot>
+                </template>
+                <template #label>
+                  <slot name="item-label" :item="option" :query="query">
+                    <div class="min-w-0">
+                      <div class="truncate text-ink-gray-8">
+                        {{ option.label }}
                       </div>
-                    </slot>
-                  </template>
-                  <template v-if="$slots['item-suffix']" #suffix>
-                    <slot name="item-suffix" :item="option" :query="query" />
-                  </template>
-                </ItemListRow>
-              </ComboboxItem>
+                      <div
+                        v-if="option.label !== option.value"
+                        class="truncate text-p-sm text-ink-gray-5"
+                      >
+                        {{ option.value }}
+                      </div>
+                    </div>
+                  </slot>
+                </template>
+                <template v-if="$slots['item-suffix']" #suffix>
+                  <slot name="item-suffix" :item="option" :query="query" />
+                </template>
+              </ItemListRow>
+            </ComboboxItem>
 
-              <div
-                v-if="showEmpty"
-                data-slot="empty"
-                class="px-2 py-1.5 text-base text-ink-gray-5"
-              >
-                <slot name="empty" :query="query">{{ emptyText }}</slot>
-              </div>
-            </template>
-          </ComboboxViewport>
-        </ComboboxContent>
-      </ComboboxPortal>
+            <div
+              v-if="showEmpty"
+              data-slot="empty"
+              class="px-2 py-1.5 text-base text-ink-gray-5"
+            >
+              <slot name="empty" :query="query">{{ emptyText }}</slot>
+            </div>
+          </template>
+        </ComboboxList>
+      </ComboboxContent>
     </ComboboxRoot>
 
     <InputDescription

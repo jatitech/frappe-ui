@@ -117,7 +117,7 @@ describe('MultiEmailInput', () => {
   it('picks a suggestion into a chip and syncs v-model', () => {
     cy.mount(host())
     cy.get('[data-slot="input"]').focus()
-    cy.get('[data-slot="item"]').contains('Ada Lovelace').click()
+    cy.get('[data-slot="combobox-item"]').contains('Ada Lovelace').click()
     cy.get('[data-slot="tag"]').should('have.length', 1)
     cy.get('[data-cy="model"]').should('have.text', 'ada@example.com')
   })
@@ -136,7 +136,7 @@ describe('MultiEmailInput', () => {
     // must add what was typed (create row is highlighted), not a suggestion.
     cy.mount(host())
     cy.get('[data-slot="input"]').type('new@person.com')
-    cy.get('[data-slot="item"]').should('have.length.greaterThan', 1)
+    cy.get('[data-slot="combobox-item"]').should('have.length.greaterThan', 1)
     cy.get('[data-slot="input"]').type('{enter}')
     cy.get('[data-cy="model"]').should('have.text', 'new@person.com')
   })
@@ -180,26 +180,26 @@ describe('MultiEmailInput', () => {
   it('excludes already-selected emails from the suggestions', () => {
     cy.mount(host({ initial: ['ada@example.com'] }))
     cy.get('[data-slot="input"]').focus()
-    cy.get('[data-slot="item"]').should('have.length', 1)
-    cy.get('[data-slot="item"]').should('contain.text', 'Grace Hopper')
+    cy.get('[data-slot="combobox-item"]').should('have.length', 1)
+    cy.get('[data-slot="combobox-item"]').should('contain.text', 'Grace Hopper')
   })
 
   it('opens the suggestions on focus', () => {
     cy.mount(host())
     cy.get('[data-slot="input"]').focus()
-    cy.get('[data-slot="item"]').should('have.length', 2)
+    cy.get('[data-slot="combobox-item"]').should('have.length', 2)
   })
 
   it('keeps the list closed on focus when there is nothing to suggest', () => {
     cy.mount(host({ suggestions: [] }))
     cy.get('[data-slot="input"]').focus()
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
   })
 
   it('keeps the list closed while a typed address matches nothing', () => {
     cy.mount(host({ suggestions: [] }))
     cy.get('[data-slot="input"]').type('new@')
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
     cy.get('[data-slot="input"]').type('person.com')
     cy.get('[data-create="true"]').should('exist')
   })
@@ -220,28 +220,28 @@ describe('MultiEmailInput', () => {
     cy.mount(asyncHost())
     cy.get('[data-slot="input"]').focus()
     cy.get('[data-cy="loading"]').should('have.text', 'true')
-    cy.get('[data-slot="content"]').should('not.exist')
-    cy.get('[data-slot="item"]').should('have.length', 2)
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
+    cy.get('[data-slot="combobox-item"]').should('have.length', 2)
   })
 
   it('shows the spinner while a typed query loads', () => {
     cy.mount(asyncHost())
     cy.get('[data-slot="input"]').type('ada')
     cy.get('[data-slot="loading"]').should('exist')
-    cy.get('[data-slot="item"]').should('have.length', 1)
+    cy.get('[data-slot="combobox-item"]').should('have.length', 1)
   })
 
   it('reopens the list on click after Escape', () => {
     cy.mount(host())
     cy.get('[data-slot="input"]').focus()
-    cy.get('[data-slot="item"]').should('have.length', 2)
+    cy.get('[data-slot="combobox-item"]').should('have.length', 2)
     cy.get('[data-slot="input"]').type('{esc}')
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
     cy.get('[data-slot="input"]').click()
-    cy.get('[data-slot="item"]').should('have.length', 2)
+    cy.get('[data-slot="combobox-item"]').should('have.length', 2)
   })
 
-  // While the list is hidden reka never sees the blur or Escape, so the
+  // While the list is hidden ui-sdk never sees the blur or Escape, so the
   // component must close itself or a late fetch reopens a field the user left.
   it('stays closed when results land after focus has left', () => {
     cy.mount(asyncHost())
@@ -250,7 +250,7 @@ describe('MultiEmailInput', () => {
     cy.get('[data-cy="other"]').focus()
     cy.get('[data-cy="loading"]').should('have.text', 'false')
     cy.wait(50)
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
   })
 
   it('stays closed when results land after Escape', () => {
@@ -258,13 +258,13 @@ describe('MultiEmailInput', () => {
     cy.get('[data-slot="input"]').focus().type('{esc}')
     cy.get('[data-cy="loading"]').should('have.text', 'false')
     cy.wait(50)
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
   })
 
   it('clears unmatched typed text on blur', () => {
     cy.mount(asyncHost(0))
     cy.get('[data-slot="input"]').type('zz@')
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
     cy.get('[data-cy="other"]').focus()
     cy.get('[data-slot="input"]').should('have.value', '')
   })
@@ -295,7 +295,7 @@ describe('MultiEmailInput', () => {
     it(`draws a ${px}px option-row avatar at size="${size}"`, () => {
       cy.mount(host({ size }))
       cy.get('[data-slot="input"]').click()
-      cy.get('[data-slot="item"]')
+      cy.get('[data-slot="combobox-item"]')
         .first()
         .find('[data-slot="item-prefix"] > div')
         .first()
