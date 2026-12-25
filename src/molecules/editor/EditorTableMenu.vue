@@ -8,13 +8,19 @@ import {
   watch,
 } from 'vue'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
-import { CellSelection, cellAround, isInTable, selectionCell } from '@tiptap/pm/tables'
+import {
+  CellSelection,
+  cellAround,
+  isInTable,
+  selectionCell,
+} from '@tiptap/pm/tables'
 import { documentDir } from '../../utils/document'
 import { verticalScrollParent } from './extensions/table/drag-scroll'
 import MenuItems from './MenuItems.vue'
 import TableContextMenu from './components/TableContextMenu.vue'
 import { tableToolbar } from './menu'
 import { usePortalTarget } from '#composables/usePortalTarget'
+import { vAboveDialogs } from '#utils/topLayer'
 import type { Editor } from './useEditor'
 import { useResolvedEditor } from './editor-context'
 import {
@@ -48,6 +54,9 @@ const editor = useResolvedEditor(() => props.editor)
 const floating = useTemplateRef<HTMLElement>('floating')
 const anchor = shallowRef<HTMLElement | null>(null)
 const visible = ref(false)
+// Only then does the toolbar have to show above a dialog. For an editor behind
+// one, it must stay behind too.
+const inDialog = ref(false)
 
 /** The DOM element of the table the selection is currently inside, if any. */
 function activeTableEl(ed: Editor): HTMLElement | null {
@@ -79,7 +88,10 @@ function activeTableEl(ed: Editor): HTMLElement | null {
  */
 function verticalBounds(table: HTMLElement): { top: number; bottom: number } {
   const parent = verticalScrollParent(table)
-  if (parent === document.scrollingElement || parent === document.documentElement) {
+  if (
+    parent === document.scrollingElement ||
+    parent === document.documentElement
+  ) {
     return { top: 0, bottom: window.innerHeight }
   }
   const rect = parent.getBoundingClientRect()
@@ -144,6 +156,7 @@ function sync() {
   const table = ed ? activeTableEl(ed) : null
   anchor.value = table
   visible.value = !!table && tableInView(table)
+  inDialog.value = !!table?.closest('[role="dialog"]')
   // Wait for v-show to reveal the element before measuring it.
   if (visible.value) void nextTick(reposition)
 }
@@ -279,16 +292,18 @@ onBeforeUnmount(closeContextMenu)
 
 <template>
   <Teleport :to="portalTarget ?? 'body'">
-    <Transition name="table-menu">
-      <div
-        v-show="visible && editor"
-        ref="floating"
-        data-slot="table-menu"
-        class="fixed left-0 top-0 z-[100] flex items-center gap-1 rounded-6 border border-outline-gray-2 bg-surface-elevation-2 p-1 shadow-sm"
-      >
-        <MenuItems v-if="editor" :editor="editor" :items="tableToolbar" />
-      </div>
-    </Transition>
+    <div v-above-dialogs="visible && inDialog">
+      <Transition name="table-menu">
+        <div
+          v-show="visible && editor"
+          ref="floating"
+          data-slot="table-menu"
+          class="fixed left-0 top-0 z-[100] flex items-center gap-1 rounded-6 border border-outline-gray-2 bg-surface-elevation-2 p-1 shadow-sm"
+        >
+          <MenuItems v-if="editor" :editor="editor" :items="tableToolbar" />
+        </div>
+      </Transition>
+    </div>
   </Teleport>
 </template>
 

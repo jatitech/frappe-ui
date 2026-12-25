@@ -7,6 +7,14 @@ import Dropdown from '../Dropdown/Dropdown.vue'
 import MultiSelect from '../MultiSelect/MultiSelect.vue'
 import Popover from '../Popover/Popover.vue'
 import Select from '../Select/Select.vue'
+import ChartTooltip from '../../charts/components/ChartTooltip.vue'
+import {
+  Editor,
+  EditorContent,
+  EditorTableMenu,
+  RichTextKit,
+} from '../../molecules/editor'
+import '../../molecules/editor/style.css'
 
 // One overlay opened from inside another. The selectors are roles and
 // `data-cy` only, so the cases do not depend on which library draws a layer.
@@ -332,6 +340,100 @@ describe('nested overlays', () => {
       cy.press(Cypress.Keyboard.Keys.ESC)
       cy.get('[data-cy="popover-body"]').should('not.exist')
       focused('open-popover')
+    })
+  })
+
+  // These float on <body> too, but no overlay component draws them.
+  describe('floating content of a Dialog', () => {
+    /** Paints above the dialog at its own centre. It takes no clicks itself. */
+    const isOnTop = ($el: JQuery<HTMLElement>) => {
+      const el = $el[0]
+      el.style.pointerEvents = 'auto'
+      const { left, top, width, height } = el.getBoundingClientRect()
+      const hit = el.ownerDocument.elementFromPoint(
+        left + width / 2,
+        top + height / 2,
+      )
+      expect(el.contains(hit)).to.equal(true)
+    }
+
+    it('shows a chart tooltip above the dialog', () => {
+      const show = ref(false)
+      mountInDialog(() => [
+        h(
+          'button',
+          { 'data-cy': 'plot', onClick: () => (show.value = true) },
+          'Plot',
+        ),
+        h(ChartTooltip, {
+          open: show.value,
+          x: window.innerWidth / 2,
+          y: 90,
+          label: 'June',
+          items: [
+            {
+              kind: 'series',
+              name: 'a',
+              label: 'Sales',
+              value: 4,
+              formattedValue: '4',
+              color: 'red',
+            } as any,
+          ],
+        }),
+      ])
+      cy.get('[data-cy="plot"]').click()
+      cy.get('[data-slot="chart-tooltip"]')
+        .should('have.css', 'visibility', 'visible')
+        .then(isOnTop)
+    })
+
+    it('the table toolbar of an editor takes a click', () => {
+      const content = ref(
+        '<table><tbody><tr><td><p>one</p></td><td><p>two</p></td></tr></tbody></table>',
+      )
+      mountInDialog(() =>
+        h(
+          Editor,
+          {
+            modelValue: content.value,
+            'onUpdate:modelValue': (value: string) => (content.value = value),
+            extensions: [RichTextKit],
+          },
+          { default: () => [h(EditorContent), h(EditorTableMenu)] },
+        ),
+      )
+      cy.get('.ProseMirror td').first().click()
+      cy.get('[data-slot="table-menu"]').should('be.visible')
+      cy.get('[data-slot="table-menu"] button[aria-label*="Delete table" i]')
+        .should('exist')
+        .click()
+      cy.get('.ProseMirror td').should('not.exist')
+      dialog().should('be.visible')
+    })
+
+    it('a popover in a named portal target takes a click', () => {
+      const host = document.createElement('div')
+      host.id = 'portal-host'
+      document.body.appendChild(host)
+      const clicked = cy.stub().as('clicked')
+      mountInDialog(() =>
+        h(
+          Popover,
+          { portalTo: '#portal-host' },
+          {
+            trigger: () => button('open-popover'),
+            default: () =>
+              h('button', { 'data-cy': 'inside', onClick: clicked }, 'Inside'),
+          },
+        ),
+      )
+      cy.get('[data-cy="open-popover"]').click()
+      cy.get('#portal-host [data-cy="inside"]').click()
+      cy.get('@clicked').should('have.been.calledOnce')
+      dialog()
+        .should('be.visible')
+        .then(() => host.remove())
     })
   })
 
