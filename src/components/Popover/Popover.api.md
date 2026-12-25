@@ -99,7 +99,7 @@
   const slotsData = [
   {
     name: 'trigger',
-    description: 'Trigger element. Rendered via reka PopoverTrigger as-child.',
+    description: 'Trigger element. Rendered as the popover\'s trigger, with no wrapper.',
     type: 'PopoverSlotProps'
   },
   {

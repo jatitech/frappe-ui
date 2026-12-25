@@ -7,7 +7,7 @@ overlay/floating stabilization workstream listed in
 [`v1-release/plan.md`](../v1-release/plan.md) and is the companion split-out of
 the removed `Popover` `trigger="hover"` mode (issue #773, P8).
 
-`HoverCard` is built directly on reka-ui's `HoverCard*` primitives and shares
+`HoverCard` is built directly on @ui-sdk/vue's `HoverCard` parts and shares
 the floating-panel shell + motion machinery with `Popover` via the shared
 `PopoverPanel` shell and its co-located motion stylesheet.
 
@@ -27,8 +27,8 @@ Reach for a different component when:
 
 Because it only opens on pointer hover/focus, `HoverCard` content must be
 **supplementary** — never the only path to information or actions. Touch and
-keyboard-only users will not reliably open it. This is the same contract reka
-documents for HoverCard.
+keyboard-only users will not reliably open it. ui-sdk's HoverCard has the
+same contract.
 
 ## Relationship to `Popover` `trigger="hover"`
 
@@ -41,7 +41,7 @@ code is **deleted** and the hover affordance moves to this component.
   and no warning: Vue drops an unknown prop silently, so a `Popover` still
   passing `trigger="hover"` renders an ordinary click popover.
 - `Popover`'s `trigger` prop now selects `click` or `manual`.
-- `HoverCard`'s `hoverDelay` / `leaveDelay` map to reka's `openDelay` /
+- `HoverCard`'s `hoverDelay` / `leaveDelay` map to ui-sdk's `delay` /
   `closeDelay` and are in **milliseconds**. A v0 `0.5` becomes `500`.
 
 See [`popover.md`](./popover.md) and
@@ -52,15 +52,15 @@ for the full removal table.
 
 | Decision | Direction |
 |---|---|
-| Primitive | reka `HoverCardRoot` / `HoverCardTrigger` / `HoverCardPortal` / `HoverCardContent` |
-| Open trigger | Pointer hover + focus only — no click, no keyboard toggle (reka contract) |
-| Delay units | **Milliseconds** (`hoverDelay` / `leaveDelay`), consistent with `Tooltip` and reka |
+| Primitive | ui-sdk `HoverCard` / `HoverCardTrigger` / `HoverCardContent` |
+| Open trigger | Pointer hover + focus only — no click, no keyboard toggle |
+| Delay units | **Milliseconds** (`hoverDelay` / `leaveDelay`), consistent with `Tooltip` and ui-sdk |
 | Visibility model | `v-model:open` (canonical) |
 | Positioning | `side` / `align` / `offset` / `collisionPadding` / `portalTo`, same vocabulary and defaults as `Popover` |
 | Shell | Shared `PopoverPanel` — owns `data-slot="content-body"` + rounded/elevated/ring visuals only, no behavior |
 | Motion | Shared `PopoverPanel` motion. One rhythm across the library — an `80ms` fade on open, nothing on close |
 | Styling | No class-injection props. Stable `data-slot` / `data-state` / `data-motion` hooks only |
-| Trigger slot | `#trigger` via reka `HoverCardTrigger as-child` — hover/focus wiring is automatic; there is no aria association |
+| Trigger slot | `#trigger` as the ui-sdk `HoverCardTrigger`, with no wrapper — hover/focus wiring is automatic; there is no aria association |
 | Mounting | Deferred: only the trigger renders until its first hover or focus (or an `open` request), then the card mounts and opens with its usual delay. Long lists pay for one element per card. `Tooltip` does the same |
 
 ## Exact public API for v1
@@ -92,7 +92,7 @@ interface HoverCardProps {
   hoverDelay?: number
   /** Milliseconds from pointer-leave (trigger or content) until the card closes. */
   leaveDelay?: number
-  /** Render a reka HoverCardArrow, styled to match the panel surface. */
+  /** Render an arrow, styled to match the panel surface. */
   arrow?: boolean
 }
 ```
@@ -113,12 +113,12 @@ Defaults (aligned with `Popover` for positioning, `Tooltip` for delays):
 Notes:
 
 - `hoverDelay` / `leaveDelay` are in **milliseconds** and pass directly to
-  reka's `openDelay` / `closeDelay`.
-- `side` / `align` map to reka's `side` + `align` on `HoverCardContent`;
+  ui-sdk's `delay` / `closeDelay`.
+- `side` / `align` map to ui-sdk's `side` + `align` on `HoverCardContent`;
   `offset` maps to `side-offset`. Same split as `Popover` (and the
   `placement="bottom-start"` legacy mapping lives only on `Popover`).
-- There is **no** `dismissible` / `matchTriggerWidth` prop — hover cards are not
-  dismissed by outside-click (they close on pointer-leave) and do not size to
+- There is **no** `dismissible` / `matchTriggerWidth` prop — a hover card always
+  closes on pointer-leave, `Escape` and a press outside it, and does not size to
   the trigger. Add later in `1.x` only with a concrete use case.
 
 ### Emits
@@ -137,14 +137,14 @@ keyboard shortcuts on a hover card's open/close, so the surface stays minimal.
 
 | Slot | Scope | Purpose |
 |---|---|---|
-| `#trigger` | `{ open, setOpen, close }` | Rendered through reka `HoverCardTrigger as-child`. Hover and focus wiring is automatic. The slot must render a single element root (as-child contract). |
+| `#trigger` | `{ open, setOpen, close }` | Rendered as the ui-sdk `HoverCardTrigger`, with no wrapper. Hover and focus wiring is automatic. The slot must render a single element root (as-child contract). |
 | `#default` | `{ open, setOpen, close }` | Card content, rendered inside the shared `PopoverPanel` shell. |
 
 Slot rules:
 
 - `#trigger` is required; without it there is nothing to hover.
 - `#default` content should be read-only / supplementary. Focusable controls are
-  technically renderable but discouraged (reka keeps the card open while the
+  technically renderable but discouraged (the card stays open while the
   pointer is over it, but keyboard users cannot reliably reach it).
 - Both slots receive the same `{ open, setOpen, close }` shape as `Popover` for symmetry,
   even though hover cards rarely need imperative control.
@@ -163,11 +163,7 @@ hover card has no caller needing the element, so it is not mirrored here.
 
 ## Accessibility and semantics
 
-- **There is no automatic `aria-describedby`.** reka's `HoverCardTrigger`
-  (2.9.9, `node_modules/reka-ui/src/HoverCard/HoverCardTrigger.vue`) adds
-  `data-state` and the pointer/focus handlers and nothing else, and reka's own
-  documentation says the card "is intended for sighted users only, the content
-  will be inaccessible to keyboard users". Nothing links the trigger to the
+- **There is no automatic `aria-describedby`.** Nothing links the trigger to the
   content for a screen reader. Do not describe this component as accessible by
   association.
 - HoverCard is **sighted-pointer + focus** only. It is not keyboard-openable and
@@ -178,7 +174,7 @@ hover card has no caller needing the element, so it is not mirrored here.
 - The trigger remains a normal interactive element (link/button) for its own
   click semantics; the hover card layers a preview on top without intercepting
   that interaction.
-- Focusing the trigger via keyboard opens the card (reka behavior), so the
+- Focusing the trigger via keyboard opens the card, so the
   preview is reachable for keyboard users tabbing through, but it cannot be
   toggled with Enter/Space.
 
@@ -211,11 +207,12 @@ to `Popover` / `Select` / `Combobox` / pickers.
 No class-injection props (`popoverClass` and friends do not exist on this
 component). Stable hooks only:
 
-- `data-slot="trigger"` on the trigger element
-- `data-slot="content"` on the portaled reka `HoverCardContent`
+- `data-slot="hover-card-trigger"` on the trigger element, unless that element
+  already has a `data-slot` of its own
+- `data-slot="hover-card-content"` on the portaled `HoverCardContent`
 - `data-slot="content-body"` on the `PopoverPanel` shell that owns the visuals
-- `data-slot="arrow"` on the arrow, when `arrow` is set
-- `data-state="open" | "closed"` (supplied by reka `HoverCardContent`)
+- `data-slot="hover-card-arrow"` on the arrow, when `arrow` is set
+- `data-state="open" | "closed"` on the trigger and the content
 - `data-motion="instant"` on the content-body
 
 ## Examples
@@ -266,7 +263,7 @@ component). Stable hooks only:
 </HoverCard>
 ```
 
-The delays change unit, so leaving `0.2` in place is silent: reka reads it as
+The delays change unit, so leaving `0.2` in place is silent: it is read as
 0.2 milliseconds and the card opens instantly.
 
 Mapping to apply by hand. There is no shim; the old props are gone.
@@ -285,12 +282,18 @@ Mapping to apply by hand. There is no shim; the old props are gone.
 
 Revisit in `1.x` only with a concrete use case:
 
-- `dismissible` / outside-click behavior (hover cards close on pointer-leave).
+- `dismissible`.
 - `matchTriggerWidth`.
 - A shared open-delay group analogous to `TooltipProvider` / `TooltipGroup`.
 - Mobile/touch open affordance (HoverCard is intentionally pointer/focus only).
 
 ## Changelog
+
+### Move to @ui-sdk/vue
+
+- **`data-slot` names follow ui-sdk.** `trigger`, `content` and `arrow` are now
+  `hover-card-trigger`, `hover-card-content` and `hover-card-arrow`.
+- **A press outside closes the card**, once its click is over.
 
 ### 2026-09-17
 

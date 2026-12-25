@@ -11,7 +11,7 @@ documents its `portalTo` prop — [`popover.md`](./popover.md),
 ## The problem
 
 An overlay renders its content in a `<Teleport>`. A clipping or stacking
-ancestor then cannot cut it off. reka-ui teleports to `<body>` by default. That
+ancestor then cannot cut it off. The default target is `<body>`. That
 is correct for an app that mounts frappe-ui at the page root.
 
 It is wrong for an embedded app. A Frappe desk island mounts Vue inside a shadow
@@ -42,7 +42,7 @@ Precedence, highest first:
 1. The component's own `portalTo` prop, where it has one. An explicit request
    from the caller always wins.
 2. The host-provided target.
-3. `undefined`, which leaves reka-ui on its `'body'` default.
+3. `undefined`, which leaves the overlay on `<body>`.
 
 `portalTargetKey` is `Symbol.for('frappe-ui:portal-target')`. It therefore
 resolves through the global symbol registry. A host that cannot import from

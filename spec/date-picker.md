@@ -160,7 +160,7 @@ no `open` bound still opens from its trigger.
 
 Mounting open moves no focus. Focus stays wherever the page put it, with a
 custom `#trigger` as well as with the default one: `PickerShell` passes
-`:auto-focus="false"` to the popover, which cancels reka's mount autofocus, and
+`:auto-focus="false"` to the popover, which cancels its mount autofocus, and
 it holds back the `requestFocus` signal on the mount path. Every other route
 into the open state follows a gesture — the ↓ key, a click on a custom trigger,
 a parent flipping `open` — and those still move focus into the panel when the

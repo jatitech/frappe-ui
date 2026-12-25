@@ -4,7 +4,7 @@ Status: accepted direction for `frappe-ui` v1 planning.
 
 This document defines the exact public API for the rebuilt `Popover` and the
 shared `PopoverPanel` shell. `Popover` is a general-purpose floating-panel
-primitive built on reka-ui's `PopoverRoot`. It shares the positioning props
+primitive built on @ui-sdk/vue's `Popover`. It shares the positioning props
 (`side`, `align`, `offset`, `portalTo`) and the popover motion described in
 [`selection.md`](./selection.md).
 
@@ -31,21 +31,21 @@ custom editor chrome, attached anchored panels.
 ## PopoverPanel shell
 
 `PopoverPanel` is a shared, behavior-free component that owns the floating-panel
-**shell only**. It is rendered inside a reka `*Content` element by the consuming
+**shell only**. It is rendered inside a ui-sdk `*Content` element by the consuming
 component (`Popover`, `Select`, `Combobox`, `DatePicker`, `TimePicker`).
 
 `PopoverPanel` owns:
 
 - the visual shell: `rounded-6 bg-surface-elevation-2 shadow-2xl ring-1
   ring-black ring-opacity-5`
-- `data-slot="content"`
+- `data-slot="content-body"`
 - the motion-target wiring: `data-state="open|closed"` and
   `data-motion="instant"` on the content-body
 
 `PopoverPanel` does **not** own:
 
-- the reka root / content element (each consumer keeps its own
-  `SelectRoot` / `ComboboxRoot` / `PopoverRoot` + matching `*Content`)
+- the ui-sdk root / content element (each consumer keeps its own `Select` /
+  `Combobox` / `Popover` root + matching `*Content`)
 - positioning props, dismissal, keyboard, or a11y
 - selection / query / menu behavior
 
@@ -114,9 +114,9 @@ Defaults:
 - `bare = false` — when `true`, `#default` renders without the PopoverPanel shell
   (no background, border, shadow, rounding); the content brings its own surface.
   Mirrors Dialog's `bare`
-- `arrow = false` — when `true`, renders a reka `PopoverArrow` inside
+- `arrow = false` — when `true`, renders a `PopoverArrow` inside
   `PopoverContent`, styled `fill-surface-elevation-2` to match the shell.
-  `data-slot="arrow"`.
+  `data-slot="popover-arrow"`.
 
 Positioning uses the same four props (`side`, `align`, `offset`, `portalTo`)
 and defaults as the selection family — see [`selection.md`](./selection.md).
@@ -125,7 +125,7 @@ State conventions:
 
 - visibility is controlled with `v-model:open`
 - `Popover` does not own any value/selection state
-- `matchTriggerWidth` sets `minWidth: var(--reka-popover-trigger-width)` on the
+- `matchTriggerWidth` sets `minWidth: var(--anchor-width)` on the
   content (matches min width to the trigger, not a hard width)
 
 ### Emits
@@ -166,10 +166,9 @@ be a method; it is now the boolean, matching `Dropdown`, `Select`,
 Supported slots:
 
 - `#trigger="{ open, setOpen, close }"`
-  - rendered via reka `PopoverTrigger` **as-child**: click, keyboard, and aria
+  - rendered as the ui-sdk `PopoverTrigger`, with no wrapper: click, keyboard, and aria
     wiring are automatic. Do **not** hand-wire `@click` here. Under
-    `trigger="manual"` the trigger renders through a bare `Primitive` instead
-    and wires nothing.
+    `trigger="manual"` the trigger gets no wiring.
 - `#default="{ open, setOpen, close }"`
   - panel content, rendered inside the standard `PopoverPanel` shell (or bare,
     with no shell, when the `bare` prop is set)
@@ -216,11 +215,12 @@ that decision is **pending**, and until it lands neither this spec nor
 No class-injection props. `popoverClass` was removed before `1.0.0`. Stable
 hooks instead:
 
-- `data-slot="trigger"` — on the trigger element
-- `data-slot="content"` — on the portaled reka `PopoverContent`
+- `data-slot="popover-trigger"` — on the trigger element, unless that element
+  already has a `data-slot` of its own
+- `data-slot="popover-content"` — on the portaled `PopoverContent`
 - `data-slot="content-body"` — on the `PopoverPanel` shell that owns the visuals
-- `data-slot="arrow"` — on the arrow, when `arrow` is set
-- `data-state="open" | "closed"` — driven by the reka popover primitive
+- `data-slot="popover-arrow"` — on the arrow, when `arrow` is set
+- `data-state="open" | "closed"` — on the trigger and the content
 - `data-motion="instant"` — on the content-body
 
 The shell visual is owned by `PopoverPanel`: `rounded-6
@@ -252,27 +252,27 @@ animation only adds latency. Every surface in the library uses this rhythm,
 
 - `#trigger` is a real `PopoverTrigger` with auto click/keyboard/aria wiring
   (`aria-expanded`, `aria-controls`, toggle on Enter/Space)
-- `trigger="manual"` renders the trigger through a bare `Primitive` instead, so
-  there is no click toggle and no `aria-expanded` / `aria-controls`. A manual
+- `trigger="manual"` wires nothing onto the trigger, so there is no click toggle and no `aria-expanded` / `aria-controls`. A manual
   popover needs its own pattern — the combobox wiring, say, or use `Combobox`,
   which has it
-- the content is a reka `PopoverContent` with `role="dialog"`. There is no
+- the content is a ui-sdk `PopoverContent` with `role="dialog"`. There is no
   automatic `aria-describedby` between trigger and content; label the content
   yourself when it needs one
 - focus management, escape handling, and outside-pointer dismissal are
-  delegated to the reka popover primitive
-- `autoFocus = false` cancels reka's focus-on-open (`onOpenAutoFocus` →
-  `preventDefault`) so the caret stays in a trigger the user is typing in
-- `dismissible = false` prevents both dismiss channels: outside interaction
-  (`onInteractOutside` → `preventDefault`) and `Escape`
-  (`onEscapeKeyDown` → `preventDefault`). Wiring only the first left
-  `:dismissible="false"` closing on `Escape` anyway
+  delegated to the ui-sdk popover
+- `autoFocus = false` leaves focus where it was (`initial-focus="none"`),
+  so the caret stays in a trigger the user is typing in
+- `dismissible = false` prevents both dismiss channels, outside interaction and
+  `Escape`
+- the content opens in the browser's top layer, so it sits above the page
+  whatever the page's z-index. `Escape` closes only the top layer: a popover in
+  a dialog closes first, and the dialog stays
 - interacting with the trigger itself never dismisses from outside, so the
   trigger's own toggle decides the final state with no close-then-reopen flicker
 
 ## HoverCard split
 
-A separate `<HoverCard>` component is built on reka `HoverCard` primitives. It
+A separate `<HoverCard>` component is built on ui-sdk's `HoverCard`. It
 owns hover-reveal behavior and deletes the hand-rolled timer code from the
 legacy `Popover`:
 
@@ -310,8 +310,8 @@ check every `<Popover>` in an app. The before/after table lives in
 - `transition` → built-in motion
 - `#target` → `#trigger`; `#body` → `#default` + `bare`; `#body-main` →
   `#default`
-- the `togglePopover` and `updatePosition` slot props → `setOpen`; reka
-  repositions on its own
+- the `togglePopover` and `updatePosition` slot props → `setOpen`; the
+  panel repositions on its own
 - the `isOpen` slot prop → `open`, which is now the boolean
 - `NestedPopover` → `Popover`
 
@@ -349,7 +349,7 @@ New:
 
 The `#trigger` slot is an as-child `PopoverTrigger`: drop the `@click`. Keeping
 `@click="togglePopover"` on `#trigger` would double-toggle: the handler and
-reka's own toggle cancel each other and the panel stays shut.
+the trigger's own toggle cancel each other and the panel stays shut.
 
 ### Controlled visibility
 
@@ -405,6 +405,14 @@ New: target the stable hook instead of injecting a class.
 ```
 
 ## Changelog
+
+### Move to @ui-sdk/vue
+
+- **`data-slot` names follow ui-sdk.** `trigger`, `content` and `arrow` are now
+  `popover-trigger`, `popover-content` and `popover-arrow`. `content-body` is
+  unchanged.
+- **The content opens in the browser's top layer.**
+- **`--reka-popover-*` variables are gone.** Use `--anchor-width`.
 
 ### 2026-09-17
 

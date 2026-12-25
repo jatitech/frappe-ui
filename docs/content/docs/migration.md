@@ -4,9 +4,9 @@ pageClass: migration-page
 
 # Migration from v0
 
-This guide moves an existing app onto `frappe-ui` v1. Work through one
-component family at a time. Each section starts with a before/after table. For
-the full list of changes, see the [changelog](/docs/changelog/v0-to-v1). For the reasons
+This guide moves an existing app onto `frappe-ui` v1. Work through one component
+family at a time. Each section starts with a before/after table. For the full
+list of changes, see the [changelog](/docs/changelog/v0-to-v1). For the reasons
 behind each API, see the
 [v1 release specs](https://github.com/frappe/frappe-ui/tree/main/v1-release).
 
@@ -23,40 +23,40 @@ production. Each one is marked.
 
 **Loud breaks** are changes your build reports: an import that no longer
 resolves, or a type that no longer exists. They are listed in the
-[changelog](/docs/changelog/v0-to-v1), and appear here only when the replacement needs
-explaining. If your build already names the file and the line, the changelog is
-faster to read.
+[changelog](/docs/changelog/v0-to-v1), and appear here only when the replacement
+needs explaining. If your build already names the file and the line, the
+changelog is faster to read.
 
 Each change in this guide starts with one of these labels:
 
-| Label                 | Meaning                                                                 |
-| --------------------- | ----------------------------------------------------------------------- |
-| **Silent break.**     | Old code still builds and runs, but behaves differently. Nothing warns. |
-| **Loud break.**       | The build, the type-check or a runtime error names the problem.         |
-| **Behavior change.**  | Existing code keeps working, but the result is different.               |
-| **Additive.**         | Something new. Nothing to change.                                       |
-| **Codemod:** `name`   | A codemod makes this change for you. Run it, then review the diff.      |
+| Label                | Meaning                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| **Silent break.**    | Old code still builds and runs, but behaves differently. Nothing warns. |
+| **Loud break.**      | The build, the type-check or a runtime error names the problem.         |
+| **Behavior change.** | Existing code keeps working, but the result is different.               |
+| **Additive.**        | Something new. Nothing to change.                                       |
+| **Codemod:** `name`  | A codemod makes this change for you. Run it, then review the diff.      |
 
 ### Codemods {#codemods}
 
 Run the codemod linked from each section. frappe-ui ships ten. The tools report
 ambiguous dynamic syntax for manual review instead of guessing.
 
-| Codemod           | What it changes                                                                                                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packaging-v1`    | The Tailwind preset path, and the Vite plugin's `lucideIcons` option. See [Packaging and tokens](#packaging-and-tokens).                                                                                        |
-| `tokens-v2`       | Tailwind token renames. Flags: `--ink-shift`, `--force`, `--radius-only`. See [Tokens](#tokens).                                                                                                                |
-| `destinations-v1` | Destination prop renames. See [Navigation destinations](#navigation-destinations).                                                                                                                              |
+| Codemod           | What it changes                                                                                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packaging-v1`    | The Tailwind preset path, and the Vite plugin's `lucideIcons` option. See [Packaging and tokens](#packaging-and-tokens).                                                                                                               |
+| `tokens-v2`       | Tailwind token renames. Flags: `--ink-shift`, `--force`, `--radius-only`. See [Tokens](#tokens).                                                                                                                                       |
+| `destinations-v1` | Destination prop renames. See [Navigation destinations](#navigation-destinations).                                                                                                                                                     |
 | `overlays-v1`     | Overlay and picker controls. See [Popover / HoverCard / Tooltip](#popover-hovercard-tooltip), [Selection family](#selection-family-dropdown-select-combobox-multiselect) and [DatePicker / TimePicker](#datepicker-timepicker-family). |
-| `navigation-v1`   | Navigation props and tab state. See [Tabs](#tabs), [TabButtons](#tabbuttons), [SettingsDialog](#settingsdialog) and [Sidebar](#sidebar).                                                                        |
-| `shortcuts-v1`    | Shortcut config. See [The shortcuts codemod](#the-shortcuts-codemod).                                                                                                                                           |
-| `base-props-v1`   | Base component prop normalization. See [Base component props](#base-component-props).                                                                                                                           |
-| `list-v1`         | List row hooks and slot names. See [List family](#list-family).                                                                                                                                                 |
-| `editor-v1`       | The EditorFixedMenu prop rename. See [Editor](#editor).                                                                                                                                                         |
-| `data-v1`         | The `FrappeUI` plugin's `resources` option. See [the plugin](#http-transport-and-the-frappeui-plugin).                                                                                                          |
+| `navigation-v1`   | Navigation props and tab state. See [Tabs](#tabs), [TabButtons](#tabbuttons), [SettingsDialog](#settingsdialog) and [Sidebar](#sidebar).                                                                                               |
+| `shortcuts-v1`    | Shortcut config. See [The shortcuts codemod](#the-shortcuts-codemod).                                                                                                                                                                  |
+| `base-props-v1`   | Base component prop normalization. See [Base component props](#base-component-props).                                                                                                                                                  |
+| `list-v1`         | List row hooks and slot names. See [List family](#list-family).                                                                                                                                                                        |
+| `editor-v1`       | The EditorFixedMenu prop rename. See [Editor](#editor).                                                                                                                                                                                |
+| `data-v1`         | The `FrappeUI` plugin's `resources` option. See [the plugin](#http-transport-and-the-frappeui-plugin).                                                                                                                                 |
 
-Run each one from the app you are migrating. Where a section gives a
-`--dry-run` form, run that first and review the output:
+Run each one from the app you are migrating. Where a section gives a `--dry-run`
+form, run that first and review the output:
 
 ```sh
 npx -p frappe-ui packaging-v1 --dry-run .
@@ -91,9 +91,9 @@ command is not given elsewhere in this guide; it follows the tool's usage line,
 
 ### Sections
 
-The sections are grouped in the order most apps meet them: first the install
-and build setup, then components, then data fetching, then the families that
-only moved.
+The sections are grouped in the order most apps meet them: first the install and
+build setup, then components, then data fetching, then the families that only
+moved.
 
 - **Setup** — [Requirements](#requirements) ·
   [Packaging and tokens](#packaging-and-tokens) ([Preset path](#preset-path) ·
@@ -117,8 +117,8 @@ only moved.
   [FormControl `type="autocomplete"`](#formcontrol-type-autocomplete-removed)
 - **Inputs and files** — [Inputs](#inputs) · [FileUploader](#fileuploader)
 - **Navigation and layout** — [Sidebar](#sidebar) ·
-  [SettingsDialog](#settingsdialog) · [Tabs](#tabs) ·
-  [TabButtons](#tabbuttons) · [TabButtons `class`](#tabbuttons-class) ·
+  [SettingsDialog](#settingsdialog) · [Tabs](#tabs) · [TabButtons](#tabbuttons)
+  · [TabButtons `class`](#tabbuttons-class) ·
   [App shells and ScrollArea](#shells) ·
   [`--mobile-header-height`](#mobile-header-height) ·
   [PageHeaderMobile](#pageheadermobile-family-slot-names) · [Divider](#divider)
@@ -152,19 +152,19 @@ only moved.
   [Charts (v1)](#charts-v1-—-moved-to-frappe-ui-experimental) ·
   [Sprite icons](#sprite-icons-—-moved-to-frappe-ui-experimental) ·
   [ThemeSwitcher](#themeswitcher), which stays deprecated at its new path. The
-  v0 `TextEditor` family was parked the same way and has since been removed;
-  see [Editor](#editor).
+  v0 `TextEditor` family was parked the same way and has since been removed; see
+  [Editor](#editor).
 - [FAQ](#faq)
 
 ## Requirements
 
-| Dependency       | v1 requirement                            | Change from v0                                                     |
-| ---------------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| Node             | **`>=20.19.0`** (`package.json` `engines`) | New. The 0.1.x line declared no `engines` field at all.            |
-| Vue              | `vue >=3.5.0` (`peerDependencies`)        | Unchanged. An app already on v0 needs no Vue bump.                 |
-| vue-router       | `vue-router ^4.1.6` (`peerDependencies`)  | Unchanged.                                                         |
-| Tailwind CSS     | **v3**, peer `tailwindcss >=3.4.2 <4`     | Unchanged. v4 is not supported.                                    |
-| `@vueuse/core`   | **`^14.1.0`**                             | Up from `^10.4.1` in the 0.1.x line.                               |
+| Dependency     | v1 requirement                             | Change from v0                                          |
+| -------------- | ------------------------------------------ | ------------------------------------------------------- |
+| Node           | **`>=20.19.0`** (`package.json` `engines`) | New. The 0.1.x line declared no `engines` field at all. |
+| Vue            | `vue >=3.5.0` (`peerDependencies`)         | Unchanged. An app already on v0 needs no Vue bump.      |
+| vue-router     | `vue-router ^4.1.6` (`peerDependencies`)   | Unchanged.                                              |
+| Tailwind CSS   | **v3**, peer `tailwindcss >=3.4.2 <4`      | Unchanged. v4 is not supported.                         |
+| `@vueuse/core` | **`^14.1.0`**                              | Up from `^10.4.1` in the 0.1.x line.                    |
 
 **Node.** This is a new minimum, not a raised one. A Node 18 image that built v0
 without problems now fails to install.
@@ -185,14 +185,14 @@ the components that expect the newer one.
 Two loud breaks and three silent ones, in how frappe-ui is installed and set up
 in your build.
 
-| Before                                    | After                                           |
-| ----------------------------------------- | ----------------------------------------------- |
-| `frappe-ui/src/utils/tailwind.config`     | `frappe-ui/tailwind`                            |
-| `frappeui()` installs the icon plugins    | `frappeui({ lucideIcons: true })`               |
-| `var(--focus-<name>)` (`box-shadow`)      | `var(--focus-outline-<name>)` (`outline`)       |
-| `rounded-9` = 999px                       | 100px                                           |
-| `w-wizard` = 650px                        | removed                                         |
-| `min-w-50` = 18rem                        | 12.5rem                                         |
+| Before                                 | After                                     |
+| -------------------------------------- | ----------------------------------------- |
+| `frappe-ui/src/utils/tailwind.config`  | `frappe-ui/tailwind`                      |
+| `frappeui()` installs the icon plugins | `frappeui({ lucideIcons: true })`         |
+| `var(--focus-<name>)` (`box-shadow`)   | `var(--focus-outline-<name>)` (`outline`) |
+| `rounded-9` = 999px                    | 100px                                     |
+| `w-wizard` = 650px                     | removed                                   |
+| `min-w-50` = 18rem                     | 12.5rem                                   |
 
 **Codemod:** run `packaging-v1` first:
 
@@ -210,8 +210,8 @@ source that uses icons in the same run. It:
 
 ### The preset path {#preset-path}
 
-**Loud break.** The `frappe-ui/src/utils/tailwind.config` shim is deleted, and no
-path under `frappe-ui/src/...` resolves. The build stops with
+**Loud break.** The `frappe-ui/src/utils/tailwind.config` shim is deleted, and
+no path under `frappe-ui/src/...` resolves. The build stops with
 `Package subpath './src/utils/tailwind.config' is not defined by "exports"`. The
 `exports` map already refused that path before this release; now the file is
 gone as well. **Codemod:** `packaging-v1`.
@@ -289,8 +289,8 @@ hit has the `outline-` part.
 
 ### `rounded-9`, `w-wizard` and `min-w-50` {#sizing-scale-changes}
 
-**Silent break.** Three values change because the sizing scales were merged
-into one scale:
+**Silent break.** Three values change because the sizing scales were merged into
+one scale:
 
 | Before              | After   | What to do                                                        |
 | ------------------- | ------- | ----------------------------------------------------------------- |
@@ -324,16 +324,16 @@ The Tailwind token names change to the espresso v2 names. Radius aliases, some
 unused tokens and the `text-*-black` styles are removed, and the tight text
 styles get a taller line height.
 
-| Before                                | After                                    |
-| ------------------------------------- | ---------------------------------------- |
-| `bg-surface-white`                    | `bg-surface-base`                        |
-| `text-base font-medium`               | `text-base-medium`                       |
-| `rounded-md` (and the other aliases)  | `rounded-5` (numbered radius tokens)     |
-| `text-lg` / `text-xl` / ...           | `text-md` / `text-lg` / ... (beta.11 typography correction) |
-| `ink-red-2` (every chromatic family)  | `ink-red-1` (ink scales shift one level) |
-| unused tokens (`text-tiny`, ...)      | removed                                  |
-| `text-*-black` styles                 | removed                                  |
-| tight text styles: line-height 1.15   | 1.35                                     |
+| Before                               | After                                                       |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `bg-surface-white`                   | `bg-surface-base`                                           |
+| `text-base font-medium`              | `text-base-medium`                                          |
+| `rounded-md` (and the other aliases) | `rounded-5` (numbered radius tokens)                        |
+| `text-lg` / `text-xl` / ...          | `text-md` / `text-lg` / ... (beta.11 typography correction) |
+| `ink-red-2` (every chromatic family) | `ink-red-1` (ink scales shift one level)                    |
+| unused tokens (`text-tiny`, ...)     | removed                                                     |
+| `text-*-black` styles                | removed                                                     |
+| tight text styles: line-height 1.15  | 1.35                                                        |
 
 ### Running `tokens-v2`
 
@@ -442,8 +442,8 @@ The pixel values are identical. Only the names change, not the rendering.
 
 **Caveat:** the bare word `rounded` is also an English word, so the codemod
 rewrites it only inside quoted strings and `@apply` rules. It can miss a class
-list inside a multi-line template literal. Grep for bare `rounded` after
-running it.
+list inside a multi-line template literal. Grep for bare `rounded` after running
+it.
 
 **CSS variables.** The alias CSS variables are removed with the aliases.
 Hand-written CSS that reads `var(--radius-sm)` / `var(--radius-md)` /
@@ -582,8 +582,8 @@ are removed. The `frappe-ui/list` and `frappe-ui/editor` barrels are now marked
 as having side effects. So each family's CSS is included in your production
 build automatically when you import anything from its subpath.
 
-| Before                                  | After                                      |
-| --------------------------------------- | ------------------------------------------ |
+| Before                                  | After                                           |
+| --------------------------------------- | ----------------------------------------------- |
 | `@import 'frappe-ui/list-style.css';`   | nothing — the CSS ships with `frappe-ui/list`   |
 | `@import 'frappe-ui/editor-style.css';` | nothing — the CSS ships with `frappe-ui/editor` |
 
@@ -642,20 +642,19 @@ import {
 
 The names changed, and so did the shapes:
 
-| Before | After | What changed |
-| ------ | ----- | ------------ |
-| `borderRadius` | `radius` | Renamed. The numbered scale in px, `0` to `9` plus `none` and `full`. |
-| `boxShadow` | `shadows` | Renamed. Still a flat map of composed `box-shadow` strings, with the same six elevation values plus `none`. Two things change: `DEFAULT` now comes right after `base` instead of last, and the `status` key is removed. It came from `elevation.custom`, which the Figma export stopped filling. |
-| `generateCSSVariables()[':root']` | `cssVariables.light` | A constant, not a function, and keyed by theme instead of by selector. `generateCSSVariables()['[data-theme="dark"]']` is `cssVariables.dark`, which still holds the same dark layer: the re-valued semantic and focus properties, plus the dark ramps under `--dark-*` names. |
-| `generateSemanticColors()` | `semanticColors.light` or `semanticColors.dark` | A constant, not a function, and one level deeper. The old return value was `color-mix(...)` strings that did not depend on the theme, so it had no theme key. Pick a side, and you get resolved `oklch(...)` values. |
-| `fontSize` | `fontSize` | The one name that stays. Each entry is now an object `{ fontSize, lineHeight, letterSpacing, fontWeight }`, not a `[size, meta]` tuple, so a call site that destructured `const [size, meta] = fontSize.base` breaks. |
+| Before                            | After                                           | What changed                                                                                                                                                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `borderRadius`                    | `radius`                                        | Renamed. The numbered scale in px, `0` to `9` plus `none` and `full`.                                                                                                                                                                                                                            |
+| `boxShadow`                       | `shadows`                                       | Renamed. Still a flat map of composed `box-shadow` strings, with the same six elevation values plus `none`. Two things change: `DEFAULT` now comes right after `base` instead of last, and the `status` key is removed. It came from `elevation.custom`, which the Figma export stopped filling. |
+| `generateCSSVariables()[':root']` | `cssVariables.light`                            | A constant, not a function, and keyed by theme instead of by selector. `generateCSSVariables()['[data-theme="dark"]']` is `cssVariables.dark`, which still holds the same dark layer: the re-valued semantic and focus properties, plus the dark ramps under `--dark-*` names.                   |
+| `generateSemanticColors()`        | `semanticColors.light` or `semanticColors.dark` | A constant, not a function, and one level deeper. The old return value was `color-mix(...)` strings that did not depend on the theme, so it had no theme key. Pick a side, and you get resolved `oklch(...)` values.                                                                             |
+| `fontSize`                        | `fontSize`                                      | The one name that stays. Each entry is now an object `{ fontSize, lineHeight, letterSpacing, fontWeight }`, not a `[size, meta]` tuple, so a call site that destructured `const [size, meta] = fontSize.base` breaks.                                                                            |
 
 **Colour values.** The old module re-exported `colorPalette.js`, so its colours
-carried Tailwind placeholders. A consumer got
-`oklch(L C H / <alpha-value>)` from `generateColorPalette()`, and a
-`color-mix(...)` wrapper around `calc(<alpha-value> * 100%)` from
-`generateSemanticColors()`. A colour picker given either one renders an empty
-swatch. The new exports carry no placeholder.
+carried Tailwind placeholders. A consumer got `oklch(L C H / <alpha-value>)`
+from `generateColorPalette()`, and a `color-mix(...)` wrapper around
+`calc(<alpha-value> * 100%)` from `generateSemanticColors()`. A colour picker
+given either one renders an empty swatch. The new exports carry no placeholder.
 
 `colors`, `focusRing`, `fontFamily`, `fontWeight`, `screens`, `spacing` and
 `tracking` are exported from the same subpath. See
@@ -795,8 +794,8 @@ For reactive `:options` objects, spread them: `<Dialog v-bind="opts || {}" />`.
 
 For the imperative API, use `dialog.confirm` / `dialog.danger` / `dialog.prompt`
 from `frappe-ui`, and wrap your app root in `<FrappeUIProvider>`. These helpers
-are callback-based: when `onConfirm` resolves, the dialog closes; when it throws,
-the dialog stays open.
+are callback-based: when `onConfirm` resolves, the dialog closes; when it
+throws, the dialog stays open.
 
 ### The `icon` object is replaced by `icon` + `theme` {#dialog-icon-theme}
 
@@ -923,10 +922,10 @@ missed call site renders a popover with no trigger, or an empty one. Check every
 
 | Before                                            | After                                                                                                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `#target` slot                                    | `#trigger` — reka wires the click, so drop your own click handler                                                                          |
+| `#target` slot                                    | `#trigger` — the popover wires the click, so drop your own click handler                                                                   |
 | `#body` slot                                      | `#default` + `bare` prop (renders without the panel shell)                                                                                 |
 | `#body-main` slot                                 | `#default`                                                                                                                                 |
-| `togglePopover` / `updatePosition` slot props     | `setOpen` (`updatePosition` is gone — reka repositions on its own)                                                                         |
+| `togglePopover` / `updatePosition` slot props     | `setOpen` (`updatePosition` is gone — the panel repositions on its own)                                                                    |
 | `placement="bottom-start"`                        | `side="bottom"` + `align="start"` (a bare side like `placement="bottom"` maps to `align="center"`)                                         |
 | `show` / `v-model:show`                           | `open` / `v-model:open`                                                                                                                    |
 | `update:show` emit                                | `update:open`                                                                                                                              |
@@ -947,14 +946,14 @@ These two changes have no prop name you can search for:
   v1 does this only when `matchTriggerWidth` is set. A panel that depended on it
   now shrinks to its content.
 - **Portal target.** The panel no longer teleports into a
-  `#frappeui-popper-root` div. reka portals it to `body`, or to the host's portal
+  `#frappeui-popper-root` div. It opens on `body`, or in the host's portal
   target. Delete any CSS or `document.querySelector` that targets that id;
   nothing creates it now.
 
 ### Trigger and content slots
 
 `#target` did not wire anything; you called `togglePopover` yourself. `#trigger`
-renders through reka's `PopoverTrigger` as-child. That adds the click handler,
+becomes the popover's trigger, with no wrapper. That adds the click handler,
 keyboard support and `aria-expanded`.
 
 **Remove your own click handler.** If you keep it, the popover toggles twice and
@@ -1020,7 +1019,7 @@ cannot open the popover without your code knowing:
 | `isOpen`                  | `open`                                  |
 | `open` (a method to call) | `setOpen(true)`, or nothing — see below |
 | `togglePopover`           | `setOpen`                               |
-| `updatePosition`          | gone; reka repositions on its own       |
+| `updatePosition`          | gone; it repositions on its own         |
 
 `open` is now the boolean state. That is what it already meant on `Dropdown`,
 `Select`, `MultiSelect`, `HoverCard` and `Sidebar`. Only `Popover` used it for a
@@ -1042,8 +1041,8 @@ to it stops applying with no error. Grep for it.
 ```
 
 Most triggers need no slot props at all. `#trigger` wires its own click, so the
-`open()` method it used to pass had no callers. `setOpen` is there for code
-that opens and closes the popover by hand.
+`open()` method it used to pass had no callers. `setOpen` is there for code that
+opens and closes the popover by hand.
 
 ### Attributes are not inherited
 
@@ -1063,13 +1062,13 @@ keeps its 300ms default.
 
 ### Tooltip
 
-| Before              | After                                                      |
-| ------------------- | ---------------------------------------------------------- |
-| `hoverDelay="0.5"`  | `hoverDelay="500"` (milliseconds)                          |
-| `skipDelay="0.3"`   | `skipDelay="300"` on `TooltipProvider` (milliseconds)      |
-| `placement="right"` | `side="right"`                                             |
-| `arrowClass`        | `[data-slot="arrow"]` CSS, or `offset` to shift the bubble |
-| `#body`             | `#content` (add `bare` if the content owns its surface)    |
+| Before              | After                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| `hoverDelay="0.5"`  | `hoverDelay="500"` (milliseconds)                                  |
+| `skipDelay`         | nothing — the next tooltip opens at once for 400 ms                |
+| `placement="right"` | `side="right"`                                                     |
+| `arrowClass`        | `[data-slot="tooltip-arrow"]` CSS, or `offset` to shift the bubble |
+| `#body`             | `#content` (add `bare` if the content owns its surface)            |
 
 **Silent break.** The tooltip keeps working, but it points the wrong way, loses
 its styling, or comes up empty.
@@ -1136,13 +1135,13 @@ rebuilt as seven parts that you compose, in `frappe-ui/experimental`. It stays
 there, with no stability promise, until gameplan, helpdesk and this site all use
 it.
 
-| Before                                         | After                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| `import { CommandPalette } from 'frappe-ui'`   | `import { CommandPalette } from 'frappe-ui/experimental'`    |
-| `:groups="groups"`                             | `CommandPaletteList` + `CommandPaletteGroup` + `CommandPaletteItem` markup |
-| no filtering                                   | filters by default; `:filterable="false"` to turn off        |
-| built-in `Mod+K`                               | register `Mod+K` in your app                                 |
-| `v-model:show`, `v-model:search-query` (beta and older) | `v-model:open`, `v-model:query`                      |
+| Before                                                  | After                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `import { CommandPalette } from 'frappe-ui'`            | `import { CommandPalette } from 'frappe-ui/experimental'`                  |
+| `:groups="groups"`                                      | `CommandPaletteList` + `CommandPaletteGroup` + `CommandPaletteItem` markup |
+| no filtering                                            | filters by default; `:filterable="false"` to turn off                      |
+| built-in `Mod+K`                                        | register `Mod+K` in your app                                               |
+| `v-model:show`, `v-model:search-query` (beta and older) | `v-model:open`, `v-model:query`                                            |
 
 **Loud break** at the import: the root import fails to resolve, so your build
 names every call site.
@@ -1254,9 +1253,9 @@ useKeyboardShortcut({
 })
 ```
 
-**Keep `allowInInput: true`.** The old palette set it, and
-`useKeyboardShortcut` defaults it to `false`. If you leave it out, `Mod+K` stops
-working as soon as a field has focus.
+**Keep `allowInInput: true`.** The old palette set it, and `useKeyboardShortcut`
+defaults it to `false`. If you leave it out, `Mod+K` stops working as soon as a
+field has focus.
 
 ### If you are on `1.0.0-beta` or older
 
@@ -1376,8 +1375,8 @@ scale.
 ### `DateRangePicker` `v-model` is `DateRangeValue`
 
 The prop was `string[]`, which allowed a one-element array. Both sides are
-`DateRangeValue` now: `[from, to]` or `[]`. TypeScript reports a
-`ref<string[]>` bound to the model.
+`DateRangeValue` now: `[from, to]` or `[]`. TypeScript reports a `ref<string[]>`
+bound to the model.
 
 ```ts
 // Before
@@ -1410,8 +1409,8 @@ const picker = useTemplateRef('picker')
 - The chevron carries `data-slot="chevron"`.
 - The `<input>` carries `role="combobox"`, `aria-haspopup` (`dialog` on the date
   pickers, `listbox` on `TimePicker`) and `aria-expanded`.
-- The `<input>` keeps `data-slot="control"`. `data-slot="trigger"` is used only
-  for the selection family's box.
+- The `<input>` keeps `data-slot="control"`. `data-slot="select-trigger"` and
+  `data-slot="combobox-trigger"` are used only for the selection family's box.
 
 ## MonthPicker
 
@@ -1515,10 +1514,10 @@ component-specific types stay.
 | `reset()` on a template ref                                         | `clear()`                                  |
 | `SimpleOption`, `GroupedOption`, `SelectableOption`, `CustomOption` | the `Combobox`-prefixed names              |
 
-See [Custom rows](#custom-rows), [Custom options on
-Combobox](#custom-options-on-combobox) and [If you used
-`allowCustomValue`](#if-you-used-allowcustomvalue) for the rows that need code
-changes.
+See [Custom rows](#custom-rows),
+[Custom options on Combobox](#custom-options-on-combobox) and
+[If you used `allowCustomValue`](#if-you-used-allowcustomvalue) for the rows
+that need code changes.
 
 ### MultiSelect
 
@@ -1537,8 +1536,9 @@ changes.
 | `component:` option rows                   | `slots: { item: fn }`                                                                                         |
 | `DropdownExposed` type                     | nothing — it described a template ref surface that never existed; use `v-model:open` or the `close` slot prop |
 
-**Silent break** in plain JavaScript apps, for all three behavior removals below.
-The old code still runs and renders wrong instead of failing, so check each one.
+**Silent break** in plain JavaScript apps, for all three behavior removals
+below. The old code still runs and renders wrong instead of failing, so check
+each one.
 
 - TypeScript callers get errors instead: `items` and `component` stay in the
   option types as `never`, and `placement` is removed from `DropdownProps`.
@@ -1867,10 +1867,10 @@ the search field. Pass `trigger="button"` to keep the old shape.
 
 ## FormControl `type="autocomplete"` (removed)
 
-| Before                        | After                     |
-| ----------------------------- | ------------------------- |
-| `type="autocomplete"`         | `type="combobox"`         |
-| v-model holds the option      | v-model holds the value   |
+| Before                   | After                   |
+| ------------------------ | ----------------------- |
+| `type="autocomplete"`    | `type="combobox"`       |
+| v-model holds the option | v-model holds the value |
 
 **Silent break.** `FormControl` picks a component based on `type`. With the
 `autocomplete` case removed, the type falls through to `TextInput` and is still
@@ -1949,8 +1949,8 @@ screen readers announce the control correctly.
 
 **Loud break:** `CircularProgressBar` is deleted, so the import fails. Use
 `Progress` for a linear bar, or draw the arc yourself. v1 has no circular
-variant. If you need the circular form, you can copy the v0 component into
-your app.
+variant. If you need the circular form, you can copy the v0 component into your
+app.
 
 ### Input sizes
 
@@ -2004,8 +2004,8 @@ takes the whole scale. `type="checkbox"` renders on the smaller toggle scale, so
 
 ### Form typography — 13px labels, descriptions and Textarea text
 
-**Rendering change. Nothing to change in your source.** Labels, descriptions
-and `Textarea` text are a fixed 13px. Labels and descriptions are `ink-gray-6`.
+**Rendering change. Nothing to change in your source.** Labels, descriptions and
+`Textarea` text are a fixed 13px. Labels and descriptions are `ink-gray-6`.
 
 | Member                      | Before                | After              |
 | --------------------------- | --------------------- | ------------------ |
@@ -2017,8 +2017,8 @@ and `Textarea` text are a fixed 13px. Labels and descriptions are `ink-gray-6`.
 
 The two label components used to render different sizes. `InputLabel`, which
 `FormControl` renders through, was a fixed 14px. `FormLabel` was 12px or 14px
-depending on `size`. Both are 13px now, so a `FormLabel` and a `TextInput`
-label match.
+depending on `size`. Both are 13px now, so a `FormLabel` and a `TextInput` label
+match.
 
 `Textarea` `size` still exists and still has an effect: it changes padding,
 corner radius and the minimum height. It no longer changes the text size. The
@@ -2104,8 +2104,8 @@ function focusIt() {
 </script>
 ```
 
-`Duration` already exposed `focus()`. It now takes the same `options?`
-parameter as the other inputs.
+`Duration` already exposed `focus()`. It now takes the same `options?` parameter
+as the other inputs.
 
 ### `focus()` is on every input {#inputs-focus}
 
@@ -2214,8 +2214,8 @@ which still renders a native input:
 <TextInput type="date" label="Due" v-model="due" />
 ```
 
-**Additive:** `FormControl` also takes `type="daterange"` and
-`type="datetime"`, which render `DateRangePicker` and `DateTimePicker`.
+**Additive:** `FormControl` also takes `type="daterange"` and `type="datetime"`,
+which render `DateRangePicker` and `DateTimePicker`.
 
 ### `data-slot="label"` on `FormLabel`
 
@@ -2257,16 +2257,16 @@ ever emits it.
 props, and gets a security fix to the upload default it shares with
 `useFileUpload` / `FileUploadHandler`.
 
-| Before                                          | After                                                 |
-| ----------------------------------------------- | ----------------------------------------------------- |
-| upload with no `private` / `is_private`: public | private                                               |
-| rejects a plain `Error`                         | rejects an `UploadError`                              |
-| aborted upload rejects a `DOMException`         | rejects an `UploadError` with `kind: 'abort'`         |
-| `is_private` upload option                      | `private` (boolean)                                   |
-| `uploadArgs` object prop                        | flat props                                            |
-| `inputRef()` on the template ref                | `openFileSelector` slot prop                          |
-| default slot `error`: `unknown`                 | `string \| null`                                      |
-| `fileToBase64` exported (size-limit helpers: betas only) | not exported                                 |
+| Before                                                   | After                                         |
+| -------------------------------------------------------- | --------------------------------------------- |
+| upload with no `private` / `is_private`: public          | private                                       |
+| rejects a plain `Error`                                  | rejects an `UploadError`                      |
+| aborted upload rejects a `DOMException`                  | rejects an `UploadError` with `kind: 'abort'` |
+| `is_private` upload option                               | `private` (boolean)                           |
+| `uploadArgs` object prop                                 | flat props                                    |
+| `inputRef()` on the template ref                         | `openFileSelector` slot prop                  |
+| default slot `error`: `unknown`                          | `string \| null`                              |
+| `fileToBase64` exported (size-limit helpers: betas only) | not exported                                  |
 
 ### Uploads default to private
 
@@ -2289,9 +2289,9 @@ await useFileUpload().upload(file, { private: true }) // private
 ```
 
 If your app serves an uploaded file to requests with no session (an avatar in an
-email digest, an image on a public page), check every call that omits
-`private` / `is_private` before upgrading. A file that becomes private returns
-`403` to a request with no session, instead of the image.
+email digest, an image on a public page), check every call that omits `private`
+/ `is_private` before upgrading. A file that becomes private returns `403` to a
+request with no session, instead of the image.
 
 ### Uploads reject an `UploadError` {#uploads-reject-an-uploaderror}
 
@@ -2466,9 +2466,8 @@ import fails at build time. No external call sites were found during the v1
 sweep. To get a file's base64 representation yourself, use a few lines of
 `FileReader.readAsDataURL`.
 
-The size-limit helpers (`formatBytes`, `getMaxFileSize`,
-`fileSizeLimitMessage`) were exported only during the `1.0.0` betas, and are
-internal now.
+The size-limit helpers (`formatBytes`, `getMaxFileSize`, `fileSizeLimitMessage`)
+were exported only during the `1.0.0` betas, and are internal now.
 
 ## Sidebar
 
@@ -2595,7 +2594,7 @@ old names instead of waiting for the build to tell you.
 | stale-index clamps for conditional tabs                       | built in: a stale model falls back to the first visible trigger and emits                                                                                                                                                   |
 | `[&_[role='tablist']]:px-4` class blobs                       | `<TabList class="px-4">` — the app owns the element                                                                                                                                                                         |
 | built-in flex and overflow defaults                           | none — see [Scrolling](#scrolling) below; the tabs stop scrolling and overflow instead                                                                                                                                      |
-| `iconRight` on a trigger or a `tabs` item                     | `<template #suffix>` on a composed `TabTrigger`, `<template #tab-suffix>` in shorthand mode — the icon silently stops rendering, nothing throws                                                                              |
+| `iconRight` on a trigger or a `tabs` item                     | `<template #suffix>` on a composed `TabTrigger`, `<template #tab-suffix>` in shorthand mode — the icon silently stops rendering, nothing throws                                                                             |
 | slot prop `selected` / `checked`                              | `active`                                                                                                                                                                                                                    |
 | `data-state="checked\|unchecked"`                             | `data-state="active\|inactive"`                                                                                                                                                                                             |
 
@@ -2671,21 +2670,21 @@ them through their `data-slot` hooks:
 switcher. Its prop and type names now match the Tabs family. See the
 [TabButtons](./components/tabbuttons) component page for the full API.
 
-| Before                                                | After                                                                                                      |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `type="ghost"`                                        | `variant="ghost"`                                                                                          |
-| `direction="right"`                                   | `edge="end"` — the same prop name on `TabList`                                                             |
-| `TabButtonsType` / `TabButtonsDirection` types        | `TabsVariant` / `TabsEdge`, shared with the Tabs family                                                    |
-| `:buttons="items"` (deprecated)                       | `:options="items"`                                                                                         |
-| `{ label: 'Day' }` (label as value)                   | `value` is required on every option                                                                        |
-| `{ active: true }` fallback                           | the `v-model` is the single source of truth                                                                |
-| boolean `value` / `modelValue`                        | `string \| number` only                                                                                    |
-| wrapper divs / raw CSS for equal-width tabs           | `fluid` prop                                                                                               |
-| `iconRight` on an option                              | `<template #suffix>` — silent, nothing throws                                                              |
-| `hideLabel: true` on an option                        | `icon` alone — the option is icon-only and `label` becomes its accessible name. `iconLeft` puts an icon before a visible label |
-| `theme` / `variant` / `size` / `loading` / `prefix` on an option | removed — options no longer forward `Button` props. Use `Button` or `Pill` directly for per-tab theming or a spinner |
-| `tooltip` on an option                                | app-owned help UI                                                                                          |
-| numeric or missing `label`                            | required string `label`                                                                                    |
+| Before                                                           | After                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `type="ghost"`                                                   | `variant="ghost"`                                                                                                              |
+| `direction="right"`                                              | `edge="end"` — the same prop name on `TabList`                                                                                 |
+| `TabButtonsType` / `TabButtonsDirection` types                   | `TabsVariant` / `TabsEdge`, shared with the Tabs family                                                                        |
+| `:buttons="items"` (deprecated)                                  | `:options="items"`                                                                                                             |
+| `{ label: 'Day' }` (label as value)                              | `value` is required on every option                                                                                            |
+| `{ active: true }` fallback                                      | the `v-model` is the single source of truth                                                                                    |
+| boolean `value` / `modelValue`                                   | `string \| number` only                                                                                                        |
+| wrapper divs / raw CSS for equal-width tabs                      | `fluid` prop                                                                                                                   |
+| `iconRight` on an option                                         | `<template #suffix>` — silent, nothing throws                                                                                  |
+| `hideLabel: true` on an option                                   | `icon` alone — the option is icon-only and `label` becomes its accessible name. `iconLeft` puts an icon before a visible label |
+| `theme` / `variant` / `size` / `loading` / `prefix` on an option | removed — options no longer forward `Button` props. Use `Button` or `Pill` directly for per-tab theming or a spinner           |
+| `tooltip` on an option                                           | app-owned help UI                                                                                                              |
+| numeric or missing `label`                                       | required string `label`                                                                                                        |
 
 **Silent break** for every prop rename here. An unknown prop lands in `$attrs`
 and is spread onto the radiogroup root. A `TabButtons` still on `:buttons`
@@ -2707,11 +2706,11 @@ For the `class` on an option, see
 
 ## TabButtons: `class` on an option → `data-value` {#tabbuttons-class}
 
-| Before                                   | After                                        |
-| ---------------------------------------- | -------------------------------------------- |
-| `class` on a `TabButton` option object   | CSS on `[data-slot='tab-button'][data-value='…']` |
-| `NativeButtonClass` export               | removed                                      |
-| `customClass` in `#prefix` / `#suffix`   | removed                                      |
+| Before                                 | After                                             |
+| -------------------------------------- | ------------------------------------------------- |
+| `class` on a `TabButton` option object | CSS on `[data-slot='tab-button'][data-value='…']` |
+| `NativeButtonClass` export             | removed                                           |
+| `customClass` in `#prefix` / `#suffix` | removed                                           |
 
 **Silent break** in JavaScript: `class` on a `TabButton` option object no longer
 applies. Nothing warns and nothing fails; the tab just loses its styling. Style
@@ -2766,13 +2765,13 @@ yourself, so a class goes on the element directly.
 Two exports are removed, `useShellScrolled` needs a `threshold`, and pages now
 read the shell they are inside.
 
-| Before                                          | After                                          |
-| ----------------------------------------------- | ---------------------------------------------- |
-| `import { ScrollBar } from 'frappe-ui'`         | `<ScrollArea orientation="…">`                 |
-| `import { useSheetDrag } from 'frappe-ui'`      | removed, no replacement                        |
-| `useShellScrolled()` (200px default)            | `useShellScrolled({ threshold })` (required)   |
-| page reads the most recently mounted shell      | page reads the nearest enclosing shell         |
-| —                                               | `<DesktopShell :scroll="false">` (new prop)    |
+| Before                                     | After                                        |
+| ------------------------------------------ | -------------------------------------------- |
+| `import { ScrollBar } from 'frappe-ui'`    | `<ScrollArea orientation="…">`               |
+| `import { useSheetDrag } from 'frappe-ui'` | removed, no replacement                      |
+| `useShellScrolled()` (200px default)       | `useShellScrolled({ threshold })` (required) |
+| page reads the most recently mounted shell | page reads the nearest enclosing shell       |
+| —                                          | `<DesktopShell :scroll="false">` (new prop)  |
 
 ### `ScrollBar` is no longer exported {#scrollbar-removed}
 
@@ -2788,8 +2787,8 @@ export. Use `ScrollArea` with `orientation`:
 </ScrollArea>
 ```
 
-`orientation="both"` renders one scrollbar per axis. `ScrollBarProps` is
-removed with the component.
+`orientation="both"` renders one scrollbar per axis. `ScrollBarProps` is removed
+with the component.
 
 ### `useSheetDrag` is no longer exported {#usesheetdrag-removed}
 
@@ -2797,9 +2796,9 @@ removed with the component.
 the root. Both imports fail.
 
 `BottomSheet` still uses the composable internally and is unchanged, so an app
-that renders `BottomSheet` has nothing to do. There is no standalone
-replacement in `1.0.0`: the drag thresholds are fixed values tuned for that one
-component. It can come back when a second component needs it.
+that renders `BottomSheet` has nothing to do. There is no standalone replacement
+in `1.0.0`: the drag thresholds are fixed values tuned for that one component.
+It can come back when a second component needs it.
 
 ### `useShellScrolled` needs a `threshold` {#useshellscrolled-threshold}
 
@@ -2865,10 +2864,10 @@ different regions, so there is no shared name to move to.
 
 ## `--mobile-header-height` is removed {#mobile-header-height}
 
-| Before                                      | After                              |
-| ------------------------------------------- | ---------------------------------- |
-| `--mobile-header-height` sets the header height | `PageHeaderMobile` is a fixed 52px |
-| a header of another height                  | `PageHeaderBase` with your own class |
+| Before                                          | After                                |
+| ----------------------------------------------- | ------------------------------------ |
+| `--mobile-header-height` sets the header height | `PageHeaderMobile` is a fixed 52px   |
+| a header of another height                      | `PageHeaderBase` with your own class |
 
 **Silent break.** `PageHeaderMobile` is 52px tall, fixed. It no longer reads
 `--mobile-header-height`, so setting that variable does nothing to the library
@@ -3007,8 +3006,7 @@ Win+S. `Mod+S` compares every modifier exactly: ⌘S on macOS, Ctrl+S elsewhere.
 The other two ways to trigger it stop working.
 
 - Register `Ctrl+S` as well if you need Control+S on a Mac.
-- The combo syntax has no name for the Windows key, so Win+S cannot be
-  restored.
+- The combo syntax has no name for the Windows key, so Win+S cannot be restored.
 - Write `Ctrl` only where you mean Control on a Mac too.
 
 A combo spells its modifiers in one order, `Mod+Ctrl+Alt+Shift+<Key>`, and a
@@ -3192,10 +3190,11 @@ const menu = [
 
 Field names alone never count as proof. `key`, `description`, `condition`,
 `group` and `handler` are also frappe-ui's own option names: a
-`ComboboxCustomOption` is `{ type, key, label, description, condition, onClick }`
-and a `ComboboxGroupedOption` is `{ key, group, hideLabel, options }`. An app
-that passes a config array to its own composable, or builds one with `.map()`,
-uses the same names for something else.
+`ComboboxCustomOption` is
+`{ type, key, label, description, condition, onClick }` and a
+`ComboboxGroupedOption` is `{ key, group, hideLabel, options }`. An app that
+passes a config array to its own composable, or builds one with `.map()`, uses
+the same names for something else.
 
 The cost: a registration written away from its call, with no annotation, is not
 rewritten. The codemod names it instead, with the `combo` to write.
@@ -3323,8 +3322,7 @@ rewrite.
   file with nothing else to change.** The line gives the `combo` to write. Use
   it if the object is a registration: v1 throws on a config with no `combo`. An
   object that has an option-only name, such as `label`, `options`, `onClick` or
-  `type`, is never listed, and neither is one that your own composable
-  receives.
+  `type`, is never listed, and neither is one that your own composable receives.
 - **Your own `useShortcut` or `ShortcutConfig`**, imported from your module or
   declared in the file. That name is left as it is, and the rest of the file
   still migrates.
@@ -3345,9 +3343,10 @@ keeps its name; the run says so and moves on.
 - crm, lms and suite each ship a local `useKeyboardShortcuts`, one character
   different from the new name. Those are not changed either.
 
-A fork affects only its own calls, not the whole file. A `useKeyboardShortcut(...)`
-imported from `frappe-ui` a few lines below your own `useShortcut` is still
-converted, and the objects your composable receives are still left alone.
+A fork affects only its own calls, not the whole file. A
+`useKeyboardShortcut(...)` imported from `frappe-ui` a few lines below your own
+`useShortcut` is still converted, and the objects your composable receives are
+still left alone.
 
 A rename also stays inside code. A name in a string, a module specifier or a
 comment keeps its spelling. In a `.vue` template only three places are renamed:
@@ -3416,8 +3415,8 @@ of allowed names:
 - `F1` to `F12`
 - these key names: `Escape`, `Enter`, `Space`, `Tab`, `Insert`, `Backspace`,
   `Delete`, `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`, `End`,
-  `PageUp`, `PageDown`, `Digit0` to `Digit9`, `Plus`, `Minus`, `Equal`,
-  `Slash`, `Backslash`, `Backtick`, `Comma`, `Period`, `Semicolon`, `Quote`,
+  `PageUp`, `PageDown`, `Digit0` to `Digit9`, `Plus`, `Minus`, `Equal`, `Slash`,
+  `Backslash`, `Backtick`, `Comma`, `Period`, `Semicolon`, `Quote`,
   `BracketLeft`, `BracketRight`
 
 `useKeyboardShortcut` reads the same grammar, so any combo you register is a
@@ -3525,9 +3524,9 @@ so the replacement renders the same badge as before.
 
 How the break shows up depends on whether the call site is typed:
 
-- **Loud break in TypeScript.** `vue-tsc` rejects the value, because the
-  `theme` prop union no longer accepts the string. You get a compile error, not
-  a surprise in production.
+- **Loud break in TypeScript.** `vue-tsc` rejects the value, because the `theme`
+  prop union no longer accepts the string. You get a compile error, not a
+  surprise in production.
 - **Silent break in JavaScript and bound values.** The badge renders in the
   default `gray` theme and logs a one-time development-mode warning that names
   the component, the prop and the value. Production logs nothing.
@@ -3600,10 +3599,10 @@ Tailwind mask plugin), or as a `Component` when you need one. This is the one
 recommended way. `FeatherIcon` is removed per ADR-0008: it was marked
 `@deprecated` in code, and nothing marked deprecated ships in `1.0.0`.
 
-| Before                                     | After                                               |
-| ------------------------------------------ | --------------------------------------------------- |
+| Before                                       | After                                                    |
+| -------------------------------------------- | -------------------------------------------------------- |
 | `<FeatherIcon name="plus" class="size-4" />` | `<span class="lucide-plus size-4" aria-hidden="true" />` |
-| `<Button icon="plus" />` (bare feather name) | `<Button icon="lucide-plus" />`                     |
+| `<Button icon="plus" />` (bare feather name) | `<Button icon="lucide-plus" />`                          |
 
 ### `FeatherIcon` is removed
 
@@ -3662,13 +3661,13 @@ const options = [{ label: 'Edit', icon: 'lucide-pen' }]
 
 Props on `Icon`, `Progress`, `Badge` and `Divider` are made consistent.
 
-| Before                                     | After                                                  |
-| ------------------------------------------ | ------------------------------------------------------ |
-| Icon `name`                                | `icon` (`name` still supported; `icon` wins)           |
-| Progress `intervals :interval-count="n"`   | `:intervals="n"`                                       |
-| Badge `label` with rich content            | `label` string or number; default slot for rich content |
-| `DividerAction` (own fields)               | shared Button fields: `theme`, `variant`, `size`, icons |
-| Divider `position`                         | `align`                                                |
+| Before                                   | After                                                   |
+| ---------------------------------------- | ------------------------------------------------------- |
+| Icon `name`                              | `icon` (`name` still supported; `icon` wins)            |
+| Progress `intervals :interval-count="n"` | `:intervals="n"`                                        |
+| Badge `label` with rich content          | `label` string or number; default slot for rich content |
+| `DividerAction` (own fields)             | shared Button fields: `theme`, `variant`, `size`, icons |
+| Divider `position`                       | `align`                                                 |
 
 **Codemod:** run `base-props-v1` over Vue files to migrate statically named
 component tags. Start with a dry run, so that globally registered app components
@@ -3679,9 +3678,8 @@ npx --package frappe-ui@1 base-props-v1 --dry-run src
 npx --package frappe-ui@1 base-props-v1 src
 ```
 
-- Icon `name` is still supported. `icon` is the standard spelling, and wins
-  when both are present. The codemod can normalize single `name` props if you
-  want.
+- Icon `name` is still supported. `icon` is the standard spelling, and wins when
+  both are present. The codemod can normalize single `name` props if you want.
 - Replace Progress `intervals` and `intervalCount` with one numeric `intervals`
   prop. For example, `intervals :interval-count="steps.length"` becomes
   `:intervals="steps.length"`.
@@ -3696,11 +3694,11 @@ npx --package frappe-ui@1 base-props-v1 src
 
 ## List family
 
-Row state attributes and two slot names change in `frappe-ui/list`.
-**Codemod:** run `npx list-v1 .` from each app that imports components from
-`frappe-ui/list`. It updates selectors anchored to `[data-slot="list-row"]`,
-Tailwind state variants on imported `ListRow` components, and the two statically
-named slots below.
+Row state attributes and two slot names change in `frappe-ui/list`. **Codemod:**
+run `npx list-v1 .` from each app that imports components from `frappe-ui/list`.
+It updates selectors anchored to `[data-slot="list-row"]`, Tailwind state
+variants on imported `ListRow` components, and the two statically named slots
+below.
 
 | Before                                          | After                                         |
 | ----------------------------------------------- | --------------------------------------------- |
@@ -3734,11 +3732,11 @@ interactivity are separate boolean attributes: `data-selected` and
 
 ### What the codemod does not change
 
-- It leaves local or globally registered components with the same name alone.
-  If one of them still contains an old slot name, it reports the case for a
-  manual check.
-- When it finds a dynamic slot under either renamed component, it exits
-  non-zero and leaves the file unchanged.
+- It leaves local or globally registered components with the same name alone. If
+  one of them still contains an old slot name, it reports the case for a manual
+  check.
+- When it finds a dynamic slot under either renamed component, it exits non-zero
+  and leaves the file unchanged.
 
 After the codemod, grep for these forms. They need a manual check because the
 tool cannot prove which component owns them:
@@ -3832,8 +3830,8 @@ const expanded = ref(['src', 'src/components'])
 Every toggle assigns a new array instead of changing the array in place. So
 shallow watchers, immutable stores and undo logs see the change.
 
-The old boolean expand-all / collapse-all switch is removed. Call
-`expandAll()` / `collapseAll()` on the component ref instead:
+The old boolean expand-all / collapse-all switch is removed. Call `expandAll()`
+/ `collapseAll()` on the component ref instead:
 
 ```vue
 <script setup>
@@ -3856,8 +3854,8 @@ called from code, so `disabled` does not block them.
 - Control which drops are allowed with
   `:move="({ node, target, position }) => …"`.
 - Save the result from `@drag-end="(info) => …"`. `info` is
-  `{ node, from, to, position, oldIndex, newIndex }`, or `null` when the drag
-  is cancelled.
+  `{ node, from, to, position, oldIndex, newIndex }`, or `null` when the drag is
+  cancelled.
 
 ## Card, ListItem, standalone `<Toast>` (removed)
 
@@ -3867,11 +3865,11 @@ we checked.
 
 **Loud break** for all three: the import fails.
 
-| Before                         | After                                                      |
-| ------------------------------ | ---------------------------------------------------------- |
-| `<Card>`                       | plain markup + `LoadingText` / `Skeleton`                  |
-| `<ListItem>`                   | plain markup                                               |
-| `<Toast>` (standalone)         | `toast()` / `toast.success()` and the other toast functions |
+| Before                 | After                                                       |
+| ---------------------- | ----------------------------------------------------------- |
+| `<Card>`               | plain markup + `LoadingText` / `Skeleton`                   |
+| `<ListItem>`           | plain markup                                                |
+| `<Toast>` (standalone) | `toast()` / `toast.success()` and the other toast functions |
 
 ### `Card`
 
@@ -3949,15 +3947,15 @@ are removed. TypeScript reports each call, and at runtime each one throws a
 
 ## Toast: the legacy object form is removed {#toast-legacy-object}
 
-| Before                                        | After                                          |
-| --------------------------------------------- | ---------------------------------------------- |
-| `toast({ title, text, type })`                | `toast.success(title, { description: text })`  |
-| `toast({ position })` per toast               | removed; toasts always appear bottom-right     |
-| `toast.create({ message })`                   | `toast.message(message)`                       |
-| `toast.remove(id)`                            | `toast.dismiss(id)`                            |
-| `toast.removeAll()`                           | `toast.dismiss()`                              |
-| `toast.create({ closable: false })`           | `duration: Infinity, closeButton: false, dismissible: false` |
-| `toast.create({ duration })` in seconds       | `duration` in milliseconds                     |
+| Before                                  | After                                                        |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `toast({ title, text, type })`          | `toast.success(title, { description: text })`                |
+| `toast({ position })` per toast         | removed; toasts always appear bottom-right                   |
+| `toast.create({ message })`             | `toast.message(message)`                                     |
+| `toast.remove(id)`                      | `toast.dismiss(id)`                                          |
+| `toast.removeAll()`                     | `toast.dismiss()`                                            |
+| `toast.create({ closable: false })`     | `duration: Infinity, closeButton: false, dismissible: false` |
+| `toast.create({ duration })` in seconds | `duration` in milliseconds                                   |
 
 **Silent break:** `toast({ title, text })` no longer works, and **nothing tells
 you**. The object is passed to sonner as the message. Sonner expects a string, a
@@ -3971,9 +3969,9 @@ toast({ title: 'Saved', text: 'Your changes are live.', type: 'success' })
 toast.success('Saved', { description: 'Your changes are live.' })
 ```
 
-`position` was already ignored per toast, and nothing replaces it. Toasts
-always appear at the bottom right, the same in every app. `ToastProvider` takes
-no props.
+`position` was already ignored per toast, and nothing replaces it. Toasts always
+appear at the bottom right, the same in every app. `ToastProvider` takes no
+props.
 
 ```js
 // Before
@@ -3989,8 +3987,8 @@ A grep for `toast(` does not find these reliably. Grep for the keys instead:
 ### The three named shims are removed
 
 **Loud break:** the three named shims are removed at the same time. They no
-longer work at all: TypeScript reports each call, and at runtime each
-one throws a `TypeError` (`toast.create is not a function`).
+longer work at all: TypeScript reports each call, and at runtime each one throws
+a `TypeError` (`toast.create is not a function`).
 
 ```js
 toast.create({ message: 'Loading…' }) // → toast.message('Loading…')
@@ -4019,12 +4017,12 @@ and write `Infinity` where you meant a toast that stays.
 
 ## Toast: `description` now renders limited inline HTML {#toast-description-html}
 
-| Before                         | After                                                          |
-| ------------------------------ | -------------------------------------------------------------- |
-| `description` is plain text    | sanitized HTML, safelist `a`, `em`, `strong`, `i`, `b`, `u`    |
+| Before                      | After                                                       |
+| --------------------------- | ----------------------------------------------------------- |
+| `description` is plain text | sanitized HTML, safelist `a`, `em`, `strong`, `i`, `b`, `u` |
 
-`description` is sanitized and rendered like the message, with the same
-safelist (`a`, `em`, `strong`, `i`, `b`, `u`). It used to render as plain text.
+`description` is sanitized and rendered like the message, with the same safelist
+(`a`, `em`, `strong`, `i`, `b`, `u`). It used to render as plain text.
 
 **Silent break.** A description that holds a `<` that is not one of those six
 tags loses those characters, with no warning:
@@ -4051,9 +4049,8 @@ The v0 all-in-one `<TextEditor>` (imported from `frappe-ui`) is replaced by the
 editor-related is exported from the root. These are removed from top-level
 `frappe-ui` in `1.0.0`:
 
-- `TextEditor` and its siblings: `TextEditorBubbleMenu`,
-  `TextEditorFixedMenu`, `TextEditorFloatingMenu`, `TextEditorContent`,
-  `createEditorButton`
+- `TextEditor` and its siblings: `TextEditorBubbleMenu`, `TextEditorFixedMenu`,
+  `TextEditorFloatingMenu`, `TextEditorContent`, `createEditorButton`
 - the v0 extension helpers `ImageExtension` and `createSuggestionExtension`
 - their types `SetImageOptions`, `BaseSuggestionItem` and
   `CreateSuggestionExtensionOptions`
@@ -4091,8 +4088,8 @@ import {
 
 ### Removed from `frappe-ui/experimental`
 
-The names listed above were parked in `frappe-ui/experimental` for `1.0.0`
-and `1.1.0`. They are removed after `1.1.0`, so an import of them from
+The names listed above were parked in `frappe-ui/experimental` for `1.0.0` and
+`1.1.0`. They are removed after `1.1.0`, so an import of them from
 `frappe-ui/experimental` fails at build time. Move to `frappe-ui/editor` as this
 section describes.
 
@@ -4226,8 +4223,8 @@ import type { UploadedMedia } from 'frappe-ui/editor'
 #### Do not pass `upload` bare
 
 `upload` from `frappe-ui` now fits `uploadFunction` with no cast. Do not pass it
-bare. Bare `upload` stores a private file attached to nothing, and only the
-user who uploaded it can load it. Either:
+bare. Bare `upload` stores a private file attached to nothing, and only the user
+who uploaded it can load it. Either:
 
 - attach the file to the document that holds the content. The file stays
   private, and anyone who can read that document can read it.
@@ -4398,8 +4395,8 @@ yet.
 - **Uploads need an explicit handler.** v0 called the Frappe upload
   automatically, without telling you. v1 requires `:upload-function`. In a
   Frappe app: `(file) => useFileUpload().upload(file, {})`.
-- **TipTap must be v3.** The v1 editor is built on TipTap 3. Pin
-  `@tiptap/core`, `@tiptap/pm` and `@tiptap/vue-3` to `^3`.
+- **TipTap must be v3.** The v1 editor is built on TipTap 3. Pin `@tiptap/core`,
+  `@tiptap/pm` and `@tiptap/vue-3` to `^3`.
 
 ## Code editor {#code-editor}
 
@@ -4476,8 +4473,7 @@ const value = ref('{}')
 
 The ten `@codemirror/lang-*` packages and `@codemirror/lint` are optional peer
 dependencies now, so an app downloads only what it renders.
-`loadLanguage('sql')` throws an error that names the package when it is
-missing.
+`loadLanguage('sql')` throws an error that names the package when it is missing.
 
 Full API: [the code editor docs](/docs/molecules/code-editor).
 
@@ -4486,8 +4482,8 @@ Full API: [the code editor docs](/docs/molecules/code-editor).
 **Only for apps already on `frappe-ui/charts` from `1.0.0-beta.42` or later.**
 The subpath did not exist before that. The family is new in v1, so an app coming
 from v0 has nothing to migrate here. The older `config`-object family is covered
-in [Charts (v1) — moved to
-`frappe-ui/experimental`](#charts-v1-—-moved-to-frappe-ui-experimental).
+in
+[Charts (v1) — moved to `frappe-ui/experimental`](#charts-v1-—-moved-to-frappe-ui-experimental).
 
 ### Mark click emits are renamed to `select`
 
@@ -4547,8 +4543,8 @@ functions and `h()` props.
 
 ### Numbers follow the page's language
 
-Charts used to print every number in `en-US`, whatever language the page was
-in. They now read `<html lang>`, the same attribute `dir` already reads.
+Charts used to print every number in `en-US`, whatever language the page was in.
+They now read `<html lang>`, the same attribute `dir` already reads.
 
 **Silent break:** nothing errors; the grouping and decimal marks just change.
 
@@ -4599,8 +4595,7 @@ and keeps running, but on a different value:
 - the collapsed tail is `__others__` (the exported `OTHERS_KEY`)
 - a label that a second row repeats is made unique as `"A (2)"`
 
-A slice whose label is unique and not collapsed passes the same value as
-before.
+A slice whose label is unique and not collapsed passes the same value as before.
 
 ```ts
 // Before: name carried what the slice printed
@@ -4614,16 +4609,15 @@ function open(slice: DonutSliceEvent) {
 }
 ```
 
-Grep for `@select` handlers on `DonutChart` and check what they do with
-`.name`.
+Grep for `@select` handlers on `DonutChart` and check what they do with `.name`.
 
 ### A sparkline `type: 'line'` draws the stroke alone
 
 **Silent break.** `NumberCardSparkline.type` still accepts `'line'`, so a card
 that uses it compiles unchanged, but draws something else. The old `'line'` was
-a stroke over a fill, which the family calls an area. `'line'` is now the
-stroke alone. For the old drawing, use `'area'`, or drop the key: `'area'` is
-the default.
+a stroke over a fill, which the family calls an area. `'line'` is now the stroke
+alone. For the old drawing, use `'area'`, or drop the key: `'area'` is the
+default.
 
 Grep for `sparkline` objects with `type: 'line'`.
 
@@ -4646,8 +4640,8 @@ key that no row has.
 
 ### The grouping column is `splitBy`
 
-`series` named the column that splits long data into one series per value. It
-is now `splitBy`, the name Insights already stores it under. "series" now only
+`series` named the column that splits long data into one series per value. It is
+now `splitBy`, the name Insights already stores it under. "series" now only
 means a drawn series: what `seriesConfig`, `hiddenSeries` and `maxSeries` are
 keyed by.
 
@@ -4692,9 +4686,9 @@ the chart-level keys are additive.
 against the second axis, so the three column props pair with the three axis
 options: `x`/`xAxis`, `y`/`yAxis`, `y2`/`y2Axis`.
 
-Move each column out of `y` and into `y2`. The series still draw, and take
-their palette colors in `y` order and then `y2` order. So a chart that listed
-its y2 columns last keeps every color.
+Move each column out of `y` and into `y2`. The series still draw, and take their
+palette colors in `y` order and then `y2` order. So a chart that listed its y2
+columns last keeps every color.
 
 ```vue
 <!-- Before -->
@@ -4725,12 +4719,12 @@ its y2 columns last keeps every color.
 
 ### `DonutChart` hides slices, not series
 
-`v-model:hiddenSeries` on a donut is now `v-model:hiddenSlices`, and the emit
-is renamed with it.
+`v-model:hiddenSeries` on a donut is now `v-model:hiddenSlices`, and the emit is
+renamed with it.
 
 **Silent break** in a plain template: Vue passes the unknown prop through as an
-attribute, and the handler for the old emit never fires. So the app's list
-stops following the legend.
+attribute, and the handler for the old emit never fires. So the app's list stops
+following the legend.
 
 ```vue
 <!-- Before -->
@@ -4935,8 +4929,8 @@ that every write method reads the same way.
 They keep the full `useCall` members and types, so there is nothing to rename.
 
 **Silent break: a second submit no longer cancels the first.** Both requests
-reach the server. If you relied on the cancel to drop an older save, debounce
-or guard the call site yourself.
+reach the server. If you relied on the cancel to drop an older save, debounce or
+guard the call site yourself.
 
 `data` and `error` follow the same "newest submit wins" rule as `useDoctype`
 above. `loading` stays `true` until every submit finishes.
@@ -5029,17 +5023,17 @@ await draft.submit()
 
 ## Data fetching (exports)
 
-Some data-fetching exports are removed or renamed, and a few error types are
-now exported.
+Some data-fetching exports are removed or renamed, and a few error types are now
+exported.
 
-| Before                                   | After                       |
-| ---------------------------------------- | --------------------------- |
-| `useFrappeFetch('/api/v2/method/…')`     | `useCall({ url })`          |
-| `useFrappeFetch('/api/v2/document/…')`   | `useDoc({ doctype, name })` |
-| `useFrappeFetch('/api/v2/document/…?…')` | `useList({ doctype, … })`   |
-| `FrappeRequestError` (v1 betas)          | `FrappeResourceError`       |
+| Before                                   | After                         |
+| ---------------------------------------- | ----------------------------- |
+| `useFrappeFetch('/api/v2/method/…')`     | `useCall({ url })`            |
+| `useFrappeFetch('/api/v2/document/…')`   | `useDoc({ doctype, name })`   |
+| `useFrappeFetch('/api/v2/document/…?…')` | `useList({ doctype, … })`     |
+| `FrappeRequestError` (v1 betas)          | `FrappeResourceError`         |
 | `FrappeUIError`                          | `InputLabelingProps['error']` |
-| `isPrivateUpload`, `UploadPrivacy`       | removed; pass `private`     |
+| `isPrivateUpload`, `UploadPrivacy`       | removed; pass `private`       |
 
 ### `useFrappeFetch` is no longer exported
 
@@ -5063,11 +5057,10 @@ const ping = useCall({ url: '/api/v2/method/ping' })
 
 ### `FrappeResponseError` is exported
 
-**Additive.** A Frappe error response raises `FrappeResponseError`. It is set
-on `.error`, and the write methods above reject with it. The class was never
+**Additive.** A Frappe error response raises `FrappeResponseError`. It is set on
+`.error`, and the write methods above reject with it. The class was never
 exported before, so you could not tell it apart from a network or parse failure.
-Narrow it with `instanceof` to get `title`, `type`, `indicator` and
-`exception`:
+Narrow it with `instanceof` to get `title`, `type`, `indicator` and `exception`:
 
 ```ts
 import { FrappeResponseError } from 'frappe-ui'
@@ -5140,8 +5133,8 @@ defineProps<{ error?: InputLabelingProps['error'] }>()
 
 **Additive:** the prop also accepts a `string[]` now, which is what
 `ErrorMessage.message` takes. An array renders one line per entry, and an empty
-array means no error. Everything that worked before still works: a string, or
-an `Error` that may carry `messages`.
+array means no error. Everything that worked before still works: a string, or an
+`Error` that may carry `messages`.
 
 ### Upload exports
 
@@ -5149,9 +5142,9 @@ an `Error` that may carry `messages`.
 and `useFileUpload`'s `state.error` holds it. See
 [FileUploader](#uploads-reject-an-uploaderror).
 
-**Loud break:** `isPrivateUpload` and the `UploadPrivacy` type are removed.
-They existed for the `is_private` upload option, which is removed; pass
-`private` instead. The import fails at build time. No app used either name.
+**Loud break:** `isPrivateUpload` and the `UploadPrivacy` type are removed. They
+existed for the `is_private` upload option, which is removed; pass `private`
+instead. The import fails at build time. No app used either name.
 
 ### A destination prop is typed `RouteDestination`
 
@@ -5192,9 +5185,9 @@ common case, "POST to a whitelisted method". `request`, `createCall` and
 **Loud break** for the first three rows: they are build failures, and your
 bundler or type-check names them.
 
-**Loud break at runtime** for the last three rows, not at build time: a
-dropped `config` is applied nowhere (the plugin warns in development), and
-reading `this.$call` or `this.$resources` throws with the fix in the message.
+**Loud break at runtime** for the last three rows, not at build time: a dropped
+`config` is applied nowhere (the plugin warns in development), and reading
+`this.$call` or `this.$resources` throws with the fix in the message.
 
 ### `request` → `frappeRequest`
 
@@ -5278,10 +5271,9 @@ an object literal written inline at the `app.use(FrappeUI, …)` call. It report
 any site it will not touch (a spread, a computed key, a variable) instead of
 guessing.
 
-Nothing changes for Composition API code: `createResource`,
-`createListResource` and `createDocumentResource` never went through the plugin.
-You need the option only if you declare a `resources: { … }` block in a
-component's options.
+Nothing changes for Composition API code: `createResource`, `createListResource`
+and `createDocumentResource` never went through the plugin. You need the option
+only if you declare a `resources: { … }` block in a component's options.
 
 **The error tells you the fix.** A component that declares `resources` without
 the option throws on creation, and the error names the component and the fix.
@@ -5322,10 +5314,10 @@ Import `call` from `frappe-ui` instead.
 
 ## useCall: a throwing `beforeSubmit` now cancels the submit
 
-| Before                                           | After                                                  |
-| ------------------------------------------------ | ------------------------------------------------------ |
+| Before                                            | After                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------- |
 | a throwing `beforeSubmit` is logged; request sent | the throw propagates; request not sent; `submit()` rejects |
-| `beforeSubmit: () => void`                       | `beforeSubmit: () => void \| Promise<void>`            |
+| `beforeSubmit: () => void`                        | `beforeSubmit: () => void \| Promise<void>`                |
 
 Before, a `beforeSubmit` hook that threw was caught and logged, and the request
 was **sent anyway**. Now the throw propagates: the request is not sent, and
@@ -5343,8 +5335,8 @@ awaited; only the type said otherwise.
 the rejected `submit()`, so `error` still holds the last _request's_ error. An
 app that shows failures from `error` alone shows nothing when a hook cancels.
 
-This covers every place that accepts `beforeSubmit`: `useCall`, `useNewDoc`,
-and each entry in `useDoc`'s `methods:`.
+This covers every place that accepts `beforeSubmit`: `useCall`, `useNewDoc`, and
+each entry in `useDoc`'s `methods:`.
 
 ## Composables and directives renamed
 
@@ -5352,13 +5344,13 @@ Three groups of root exports are renamed. **Loud break** for all of them: the
 import fails, so the build lists every call site. But `useTheme` also has a
 silent part; read that one first.
 
-| Before                                  | After                                      |
-| --------------------------------------- | ------------------------------------------ |
-| `useTheme()`                            | `useColorScheme()`                         |
-| `useScrollContainer()` (nine members)   | `shellScrollContainer`, `useShellScrolled` |
-| `focusDirective`                        | `vFocus`                                   |
-| `onOutsideClickDirective`               | `vOnOutsideClick`                          |
-| `visibilityDirective`                   | removed, no replacement                    |
+| Before                                | After                                      |
+| ------------------------------------- | ------------------------------------------ |
+| `useTheme()`                          | `useColorScheme()`                         |
+| `useScrollContainer()` (nine members) | `shellScrollContainer`, `useShellScrolled` |
+| `focusDirective`                      | `vFocus`                                   |
+| `onOutsideClickDirective`             | `vOnOutsideClick`                          |
+| `visibilityDirective`                 | removed, no replacement                    |
 
 ### `useTheme` → `useColorScheme`
 
@@ -5378,8 +5370,8 @@ Button). So the light/dark composable no longer uses that word.
 **Silent break: `colorScheme` is read-only.** The ref held only one of three
 places where the state lives. The `data-theme` attribute and the `theme` key in
 `localStorage` are the other two. Assigning to the old writable ref changed the
-ref but not the document or the stored value, so the app got out of sync with
-no error.
+ref but not the document or the stored value, so the app got out of sync with no
+error.
 
 ```js
 // Before — moved the ref, desynced the page
@@ -5391,17 +5383,16 @@ const { setColorScheme } = useColorScheme()
 setColorScheme('dark')
 ```
 
-The `data-theme` attribute and the `theme` localStorage key keep their names,
-so app CSS that targets `[data-theme='dark']` and saved user preferences still
+The `data-theme` attribute and the `theme` localStorage key keep their names, so
+app CSS that targets `[data-theme='dark']` and saved user preferences still
 work.
 
-See also [Color scheme: `resolvedColorScheme` is a
-ref](#resolved-color-scheme).
+See also [Color scheme: `resolvedColorScheme` is a ref](#resolved-color-scheme).
 
 ### Scroll container: nine members become two
 
-`useScrollContainer` published nine members for the two things apps do: read
-the shell's scroll element, and know whether it has been scrolled.
+`useScrollContainer` published nine members for the two things apps do: read the
+shell's scroll element, and know whether it has been scrolled.
 
 | Before                                                  | After                                     |
 | ------------------------------------------------------- | ----------------------------------------- |
@@ -5426,14 +5417,13 @@ The `shell` prefix matters: both work only while a `DesktopShell` or a
 `MobileShell` is mounted. Without one, `useShellScrolled` stays `false` and
 warns once in development.
 
-See also [`useShellScrolled` needs a
-`threshold`](#useshellscrolled-threshold).
+See also [`useShellScrolled` needs a `threshold`](#useshellscrolled-threshold).
 
 ### Directives: `vFocus` and `vOnOutsideClick`
 
-`<script setup>` registers a directive automatically only when the imported
-name is spelled `vFoo`. So the old names had to be renamed on import at every
-call site.
+`<script setup>` registers a directive automatically only when the imported name
+is spelled `vFoo`. So the old names had to be renamed on import at every call
+site.
 
 | Before                    | After                   |
 | ------------------------- | ----------------------- |
@@ -5455,16 +5445,17 @@ import { vOnOutsideClick } from 'frappe-ui'
 
 ## Color scheme: `resolvedColorScheme` is a ref {#resolved-color-scheme}
 
-| Before                                          | After                                                 |
-| ----------------------------------------------- | ----------------------------------------------------- |
+| Before                                                         | After                                                    |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
 | `import { resolvedColorScheme } from 'frappe-ui'` (a function) | `useColorScheme().resolvedColorScheme` (a read-only ref) |
-| `MutationObserver` on `data-theme`              | not needed; the ref updates itself                    |
-| —                                               | `useResolvedColorScheme()` (read only, writes nothing) |
-| `toggleColorScheme()` reads the stored preference | reads the resolved value                            |
+| `MutationObserver` on `data-theme`                             | not needed; the ref updates itself                       |
+| —                                                              | `useResolvedColorScheme()` (read only, writes nothing)   |
+| `toggleColorScheme()` reads the stored preference              | reads the resolved value                                 |
 
-**Loud break:** `import { resolvedColorScheme } from 'frappe-ui'` fails. The same
-name is now a read-only ref on `useColorScheme()`, so there is no call to make.
-**No codemod** can do this one, because a call has to become a `.value` read.
+**Loud break:** `import { resolvedColorScheme } from 'frappe-ui'` fails. The
+same name is now a read-only ref on `useColorScheme()`, so there is no call to
+make. **No codemod** can do this one, because a call has to become a `.value`
+read.
 
 ```js
 // Before
@@ -5482,12 +5473,11 @@ const { resolvedColorScheme } = useColorScheme()
 ```
 
 Remove the observer too. The ref follows `setColorScheme`, and follows the OS
-setting while the preference is `system`. That is what the observer was
-watching for. `ColorScheme` and `ResolvedColorScheme` stay exported.
+setting while the preference is `system`. That is what the observer was watching
+for. `ColorScheme` and `ResolvedColorScheme` stay exported.
 
-The function was renamed from `resolvedColorScheme` to
-`getResolvedColorScheme` internally. It is no longer part of the package's
-public exports at all.
+The function was renamed from `resolvedColorScheme` to `getResolvedColorScheme`
+internally. It is no longer part of the package's public exports at all.
 
 ### When the page does not own `data-theme`
 
@@ -5552,9 +5542,9 @@ usePageMeta(() => ({ title: pageTitle.value, emoji: '🌈' }))
 Two different things happened to v0 components. They need different work, so
 check which one applies before you start.
 
-| State       | Import path                          | What to do                                           |
-| ----------- | ------------------------------------ | ---------------------------------------------------- |
-| **Removed** | none — the import fails              | Rewrite the call site against the replacement        |
+| State       | Import path                                    | What to do                                        |
+| ----------- | ---------------------------------------------- | ------------------------------------------------- |
+| **Removed** | none — the import fails                        | Rewrite the call site against the replacement     |
 | **Parked**  | [`frappe-ui/experimental`](/docs/experimental) | Change the import path, then plan the move off it |
 
 A removed component is gone for good and has a named replacement. A parked
@@ -5566,36 +5556,36 @@ import path as a stopgap, not a destination.
 
 ### Removed in v1 {#removed-in-v1}
 
-**Loud break** for each of these unless the row says otherwise: the import
-fails at build time.
+**Loud break** for each of these unless the row says otherwise: the import fails
+at build time.
 
-| Removed                               | Use instead                                                                                                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Input`                               | `TextInput` for text-like types (`text`, `number`, `email`, `password`, `date`), `Textarea`, `Select` or `Checkbox` for the other modes. See [`<Input>` is removed](#input-is-removed).      |
-| `Autocomplete`                        | `Combobox` for single selection, `MultiSelect` for multiple. See [Autocomplete](#autocomplete-removed).                                                                                     |
-| `FormControl type="autocomplete"`     | `type="combobox"`, or a standalone `Combobox`. **Silent break:** the type falls through to a plain text input. See [the section](#formcontrol-type-autocomplete-removed).                  |
-| `MonthPicker`                         | `Select` with month options, or `DatePicker`. See [MonthPicker](#monthpicker).                                                                                                             |
-| `CircularProgressBar`                 | `Progress`, or copy the v0 component into your app if you need the circular form. See [`CircularProgressBar` is removed](#circularprogressbar-is-removed).                                 |
-| `FeatherIcon`                         | a `lucide-*` icon class, or pass a component. See [Icons](#icons).                                                                                                                          |
-| `NestedPopover`                       | `Popover`. It never nested anything. See [Popover](#popover-hovercard-tooltip).                                                                                                            |
-| `Card`, `ListItem`, standalone `<Toast>` | plain markup for `Card` and `ListItem`; the `toast` functions for `<Toast>`. See [the section](#card-listitem-standalone-toast-removed).                                                 |
-| `ListFilter`                          | build the filter UI in your app with `Select` and `Combobox`.                                                                                                                               |
-| `GridLayout`                          | depend on `grid-layout-plus` directly. `GridLayout` passed everything through to it.                                                                                                        |
-| `CommandPalette`, `CommandPaletteItem` at the root | the rebuilt family in `frappe-ui/experimental`. The names carry over but the API does not, so this is a rewrite, not an import-path change. See [CommandPalette](#commandpalette). |
-| `TextEditor`, `TextEditorBubbleMenu`, `TextEditorFixedMenu`, `TextEditorFloatingMenu`, `TextEditorContent`, `createEditorButton`, `ImageExtension`, `createSuggestionExtension` | [`frappe-ui/editor`](/docs/molecules/editor). Parked in `frappe-ui/experimental` until `1.1.0`, then removed. See [Editor](#editor). |
+| Removed                                                                                                                                                                         | Use instead                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Input`                                                                                                                                                                         | `TextInput` for text-like types (`text`, `number`, `email`, `password`, `date`), `Textarea`, `Select` or `Checkbox` for the other modes. See [`<Input>` is removed](#input-is-removed). |
+| `Autocomplete`                                                                                                                                                                  | `Combobox` for single selection, `MultiSelect` for multiple. See [Autocomplete](#autocomplete-removed).                                                                                 |
+| `FormControl type="autocomplete"`                                                                                                                                               | `type="combobox"`, or a standalone `Combobox`. **Silent break:** the type falls through to a plain text input. See [the section](#formcontrol-type-autocomplete-removed).               |
+| `MonthPicker`                                                                                                                                                                   | `Select` with month options, or `DatePicker`. See [MonthPicker](#monthpicker).                                                                                                          |
+| `CircularProgressBar`                                                                                                                                                           | `Progress`, or copy the v0 component into your app if you need the circular form. See [`CircularProgressBar` is removed](#circularprogressbar-is-removed).                              |
+| `FeatherIcon`                                                                                                                                                                   | a `lucide-*` icon class, or pass a component. See [Icons](#icons).                                                                                                                      |
+| `NestedPopover`                                                                                                                                                                 | `Popover`. It never nested anything. See [Popover](#popover-hovercard-tooltip).                                                                                                         |
+| `Card`, `ListItem`, standalone `<Toast>`                                                                                                                                        | plain markup for `Card` and `ListItem`; the `toast` functions for `<Toast>`. See [the section](#card-listitem-standalone-toast-removed).                                                |
+| `ListFilter`                                                                                                                                                                    | build the filter UI in your app with `Select` and `Combobox`.                                                                                                                           |
+| `GridLayout`                                                                                                                                                                    | depend on `grid-layout-plus` directly. `GridLayout` passed everything through to it.                                                                                                    |
+| `CommandPalette`, `CommandPaletteItem` at the root                                                                                                                              | the rebuilt family in `frappe-ui/experimental`. The names carry over but the API does not, so this is a rewrite, not an import-path change. See [CommandPalette](#commandpalette).      |
+| `TextEditor`, `TextEditorBubbleMenu`, `TextEditorFixedMenu`, `TextEditorFloatingMenu`, `TextEditorContent`, `createEditorButton`, `ImageExtension`, `createSuggestionExtension` | [`frappe-ui/editor`](/docs/molecules/editor). Parked in `frappe-ui/experimental` until `1.1.0`, then removed. See [Editor](#editor).                                                    |
 
 ### Parked in `frappe-ui/experimental` {#parked-in-experimental}
 
 **Loud break** for each: the root import fails. Change the import path. The
 [Experimental overview](/docs/experimental) says what each one is waiting on.
 
-| Parked                                                                                                     | Replacement for new code                                                                                                      |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ListView` and its parts                                                                                   | [`frappe-ui/list`](/docs/molecules/list), which has no equivalent for config-driven columns yet. See [ListView](#listview-—-moved-to-frappe-ui-experimental). |
-| `Calendar`                                                                                                 | none yet. The API is unchanged until a redesigned calendar family replaces it. See [Calendar](#calendar-—-moved-to-frappe-ui-experimental). |
-| `AxisChart`, `DonutChart`, `FunnelChart`, `NumberChart`, `ECharts`, `useAxisChartOptions`                  | [`frappe-ui/charts`](/docs/charts/overview). See [Charts (v1)](#charts-v1-—-moved-to-frappe-ui-experimental).               |
-| sprite `Icon`, `IconPicker`, `spritePlugin`                                                                | `lucide-*` classes and the root `Icon` component. The sprite trio will be removed. See [Sprite icons](#sprite-icons-—-moved-to-frappe-ui-experimental). |
-| `ThemeSwitcher`                                                                                            | `Select` plus `useColorScheme`. See [ThemeSwitcher](#themeswitcher).                                                          |
+| Parked                                                                                    | Replacement for new code                                                                                                                                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ListView` and its parts                                                                  | [`frappe-ui/list`](/docs/molecules/list), which has no equivalent for config-driven columns yet. See [ListView](#listview-—-moved-to-frappe-ui-experimental). |
+| `Calendar`                                                                                | none yet. The API is unchanged until a redesigned calendar family replaces it. See [Calendar](#calendar-—-moved-to-frappe-ui-experimental).                   |
+| `AxisChart`, `DonutChart`, `FunnelChart`, `NumberChart`, `ECharts`, `useAxisChartOptions` | [`frappe-ui/charts`](/docs/charts/overview). See [Charts (v1)](#charts-v1-—-moved-to-frappe-ui-experimental).                                                 |
+| sprite `Icon`, `IconPicker`, `spritePlugin`                                               | `lucide-*` classes and the root `Icon` component. The sprite trio will be removed. See [Sprite icons](#sprite-icons-—-moved-to-frappe-ui-experimental).       |
+| `ThemeSwitcher`                                                                           | `Select` plus `useColorScheme`. See [ThemeSwitcher](#themeswitcher).                                                                                          |
 
 ## ListView — moved to `frappe-ui/experimental`
 

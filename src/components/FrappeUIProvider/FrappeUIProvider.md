@@ -31,16 +31,16 @@ app needs it if it uses the `dialog.*` or `toast.*` helpers, including
 `dialog.confirm`, `dialog.alert` and `dialog.prompt`.
 
 An app that can show a right-to-left page also needs it, or its own Reka
-`ConfigProvider` (see [Direction](#direction)). Without one, Tabs, menus,
-selects and sliders lay out left to right on a `dir="rtl"` page.
+`ConfigProvider` (see [Direction](#direction)). Without one, SettingsDialog and
+TabButtons lay out left to right on a `dir="rtl"` page.
 
 ### Direction
 
-The provider passes the page's direction (`<html dir>`) to the Reka parts
-inside it, which otherwise default to `ltr`. On a `dir="rtl"` page that is what
-lets Tabs, SettingsDialog, TabButtons, menus, selects and scroll areas lay out
-right to left. The provider follows the page if `<html dir>` changes after
-mount.
+The provider passes the page's direction (`<html dir>`) to the Reka parts inside
+it, which otherwise default to `ltr`. On a `dir="rtl"` page that is what lets
+SettingsDialog and TabButtons lay out right to left. The other components read
+the page's direction themselves. The provider follows the page if `<html dir>`
+changes after mount.
 
 To open a popup beside its trigger in reading order, pass `side="inline-start"`
 or `side="inline-end"` to Popover, Tooltip, HoverCard, Dropdown, Select,
