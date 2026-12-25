@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
 import { physicalSide } from '../../utils/document'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
-import { usePortalTarget } from '../../composables/usePortalTarget'
-import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import type { SelectionExposed } from '../shared/selection/types'
 import type {
   SelectItemSlotProps,
@@ -23,20 +22,16 @@ import {
   LabelingWrapper,
 } from '../InputLabeling'
 import {
+  Select as SelectRoot,
   SelectContent,
   SelectItem,
   SelectItemIndicator,
-  SelectItemText,
-  SelectPortal,
-  SelectRoot,
+  SelectList,
   SelectTrigger,
-  SelectValue,
-  SelectViewport,
-} from 'reka-ui'
+} from '@ui-sdk/vue/select'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import {
-  EMPTY_VALUE_PREFIX,
   checkedItemClasses,
   inputFontSizeClasses,
   itemClasses,
@@ -69,22 +64,28 @@ const props = withDefaults(defineProps<SelectProps>(), {
   emptyText: 'No options',
 })
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted } = usePopupContainer(() => props.portalTo)
 
 const attrs = useAttrs()
 const slots = useReactiveSlots<SelectSlots>()
 
-const triggerRef = useTemplateRef<{ $el?: HTMLElement } | null>('trigger')
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const state = computed(() => (open.value ? 'open' : 'closed'))
+
+// ui-sdk keeps a hidden list in the page once the trigger was hovered. Render it
+// only from opening until it has closed.
+const rendered = ref(open.value)
+watch(open, (isOpen) => {
+  if (isOpen) rendered.value = true
+})
 
 /**
- * Reka's `SelectContent` only honours `side` / `align` / `sideOffset` in
- * `popper` mode. Select's default is `item-aligned` — the menu is anchored
- * over the trigger so the selected row lands on the value, macOS-style — and
- * `spec/selection.md` commits to that staying the default for callers who never pass
- * positioning props. So the mode follows the props: the moment any of them is
- * set, positioning becomes standard popper placement.
+ * Select's default is item-aligned — the menu is anchored over the trigger so
+ * the selected row lands on the value, macOS-style — and `spec/selection.md`
+ * commits to that staying the default for callers who never pass positioning
+ * props. The moment any of them is set, the menu opens beside the trigger.
  */
-const usesPopperPosition = computed(
+const usesPopupPosition = computed(
   () =>
     props.side !== undefined ||
     props.align !== undefined ||
@@ -122,15 +123,24 @@ const hasLabeling = computed(() => {
   )
 })
 
-const formAttrKeys = ['name', 'autocomplete'] as const
+/**
+ * What the hidden native `<select>` gets. It is what a form submits, validates
+ * and autofills; ui-sdk's own hidden control is a text input.
+ */
+const formAttrs = computed(() => ({
+  name: attrs.name as string | undefined,
+  autocomplete: attrs.autocomplete as string | undefined,
+  required: props.required || undefined,
+}))
+const hasFormControl = computed(
+  () => formAttrs.value.name !== undefined || props.required,
+)
 
-const rootAttrs = computed(() => {
-  const out: Record<string, unknown> = Object.fromEntries(
-    formAttrKeys.filter((key) => key in attrs).map((key) => [key, attrs[key]]),
-  )
-  if (props.required) out.required = true
-  return out
-})
+function onAutofill(event: Event) {
+  const text = (event.target as HTMLSelectElement).value
+  const option = selectOptions.value.find((o) => String(o.value) === text)
+  if (option) model.value = option.value
+}
 
 const triggerAttrs = computed(() => {
   const {
@@ -181,43 +191,10 @@ const selectOptions = computed(() => {
     .filter((option): option is SelectNormalizedOption => Boolean(option))
 })
 
-const { toInternal, toExternal } = useEmptyValueMapping(
-  selectOptions,
-  EMPTY_VALUE_PREFIX,
-)
-
-const internalOptions = computed(() =>
-  selectOptions.value.map((option) => ({
-    option,
-    internalValue: toInternal(option),
-  })),
-)
-
-function toInternalValue(value: SelectOptionValue | null) {
-  // Empty is `null` on this side of the boundary and `undefined` on reka's,
-  // which is the only value its Select reads as "nothing selected".
-  if (value === null) return undefined
-  if (value !== '') return value
-  const empty = selectOptions.value.find((option) => option.value === '')
-  return empty ? toInternal(empty) : value
-}
-
-function toExternalValue(value: SelectOptionValue | undefined) {
-  if (value === undefined) return null
-  return toExternal(value)
-}
-
 /** The model with `undefined` read as the empty value (INP-Q2). */
 const currentValue = computed<SelectOptionValue | null>(
   () => model.value ?? null,
 )
-
-const internalModel = computed<SelectOptionValue | undefined>({
-  get: () => toInternalValue(currentValue.value),
-  set: (value) => {
-    model.value = toExternalValue(value)
-  },
-})
 
 const selectedOption = computed(() => {
   return (
@@ -242,7 +219,7 @@ function close() {
 }
 
 function focus(options?: FocusOptions) {
-  triggerRef.value?.$el?.focus(options)
+  triggerRef.value?.focus(options)
 }
 
 // Shared shape for the #trigger, #prefix, #suffix, and #footer slots. `clear`
@@ -334,11 +311,19 @@ defineExpose(exposed)
         <slot name="label" v-bind="slotProps" />
       </template>
     </InputLabel>
-    <SelectRoot v-model="internalModel" v-model:open="open" v-bind="rootAttrs">
+    <SelectRoot
+      :value="currentValue"
+      :open="mounted && open"
+      :disabled="disabled"
+      :item-to-value="String"
+      :modal="true"
+      @value-change="model = $event as SelectOptionValue"
+      @open-change="open = $event"
+      @open-change-complete="rendered = $event"
+    >
       <SelectTrigger
         :id="inputId"
-        ref="trigger"
-        data-slot="trigger"
+        :data-state="state"
         v-bind="triggerAttrs"
         :class="[
           triggerClasses,
@@ -346,7 +331,6 @@ defineExpose(exposed)
           hasLabeling ? null : (attrs.class as any),
         ]"
         :style="hasLabeling ? null : (attrs.style as any)"
-        :disabled="disabled"
         :aria-invalid="hasError || undefined"
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
@@ -354,39 +338,29 @@ defineExpose(exposed)
         :data-invalid="hasError ? 'true' : undefined"
         :data-required="required ? 'true' : undefined"
       >
-        <template v-if="$slots.trigger">
-          <slot name="trigger" v-bind="controlSlotProps" />
-          <!--
-          Invisible measurement overlay. reka's item-aligned positioning
-          anchors the menu on the trigger's `SelectValue` rect, which a custom
-          `#trigger` would otherwise remove. Internal plumbing only — it
-          deliberately carries no `data-slot`, so how Select measures the
-          trigger stays free to change after 1.0.0.
+        <template #render="{ props: part }">
+          <button ref="triggerRef" v-bind="part">
+            <template v-if="$slots.trigger">
+              <slot name="trigger" v-bind="controlSlotProps" />
+              <!--
+          Invisible value text behind a custom trigger. It deliberately carries
+          no `data-slot`: it is internal and free to change.
         -->
-          <div
-            :class="[
-              'pointer-events-none absolute inset-0 flex items-center overflow-hidden',
-              triggerContentPadding,
-            ]"
-            aria-hidden="true"
-          >
-            <SelectValue
-              :placeholder="placeholder"
-              class="max-w-full truncate leading-tighter opacity-0"
-              :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
-            >
-              <template v-if="selectedOption">
-                {{
-                  showPlaceholderForSelected
-                    ? placeholder
-                    : selectedOption.label
-                }}
-              </template>
-            </SelectValue>
-          </div>
-        </template>
-        <template v-else>
-          <!--
+              <div
+                :class="[
+                  'pointer-events-none absolute inset-0 flex items-center overflow-hidden',
+                  triggerContentPadding,
+                ]"
+                aria-hidden="true"
+              >
+                <span
+                  class="max-w-full truncate leading-tighter opacity-0"
+                  :data-value="selectSizingText"
+                />
+              </div>
+            </template>
+            <template v-else>
+              <!--
           Prefix precedence on the trigger:
             1. selected + `#item-prefix` slot → reuse the list's per-item
                prefix renderer so the trigger matches the dropdown row
@@ -395,90 +369,88 @@ defineExpose(exposed)
                string / emoji / component).
             3. not selected + `#prefix` slot → user's placeholder affordance.
         -->
-          <template v-if="selectedOption && slots['item-prefix']">
-            <slot
-              name="item-prefix"
-              v-bind="getItemSlotProps(selectedOption)"
-            />
-          </template>
-          <OptionIcon
-            v-else-if="selectedOption?.icon"
-            :icon="selectedOption.icon"
-          />
-          <slot v-else name="prefix" v-bind="controlSlotProps" />
-
-          <div class="grid min-w-0 text-start truncate">
-            <SelectValue
-              :placeholder="placeholder"
-              class="col-start-1 row-start-1 max-w-full truncate leading-tighter"
-              :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
-            >
-              <template v-if="selectedOption">
-                {{
-                  showPlaceholderForSelected
-                    ? placeholder
-                    : selectedOption.label
-                }}
+              <template v-if="selectedOption && slots['item-prefix']">
+                <slot
+                  name="item-prefix"
+                  v-bind="getItemSlotProps(selectedOption)"
+                />
               </template>
-            </SelectValue>
-            <span
-              aria-hidden="true"
-              class="select-trigger-sizer col-start-1 row-start-1"
-              :data-width-text="selectSizingText"
-            />
-          </div>
+              <OptionIcon
+                v-else-if="selectedOption?.icon"
+                :icon="selectedOption.icon"
+              />
+              <slot v-else name="prefix" v-bind="controlSlotProps" />
 
-          <slot name="suffix" v-bind="controlSlotProps">
-            <span
-              data-slot="chevron"
-              class="lucide-chevron-down ms-auto size-4 shrink-0 text-ink-gray-4"
-            />
-          </slot>
+              <div class="grid min-w-0 text-start truncate">
+                <span
+                  class="col-start-1 row-start-1 max-w-full truncate leading-tighter"
+                  :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
+                  >{{ selectSizingText }}</span
+                >
+                <span
+                  aria-hidden="true"
+                  class="select-trigger-sizer col-start-1 row-start-1"
+                  :data-width-text="selectSizingText"
+                />
+              </div>
+
+              <slot name="suffix" v-bind="controlSlotProps">
+                <span
+                  data-slot="chevron"
+                  class="lucide-chevron-down ms-auto size-4 shrink-0 text-ink-gray-4"
+                />
+              </slot>
+            </template>
+          </button>
         </template>
       </SelectTrigger>
 
-      <SelectPortal :to="portalTarget">
-        <SelectContent
-          data-slot="content"
-          class="z-[100] origin-[var(--reka-select-content-transform-origin)]"
-          :class="
-            usesPopperPosition
-              ? // Item-aligned mode is sized to the viewport by reka; popper
-                // mode isn't, so cap it or a long list runs off screen.
-                'min-w-[--reka-select-trigger-width] max-h-[var(--reka-select-content-available-height)]'
-              : null
-          "
-          :position="usesPopperPosition ? 'popper' : 'item-aligned'"
-          :side="physicalSide(side)"
-          :align="align"
-          :side-offset="offset"
-        >
-          <!--
+      <SelectContent
+        v-if="rendered"
+        class="z-[100] max-h-[--available-height] overflow-visible"
+        :class="
+          usesPopupPosition
+            ? 'min-w-[--anchor-width]'
+            : // Wide enough for the row's text to sit on the trigger's.
+              'min-w-[calc(var(--anchor-width)+8px)]'
+        "
+        :data-state="state"
+        :container="container"
+        :align-item-with-trigger="!usesPopupPosition"
+        :side="physicalSide(side)"
+        :align="align"
+        :align-offset="usesPopupPosition ? 0 : -4"
+        :side-offset="offset"
+      >
+        <!--
           The panel never scales in. That matters most here: the menu is
           anchored item-aligned *over* the trigger, so a scale/translate
           entrance reads as a glitch. The ~80ms opacity fade that remains
-          masks reka's 1-frame position-settle.
+          masks the 1-frame position-settle.
         -->
-          <PopoverPanel class="flex min-h-0 flex-col">
-            <SelectViewport class="flex min-h-0 flex-col p-1">
-              <div
-                v-if="!selectOptions.length"
-                data-slot="empty"
-                class="px-2 py-1.5 text-base text-ink-gray-5"
-              >
-                <slot name="empty">{{ emptyText }}</slot>
-              </div>
+        <PopoverPanel role="presentation" class="flex max-h-[inherit] flex-col">
+          <SelectList class="flex min-h-0 flex-col overflow-y-auto p-1">
+            <div
+              v-if="!selectOptions.length"
+              data-slot="empty"
+              class="px-2 py-1.5 text-base text-ink-gray-5"
+            >
+              <slot name="empty">{{ emptyText }}</slot>
+            </div>
 
-              <template v-else>
-                <SelectItem
-                  v-for="(internalOption, index) in internalOptions"
-                  :key="getOptionKey(internalOption.option, index)"
-                  :disabled="internalOption.option.disabled"
-                  :value="internalOption.internalValue"
-                  data-slot="item"
-                  :class="[itemClasses, checkedItemClasses, itemRootClasses]"
-                >
-                  <!--
+            <template v-else>
+              <SelectItem
+                v-for="(option, index) in selectOptions"
+                :key="getOptionKey(option, index)"
+                :disabled="option.disabled"
+                :value="option.value"
+                :label="option.label"
+                :data-state="
+                  option.value === currentValue ? 'checked' : 'unchecked'
+                "
+                :class="[itemClasses, checkedItemClasses, itemRootClasses]"
+              >
+                <!--
                   Full-row takeover precedence:
                     1. a per-option `slot` matching an `#item-<slot>` template
                        slot → default row shell with that slot filling the
@@ -486,31 +458,22 @@ defineExpose(exposed)
                     2. global `#item` template slot → replaces the whole row.
                     3. default row shell.
 
-                  `SelectItemText` still wraps the custom row: reka's
-                  item-aligned positioning measures the item-text rect to
-                  anchor the menu over the trigger.
                 -->
-                  <SelectItemText
-                    v-if="
-                      slots.item && !usesDynamicItemSlot(internalOption.option)
-                    "
-                    as="div"
-                    class="w-full min-w-0"
-                  >
-                    <slot
-                      name="item"
-                      v-bind="getItemSlotProps(internalOption.option)"
-                    />
-                  </SelectItemText>
+                <div
+                  v-if="slots.item && !usesDynamicItemSlot(option)"
+                  class="w-full min-w-0"
+                >
+                  <slot name="item" v-bind="getItemSlotProps(option)" />
+                </div>
 
-                  <ItemListRow
-                    v-else
-                    :size="itemSize"
-                    :selected="internalOption.option.value === currentValue"
-                    :disabled="internalOption.option.disabled"
-                  >
-                    <template #prefix>
-                      <!--
+                <ItemListRow
+                  v-else
+                  :size="itemSize"
+                  :selected="option.value === currentValue"
+                  :disabled="option.disabled"
+                >
+                  <template #prefix>
+                    <!--
                       v-if chain (not unconditional slot + v-if icon) so that
                       with neither a consumer `#item-prefix` slot nor an
                       `option.icon`, the prefix template renders only
@@ -525,71 +488,81 @@ defineExpose(exposed)
                       through the Tailwind plugin; component values render
                       directly.
                     -->
-                      <slot
-                        v-if="slots['item-prefix']"
-                        name="item-prefix"
-                        v-bind="getItemSlotProps(internalOption.option)"
-                      />
-                      <OptionIcon
-                        v-else-if="internalOption.option.icon"
-                        :icon="internalOption.option.icon"
-                      />
-                    </template>
+                    <slot
+                      v-if="slots['item-prefix']"
+                      name="item-prefix"
+                      v-bind="getItemSlotProps(option)"
+                    />
+                    <OptionIcon v-else-if="option.icon" :icon="option.icon" />
+                  </template>
 
-                    <template #label>
-                      <!--
-                      SelectItemText must wrap the visible label so reka's
-                      item-aligned positioning uses the on-screen label rect.
-                      Previously rendered as `sr-only`, which gave a 1x1 rect
-                      and mis-anchored the popup (prefix not covered).
-                    -->
-                      <SelectItemText as="div" class="min-w-0">
-                        <slot
-                          v-if="usesDynamicItemSlot(internalOption.option)"
-                          :name="getOptionSlotName(internalOption.option)!"
-                          v-bind="getItemSlotProps(internalOption.option)"
-                        />
-                        <slot
-                          v-else
-                          name="item-label"
-                          v-bind="getItemSlotProps(internalOption.option)"
-                        >
-                          <div class="truncate leading-tighter">
-                            {{ internalOption.option.label }}
-                          </div>
-                          <div
-                            v-if="internalOption.option.description"
-                            class="truncate text-p-sm text-ink-gray-5"
-                          >
-                            {{ internalOption.option.description }}
-                          </div>
-                        </slot>
-                      </SelectItemText>
-                    </template>
-
-                    <template #suffix>
+                  <template #label>
+                    <div class="min-w-0">
                       <slot
-                        name="item-suffix"
-                        v-bind="getItemSlotProps(internalOption.option)"
+                        v-if="usesDynamicItemSlot(option)"
+                        :name="getOptionSlotName(option)!"
+                        v-bind="getItemSlotProps(option)"
                       />
-                      <SelectItemIndicator
-                        class="ms-1 inline-flex items-center justify-center"
+                      <slot
+                        v-else
+                        name="item-label"
+                        v-bind="getItemSlotProps(option)"
                       >
-                        <span class="lucide-check size-4 text-ink-gray-6" />
-                      </SelectItemIndicator>
-                    </template>
-                  </ItemListRow>
-                </SelectItem>
-              </template>
-            </SelectViewport>
+                        <div class="truncate leading-tighter">
+                          {{ option.label }}
+                        </div>
+                        <div
+                          v-if="option.description"
+                          class="truncate text-p-sm text-ink-gray-5"
+                        >
+                          {{ option.description }}
+                        </div>
+                      </slot>
+                    </div>
+                  </template>
 
-            <div v-if="$slots.footer" data-slot="footer">
-              <slot name="footer" v-bind="controlSlotProps" />
-            </div>
-          </PopoverPanel>
-        </SelectContent>
-      </SelectPortal>
+                  <template #suffix>
+                    <slot
+                      name="item-suffix"
+                      v-bind="getItemSlotProps(option)"
+                    />
+                    <SelectItemIndicator
+                      class="ms-1 inline-flex items-center justify-center"
+                    >
+                      <span class="lucide-check size-4 text-ink-gray-6" />
+                    </SelectItemIndicator>
+                  </template>
+                </ItemListRow>
+              </SelectItem>
+            </template>
+          </SelectList>
+
+          <div v-if="$slots.footer" data-slot="footer">
+            <slot name="footer" v-bind="controlSlotProps" />
+          </div>
+        </PopoverPanel>
+      </SelectContent>
     </SelectRoot>
+    <select
+      v-if="hasFormControl"
+      v-bind="formAttrs"
+      class="sr-only"
+      tabindex="-1"
+      aria-hidden="true"
+      :disabled="disabled"
+      :value="currentValue ?? ''"
+      @change="onAutofill"
+    >
+      <option v-if="currentValue === null" value="" />
+      <option
+        v-for="(option, index) in selectOptions"
+        :key="getOptionKey(option, index)"
+        :value="option.value"
+        :disabled="option.disabled"
+      >
+        {{ option.label }}
+      </option>
+    </select>
     <InputDescription
       v-if="showDescription || $slots.description"
       :id="descriptionId"
@@ -607,7 +580,7 @@ defineExpose(exposed)
  * PopoverPanel's motion CSS owns the animation; this pointer-events guard
  * lived on the old `[data-selection]` content element and is preserved here.
  */
-[data-slot='content'][data-state='closed'] {
+[data-slot='select-content'][data-state='closed'] {
   pointer-events: none;
 }
 
@@ -622,7 +595,7 @@ defineExpose(exposed)
  * state. Clear ItemListRow's own bg so the outer color always shows
  * through; text emphasis on selected stays.
  */
-[data-slot='item'] [data-slot='item-list-row'] {
+[data-slot='select-item'] [data-slot='item-list-row'] {
   background-color: transparent;
 }
 
