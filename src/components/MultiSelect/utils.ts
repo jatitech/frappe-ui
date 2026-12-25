@@ -22,9 +22,6 @@ export {
 
 export { triggerBaseClassesFocusVisible as triggerBaseClasses } from '../shared/selection/utils'
 
-/** Sentinel used to disambiguate options whose value is an empty string. */
-export const EMPTY_VALUE_PREFIX = '__frappe_ui_multiselect_empty__:'
-
 export type ResolvedItemSlots = MultiSelectItemSlots<MultiSelectItemSlotProps>
 
 export type NormalizedOption = MultiSelectOption & {
