@@ -198,3 +198,8 @@ export function resolveItemSlots<TSlots>(
 
   return resolved
 }
+
+/** The string ui-sdk tells values apart by. `1` and `'1'` stay two values. */
+export function valueKey(value: string | number): string {
+  return `${typeof value}:${value}`
+}

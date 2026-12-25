@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useTemplateRef, watch } from 'vue'
+import { computed, ref, useAttrs, useTemplateRef, watch } from 'vue'
+import type { ChangeDetails } from '@ui-sdk/core'
 import {
-  ComboboxAnchor,
+  Combobox as ComboboxRoot,
   ComboboxContent,
   ComboboxInput,
-  ComboboxPortal,
-  ComboboxRoot,
   ComboboxTrigger,
-  FocusScope,
-} from 'reka-ui'
+} from '@ui-sdk/vue/combobox'
 import { physicalSide } from '../../utils/document'
+import { AsChild, refElement } from '../shared/AsChild'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import ComboboxResults from './ComboboxResults.vue'
 import { readMenuMaxWidth } from '../Menu/utils'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
-import { usePortalTarget } from '../../composables/usePortalTarget'
-import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
+import { usePopupContainer } from '../../composables/usePopupContainer'
+import { announceEmpty } from '../shared/selection/announceEmpty'
+import { useTriggerFocusReturn } from '../shared/selection/useTriggerFocusReturn'
 import { useFilteredGroups } from '../shared/selection/useFilteredGroups'
 import { rankMatch } from '../../utils/rankMatch'
 import { useIsModelBound } from '../shared/selection/useIsModelBound'
@@ -43,16 +43,15 @@ import {
   inputClasses,
   inputFontSizeClasses,
   isSelectableOption,
+  itemKey,
   matchesCustomOption,
   matchesSelectableOption,
   normalizeComboboxOptions,
   triggerBaseClasses,
   triggerSizeClasses,
   triggerVariantClasses,
-  EMPTY_SELECTABLE_VALUE_PREFIX,
 } from './utils'
 import type {
-  NormalizedCustomOption,
   NormalizedGroup,
   NormalizedItem,
   NormalizedSelectableOption,
@@ -81,7 +80,7 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
   filterable: true,
 })
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted } = usePopupContainer(() => props.portalTo)
 
 const emit = defineEmits<ComboboxEmits>()
 const attrs = useAttrs()
@@ -109,19 +108,15 @@ const query = defineModel<string>('query', { default: '' })
 // own (see `skipInitialDisplaySync` and the open watcher below).
 const isQueryBound = useIsModelBound('query')
 
-const rootRef = ref<{ highlightFirstItem?: () => void } | null>(null)
 const inputRef = useTemplateRef('inputRef')
 const searchInputRef = useTemplateRef('searchInputRef')
-const triggerButtonRef = useTemplateRef('triggerButtonRef')
-const anchorRef = useTemplateRef('anchorRef')
+const contentRef = useTemplateRef('contentRef')
+const shellRef = useTemplateRef<HTMLElement>('shellRef')
+const triggerRef = useTemplateRef('triggerRef')
 
 // The portaled popover cannot inherit `--menu-max-width`; copy it on open, as Dropdown does.
 const maxWidth = computed(() =>
-  open.value
-    ? readMenuMaxWidth(
-        (anchorRef.value as { $el?: Element | CharacterData } | null)?.$el,
-      )
-    : undefined,
+  open.value ? readMenuMaxWidth(anchorElement() ?? undefined) : undefined,
 )
 const hasTypedSinceOpen = ref(false)
 
@@ -161,7 +156,7 @@ const inputAriaAttrs = computed(() => ({
 
 const inputAttrs = computed(() => {
   const { class: _class, style: _style, autocomplete, ...rest } = attrs
-  return { autocomplete: autocomplete ?? 'off', ...rest }
+  return { autocomplete: (autocomplete as string) ?? 'off', ...rest }
 })
 
 const normalizedGroups = computed(() => normalizeComboboxOptions(props.options))
@@ -172,29 +167,12 @@ const allSelectableOptions = computed(() =>
   ),
 )
 
-const {
-  toInternal: getSelectableInternalValue,
-  toExternal: toExternalSelectableValue,
-} = useEmptyValueMapping(allSelectableOptions, EMPTY_SELECTABLE_VALUE_PREFIX)
-
 /** The model with `undefined` read as the empty value (INP-Q2). */
 const currentValue = computed<ComboboxOptionValue | null>(
   () => model.value ?? null,
 )
 
-const internalModelValue = computed(() => {
-  if (currentValue.value === null) return undefined
-
-  const selectableOption = allSelectableOptions.value.find(
-    (option) => option.value === currentValue.value,
-  )
-
-  return selectableOption
-    ? getSelectableInternalValue(selectableOption)
-    : currentValue.value
-})
-
-const selectedOption = computed<ComboboxSelectableOption | null>(() => {
+const selectedOption = computed<NormalizedSelectableOption | null>(() => {
   if (currentValue.value === null) return null
   return (
     allSelectableOptions.value.find(
@@ -268,29 +246,9 @@ const filteredGroups = useFilteredGroups<NormalizedItem, NormalizedGroup>({
 
 const hasVisibleItems = computed(() => filteredGroups.value.length > 0)
 
-// Keep the first item highlighted while the user is typing. The per-keystroke
-// highlight in handleInputChange only covers the client-filtered list — options
-// that arrive asynchronously (a debounced server search resolving) land after
-// that pass and would leave nothing highlighted. Gated to the typing path so
-// merely opening the list still lets reka highlight the committed selection.
-watch(filteredGroups, (groups, previous) => {
-  if (!open.value || !hasTypedSinceOpen.value) return
-  const items = groups.flatMap((group) => group.options)
-  const previousItems = previous.flatMap((group) => group.options)
-  // Appending a server page preserves the current highlight and scroll position.
-  if (
-    previousItems.length &&
-    items.length > previousItems.length &&
-    previousItems.every((item, index) => {
-      const next = items[index]
-      return isSelectableOption(item)
-        ? isSelectableOption(next) && item.value === next.value
-        : !isSelectableOption(next) && item.key === next.key
-    })
-  )
-    return
-  nextTick(() => rootRef.value?.highlightFirstItem?.())
-})
+const announcement = computed(() => announceEmpty(props.emptyText))
+
+const state = computed(() => (open.value ? 'open' : 'closed'))
 
 const showEmpty = computed(() => !props.loading && !hasVisibleItems.value)
 
@@ -301,10 +259,6 @@ const showEmpty = computed(() => !props.loading && !hasVisibleItems.value)
 function clear() {
   model.value = null
   emit('update:selectedOption', null)
-}
-
-function handleTriggerClick() {
-  setOpen(!open.value)
 }
 
 function setOpen(value: boolean) {
@@ -353,31 +307,10 @@ function commitSelectableOption(option: NormalizedSelectableOption) {
   hasTypedSinceOpen.value = false
 }
 
-function handleRootModelValueChange(
-  value: ComboboxOptionValue | null | undefined,
-) {
-  if (value == null) {
-    clear()
-    return
-  }
-
-  const externalValue = toExternalSelectableValue(value)
-  const selectableOption = allSelectableOptions.value.find(
-    (item) => item.value === externalValue,
-  )
-
-  if (selectableOption) {
-    commitSelectableOption(selectableOption)
-  }
-}
-
-function handleRootOpenChange(value: boolean) {
-  open.value = value
-}
-
-function handleInputChange(event: Event) {
-  const target = event.target as HTMLInputElement
-  const value = target.value
+function handleQueryChange(value: string, details: ChangeDetails) {
+  // ui-sdk also writes the query when an option is picked or the list closes.
+  // The watchers below own those.
+  if (details.reason !== 'input-change') return details.cancel()
 
   query.value = value
   hasTypedSinceOpen.value = true
@@ -386,49 +319,63 @@ function handleInputChange(event: Event) {
   // clears the model. In button mode the input lives in the popover and is
   // only a filter — emptying it must not wipe the selection.
   if (value === '' && !isButtonMode.value) clear()
-
-  nextTick(() => rootRef.value?.highlightFirstItem?.())
 }
 
-function handleCustomItemSelect(item: NormalizedCustomOption, event: Event) {
-  event.preventDefault()
-  if (item.disabled) return
+// ui-sdk sends the value before it closes the list. Closing resets the query,
+// and options derived from the query can then drop the picked option.
+function handleValueChange(
+  item: NormalizedItem | null,
+  details: ChangeDetails,
+) {
+  // `handleQueryChange` clears the model, also for a value no option has.
+  if (!item) return details.cancel()
+  if (isSelectableOption(item)) return commitSelectableOption(item)
 
+  details.cancel()
   item.onClick(buildCustomOptionContext(typedQuery.value))
-
-  if (!item.keepOpen) open.value = false
+  keepOpen = Boolean(item.keepOpen)
 }
 
-// Commit before closing. Reka closes first and sends the value later, and
-// closing resets the query. Options derived from the query can then drop the
-// picked option before the value arrives.
-function handleOptionSelect(item: NormalizedSelectableOption, event: Event) {
-  event.preventDefault()
-  if (item.disabled || props.disabled) return
+// Set while ui-sdk handles the press on a custom row, which ends in a close.
+let keepOpen = false
 
-  commitSelectableOption(item)
-  open.value = false
+function handleOpenChange(value: boolean, details: ChangeDetails) {
+  const target = details.event?.target
+  const keep = keepOpen && details.reason === 'item-press'
+  keepOpen = false
+  const opensFromInput = value && target === toElement(inputRef.value)
+  const pressedShell =
+    details.reason === 'outside-press' &&
+    target instanceof Node &&
+    shellRef.value?.contains(target)
+
+  if (
+    keep ||
+    pressedShell ||
+    (opensFromInput && details.reason === 'trigger-press' && !props.openOnClick)
+  )
+    return details.cancel()
+
+  setOpen(value)
 }
 
-function handleFocusScopeMountAutoFocus(event: Event) {
-  // In input mode the trigger is the search input — keep focus there so the
-  // user can keep typing. FocusScope's default would yank focus to the first
-  // tabbable inside the popover (an item).
-  // In button mode, let FocusScope's default run: it focuses the first
-  // tabbable inside the popover (our search input). Critically, this fires
-  // AFTER FocusScope adds itself to the focus-scope stack, so it works even
-  // when the Combobox is rendered inside a Dialog whose FocusScope is
-  // trapping focus.
-  if (!isButtonMode.value) event.preventDefault()
+function handleInputFocus(event: FocusEvent) {
+  emit('focus', event)
+  if (props.openOnFocus) setOpen(true)
 }
 
-/** Unwraps a template ref that may hold a component instance or an element. */
-function toElement(target: unknown): HTMLElement | null {
-  if (!target) return null
-  if (target instanceof HTMLElement) return target
-  const el = (target as { $el?: unknown }).$el
-  return el instanceof HTMLElement ? el : null
+const toElement = refElement
+
+const itemLabel = (item: NormalizedItem) => item.label
+
+/** What the list is positioned against. */
+function anchorElement() {
+  return isButtonMode.value ? toElement(triggerRef.value) : shellRef.value
 }
+
+useTriggerFocusReturn(open, contentRef, () =>
+  isButtonMode.value ? toElement(triggerRef.value) : null,
+)
 
 /** Focuses the in-popover search input (button mode, popover open). */
 function focusSearch(options?: FocusOptions) {
@@ -442,9 +389,7 @@ function focusSearch(options?: FocusOptions) {
  */
 function focus(options?: FocusOptions) {
   const target = isButtonMode.value
-    ? (toElement(searchInputRef.value) ??
-      toElement(triggerButtonRef.value) ??
-      toElement(anchorRef.value))
+    ? (toElement(searchInputRef.value) ?? toElement(triggerRef.value))
     : toElement(inputRef.value)
 
   target?.focus(options)
@@ -536,25 +481,21 @@ defineSlots<ComboboxSlots>()
         <slot name="label" v-bind="slotProps" />
       </template>
     </InputLabel>
-    <!--
-      ComboboxRoot uses `display: contents` so it's invisible to layout —
-      space-y-1.5 on LabelingWrapper would try to attach margin-top to it
-      and the rule gets dropped, collapsing the gap between label and
-      trigger. Wrap in a div that drops back to `display: contents` when
-      there's no labeling, so bare usage keeps its flattened layout.
-    -->
     <div :class="hasLabeling ? null : 'contents'">
       <ComboboxRoot
-        ref="rootRef"
-        class="contents"
-        :model-value="internalModelValue"
-        :open="open"
+        :value="selectedOption"
+        :query="query"
+        :open="mounted && open"
         :disabled="disabled"
-        :ignore-filter="true"
-        :open-on-focus="openOnFocus"
-        :open-on-click="openOnClick"
-        @update:modelValue="handleRootModelValueChange"
-        @update:open="handleRootOpenChange"
+        :filter="false"
+        auto-highlight="always"
+        :item-to-value="itemKey"
+        :item-to-label="itemLabel"
+        :status="loading ? 'loading' : undefined"
+        :announcement="announcement"
+        @value-change="handleValueChange"
+        @query-change="handleQueryChange"
+        @open-change="handleOpenChange"
       >
         <!--
       Two trigger modes, picked automatically:
@@ -564,29 +505,13 @@ defineSlots<ComboboxSlots>()
            popover; the search input moves into the popover header.
     -->
         <template v-if="isButtonMode">
-          <!--
-        reka's `ComboboxTrigger` hardcodes `tabindex="-1"` — it assumes
-        the ComboboxInput is the tab-stop and the trigger is just a
-        mouse-clickable chevron. That's wrong for button mode where
-        there's no visible input to focus. Use `ComboboxAnchor`
-        (positioning only, no tabindex meddling) with a real <button>
-        as the child, and wire the open toggle ourselves.
+          <ComboboxTrigger ref="triggerRef">
+            <template #render="{ props: part }">
+              <AsChild v-if="$slots.trigger" v-bind="part" :data-state="state">
+                <slot name="trigger" v-bind="controlSlotProps" />
+              </AsChild>
 
-        Click is attached on the anchor so it forwards to the child via
-        `as-child` — this makes consumer-supplied `#trigger` elements
-        "just work" without wiring handlers.
-
-        `anchorRef` is the `focus()` fallback for a consumer-supplied
-        `#trigger`, which we have no direct ref to.
-      -->
-          <ComboboxAnchor ref="anchorRef" as-child @click="handleTriggerClick">
-            <slot
-              v-if="$slots.trigger"
-              name="trigger"
-              v-bind="controlSlotProps"
-            />
-
-            <!--
+              <!--
           Rendered as a raw `<button>` (not the `<Button>` component) so
           the prefix / label / chevron are direct flex children and
           `justify-between` + label `flex-1` align cleanly. Wrapping in
@@ -594,31 +519,26 @@ defineSlots<ComboboxSlots>()
           `<span>`, which is content-sized and would center the label in
           `w-full` buttons.
         -->
-            <button
-              v-else
-              ref="triggerButtonRef"
-              type="button"
-              :class="[
-                triggerClasses,
-                'justify-between',
-                disabled && 'cursor-not-allowed',
-                hasLabeling ? 'w-full' : null,
-                hasLabeling ? null : (attrs.class as any),
-              ]"
-              :style="hasLabeling ? null : (attrs.style as any)"
-              :disabled="disabled"
-              data-slot="trigger"
-              :data-state="open ? 'open' : 'closed'"
-              :data-variant="variant"
-              :data-size="size"
-              :data-invalid="hasError ? 'true' : undefined"
-              :data-required="required ? 'true' : undefined"
-              :id="inputId"
-              aria-haspopup="listbox"
-              :aria-expanded="open"
-              v-bind="inputAriaAttrs"
-            >
-              <!--
+              <button
+                v-else
+                v-bind="{ ...part, ...inputAriaAttrs }"
+                :class="[
+                  triggerClasses,
+                  'justify-between',
+                  disabled && 'cursor-not-allowed',
+                  hasLabeling ? 'w-full' : null,
+                  hasLabeling ? null : (attrs.class as any),
+                ]"
+                :style="hasLabeling ? null : (attrs.style as any)"
+                :data-state="state"
+                :data-variant="variant"
+                :data-size="size"
+                :data-invalid="hasError ? 'true' : undefined"
+                :data-required="required ? 'true' : undefined"
+                :id="inputId"
+                aria-haspopup="listbox"
+              >
+                <!--
             Prefix precedence on the trigger:
               1. selected + `#item-prefix` slot → reuse the list's per-item
                  prefix renderer so the trigger matches the dropdown row
@@ -627,53 +547,54 @@ defineSlots<ComboboxSlots>()
                  string / emoji / component).
               3. not selected + `#prefix` slot → user's placeholder affordance.
           -->
-              <template v-if="selectedOption && $slots['item-prefix']">
+                <template v-if="selectedOption && $slots['item-prefix']">
+                  <slot
+                    name="item-prefix"
+                    v-bind="{
+                      item: selectedOption,
+                      query: '',
+                      selected: true,
+                    }"
+                  />
+                </template>
+                <OptionIcon
+                  v-else-if="selectedOption?.icon"
+                  :icon="selectedOption.icon"
+                />
                 <slot
-                  name="item-prefix"
-                  v-bind="{
-                    item: selectedOption,
-                    query: '',
-                    selected: true,
-                  }"
+                  v-else-if="!selectedOption && $slots.prefix"
+                  name="prefix"
+                  v-bind="controlSlotProps"
                 />
-              </template>
-              <OptionIcon
-                v-else-if="selectedOption?.icon"
-                :icon="selectedOption.icon"
-              />
-              <slot
-                v-else-if="!selectedOption && $slots.prefix"
-                name="prefix"
-                v-bind="controlSlotProps"
-              />
 
-              <span
-                :class="[
-                  'min-w-0 flex-1 truncate text-start font-normal leading-tighter',
-                  showsPlaceholder && 'text-ink-gray-4',
-                ]"
-              >
-                {{ showsPlaceholder ? placeholder : displayValue }}
-              </span>
-
-              <slot name="suffix" v-bind="controlSlotProps">
                 <span
-                  data-slot="chevron"
                   :class="[
-                    'lucide-chevron-down size-4 shrink-0 text-ink-gray-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
-                    open && 'rotate-180',
+                    'min-w-0 flex-1 truncate text-start font-normal leading-tighter',
+                    showsPlaceholder && 'text-ink-gray-4',
                   ]"
-                />
-              </slot>
-            </button>
-          </ComboboxAnchor>
+                >
+                  {{ showsPlaceholder ? placeholder : displayValue }}
+                </span>
+
+                <slot name="suffix" v-bind="controlSlotProps">
+                  <span
+                    data-slot="chevron"
+                    :class="[
+                      'lucide-chevron-down size-4 shrink-0 text-ink-gray-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+                      open && 'rotate-180',
+                    ]"
+                  />
+                </slot>
+              </button>
+            </template>
+          </ComboboxTrigger>
         </template>
 
         <template v-else>
-          <ComboboxAnchor
-            ref="anchorRef"
-            data-slot="trigger"
-            :data-state="open ? 'open' : 'closed'"
+          <div
+            ref="shellRef"
+            data-slot="combobox-trigger"
+            :data-state="state"
             :data-disabled="disabled ? '' : undefined"
             :data-variant="variant"
             :data-size="size"
@@ -707,130 +628,111 @@ defineSlots<ComboboxSlots>()
               :id="inputId"
               ref="inputRef"
               v-bind="{ ...inputAttrs, ...inputAriaAttrs }"
-              data-slot="input"
               :data-variant="variant"
               :data-size="size"
-              :value="query"
-              :disabled="disabled"
               :placeholder="placeholder"
               :class="resolvedInputClasses"
-              @input="handleInputChange"
-              @focus="emit('focus', $event)"
+              @focus="handleInputFocus"
               @blur="emit('blur', $event)"
-            />
+            >
+              <template #render="{ props: part }">
+                <input v-bind="part" data-slot="input" />
+              </template>
+            </ComboboxInput>
 
             <slot name="suffix" v-bind="controlSlotProps">
               <ComboboxTrigger
-                :disabled="disabled"
-                data-slot="chevron"
+                aria-label="Show popup"
+                :data-state="state"
                 class="inline-flex shrink-0 items-center justify-center text-ink-gray-4 outline-none transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=open]:rotate-180"
               >
-                <span class="lucide-chevron-down size-4 text-ink-gray-6" />
+                <template #render="{ props: part }">
+                  <button v-bind="part" data-slot="chevron">
+                    <span class="lucide-chevron-down size-4 text-ink-gray-6" />
+                  </button>
+                </template>
               </ComboboxTrigger>
             </slot>
-          </ComboboxAnchor>
+          </div>
         </template>
 
-        <ComboboxPortal :to="portalTarget">
-          <ComboboxContent
-            data-slot="content"
-            data-selection
-            :data-variant="variant"
-            :data-size="size"
-            :data-loading="loading ? '' : undefined"
-            :class="[
-              'z-[100] max-w-[var(--menu-max-width,none)]',
-              !isButtonMode && 'min-w-[--reka-combobox-trigger-width]',
-            ]"
-            :style="{ '--menu-max-width': maxWidth }"
-            position="popper"
-            :side="physicalSide(side)"
-            :align="align"
-            :side-offset="offset"
-          >
+        <ComboboxContent
+          ref="contentRef"
+          data-selection
+          :data-state="state"
+          :data-variant="variant"
+          :data-size="size"
+          :data-loading="loading ? '' : undefined"
+          class="z-[100] max-w-[var(--menu-max-width,none)] overflow-visible"
+          :class="!isButtonMode && 'min-w-[--anchor-width]'"
+          :style="{ '--menu-max-width': maxWidth }"
+          :container="container"
+          :anchor="open ? anchorElement() : null"
+          :side="physicalSide(side)"
+          :align="align"
+          :side-offset="offset"
+        >
+          <PopoverPanel>
+            <!-- Without a search box the arrow keys still need a field. -->
+            <ComboboxInput
+              v-if="isButtonMode && hideSearch"
+              autofocus
+              readonly
+              :aria-label="placeholder"
+              class="sr-only"
+            />
             <!--
-          Why FocusScope lives here (inside ComboboxContent) and not around it:
-
-          ComboboxContent is a <Presence> wrapper — it renders null when the
-          popover is closed. Placing FocusScope outside with `as-child` means
-          its container is null while closed, so it never registers on reka's
-          global focus-scope stack, and the fix has no effect.
-
-          By sitting on the always-present content-body div, FocusScope mounts
-          the moment the popover opens. It pushes itself onto the stack, which
-          pauses any parent Dialog's trapped FocusScope. That allows focus to
-          move freely into the portaled popover.
-
-          Why we don't prevent mountAutoFocus (in button mode):
-          ComboboxContentImpl.onMounted synchronously calls inputElement.focus()
-          before our FocusScope has had a chance to register — the dialog trap
-          immediately reverts it. FocusScope's own auto-focus fires after the
-          stack push, so it re-focuses the first tabbable (the search input)
-          once the dialog trap is paused. In input mode we prevent it so the
-          trigger input keeps focus while the list opens.
-        -->
-            <FocusScope
-              as-child
-              @mount-auto-focus="handleFocusScopeMountAutoFocus"
-              @unmount-auto-focus.prevent
+              The in-popover search row exists only in button mode, and
+              `hideSearch` removes it entirely — the `#search-prefix` /
+              `#search-suffix` slots live inside it and disappear with it.
+            -->
+            <div
+              v-if="isButtonMode && !hideSearch"
+              data-slot="search"
+              class="flex items-center gap-2 border-b border-outline-gray-1 px-3"
             >
-              <PopoverPanel>
-                <!--
-                  The in-popover search row exists only in button mode, and
-                  `hideSearch` removes it entirely — the `#search-prefix` /
-                  `#search-suffix` slots live inside it and disappear with it.
-                -->
-                <div
-                  v-if="isButtonMode && !hideSearch"
-                  data-slot="search"
-                  class="flex items-center gap-2 border-b border-outline-gray-1 px-3"
-                >
-                  <slot
-                    v-if="$slots['search-prefix']"
-                    name="search-prefix"
-                    v-bind="searchSlotProps"
-                  />
-                  <ComboboxInput
-                    :id="`${inputId}-search-input`"
-                    ref="searchInputRef"
-                    v-bind="inputAttrs"
-                    data-slot="input"
-                    :value="query"
-                    :disabled="disabled"
-                    :placeholder="placeholder"
-                    class="min-w-0 flex-1 px-0 border-0 bg-transparent py-2 text-base text-ink-gray-8 outline-none placeholder:text-ink-gray-4 focus:ring-0"
-                    @input="handleInputChange"
-                    @focus="emit('focus', $event)"
-                    @blur="emit('blur', $event)"
-                  />
-                  <slot
-                    v-if="$slots['search-suffix']"
-                    name="search-suffix"
-                    v-bind="searchSlotProps"
-                  />
-                </div>
+              <slot
+                v-if="$slots['search-prefix']"
+                name="search-prefix"
+                v-bind="searchSlotProps"
+              />
+              <ComboboxInput
+                :id="`${inputId}-search-input`"
+                ref="searchInputRef"
+                v-bind="inputAttrs"
+                autofocus
+                :placeholder="placeholder"
+                class="min-w-0 flex-1 px-0 border-0 bg-transparent py-2 text-base text-ink-gray-8 outline-none placeholder:text-ink-gray-4 focus:ring-0"
+                @focus="emit('focus', $event)"
+                @blur="emit('blur', $event)"
+              >
+                <template #render="{ props: part }">
+                  <input v-bind="part" data-slot="input" />
+                </template>
+              </ComboboxInput>
+              <slot
+                v-if="$slots['search-suffix']"
+                name="search-suffix"
+                v-bind="searchSlotProps"
+              />
+            </div>
 
-                <ComboboxResults
-                  :groups="filteredGroups"
-                  :size="size"
-                  :query="typedQuery"
-                  :model="currentValue"
-                  :loading="loading"
-                  :empty-text="emptyText"
-                  :show-empty="showEmpty"
-                  :slot-fns="slotFns"
-                  :all-selectable-options="allSelectableOptions"
-                  @select-custom="handleCustomItemSelect"
-                  @select-option="handleOptionSelect"
-                />
+            <ComboboxResults
+              :groups="filteredGroups"
+              :size="size"
+              :query="typedQuery"
+              :model="currentValue"
+              :loading="loading"
+              :empty-text="emptyText"
+              :show-empty="showEmpty"
+              :slot-fns="slotFns"
+            />
 
-                <div v-if="$slots.footer" data-slot="footer">
-                  <slot name="footer" v-bind="controlSlotProps" />
-                </div>
-              </PopoverPanel>
-            </FocusScope>
-          </ComboboxContent>
-        </ComboboxPortal>
+            <div v-if="$slots.footer" data-slot="footer">
+              <slot name="footer" v-bind="controlSlotProps" />
+            </div>
+          </PopoverPanel>
+        </ComboboxContent>
       </ComboboxRoot>
     </div>
     <InputDescription
@@ -852,7 +754,7 @@ defineSlots<ComboboxSlots>()
 
 /* Block clicks while the panel plays its exit animation (the shell + open/close
    motion now come from PopoverPanel; only this component-specific rule remains). */
-[data-slot='content'][data-state='closed'] {
+[data-slot='combobox-content'][data-state='closed'] {
   pointer-events: none;
 }
 

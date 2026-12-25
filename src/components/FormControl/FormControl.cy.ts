@@ -141,7 +141,7 @@ describe('FormControl', () => {
         },
       })
       cy.contains('label', 'Pick').should('exist')
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="select-trigger"]').should(
         'have.attr',
         'aria-required',
         'true',
@@ -159,7 +159,7 @@ describe('FormControl', () => {
           error: 'Required',
         },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="select-trigger"]').should(
         'have.attr',
         'aria-invalid',
         'true',
@@ -192,7 +192,7 @@ describe('FormControl', () => {
         },
       })
       cy.contains('label', 'Pick many').should('exist')
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'aria-required',
         'true',
@@ -222,7 +222,7 @@ describe('FormControl', () => {
       })
       cy.get('[data-cy="col"]').then(($col) => {
         const colWidth = $col[0].getBoundingClientRect().width
-        cy.get('[data-slot="trigger"]').then(($trigger) => {
+        cy.get('[data-slot="select-trigger"]').then(($trigger) => {
           const triggerWidth = $trigger[0].getBoundingClientRect().width
           expect(triggerWidth).to.be.closeTo(colWidth, 1)
         })
@@ -240,7 +240,7 @@ describe('FormControl', () => {
       })
       cy.get('[data-cy="col"]').then(($col) => {
         const colWidth = $col[0].getBoundingClientRect().width
-        cy.get('[data-slot="trigger"]').then(($trigger) => {
+        cy.get('[data-slot="combobox-trigger"]').then(($trigger) => {
           const triggerWidth = $trigger[0].getBoundingClientRect().width
           expect(triggerWidth).to.be.closeTo(colWidth, 1)
         })
@@ -300,7 +300,7 @@ describe('FormControl', () => {
         })
 
         cy.focused().should('exist')
-        cy.get('[data-slot="control"], [data-slot="trigger"]')
+        cy.get('[data-slot="control"], [data-slot="select-trigger"]')
           .filter(':focus')
           .should('have.length', 1)
       })

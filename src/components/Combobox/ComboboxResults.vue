@@ -1,36 +1,29 @@
 <script setup lang="ts">
 import {
   ComboboxGroup,
+  ComboboxGroupLabel,
   ComboboxItem,
   ComboboxItemIndicator,
-  ComboboxLabel,
-  ComboboxViewport,
-} from 'reka-ui'
+  ComboboxList,
+} from '@ui-sdk/vue/combobox'
 import ItemListRow from '../ItemListRow/ItemListRow.vue'
 import { Spinner } from '../Spinner'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import { createItemSlotRender } from '../shared/selection/createItemSlotRender'
-import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
 import type {
   ComboboxItemSlotProps,
   ComboboxOptionValue,
   ComboboxSize,
 } from './types'
 import {
-  EMPTY_SELECTABLE_VALUE_PREFIX,
   checkedItemClasses,
-  isCustomOption,
   isSelectableOption,
   itemClasses,
+  itemKey,
   itemRootSizeClasses,
   toItemListSize,
 } from './utils'
-import type {
-  NormalizedCustomOption,
-  NormalizedGroup,
-  NormalizedItem,
-  NormalizedSelectableOption,
-} from './utils'
+import type { NormalizedGroup, NormalizedItem } from './utils'
 
 type SlotFns = Record<string, ((props?: any) => any) | undefined>
 
@@ -45,16 +38,9 @@ const props = withDefaults(
     showEmpty: boolean
     /** Parent's `useSlots()` result — forwarded so nested templates can dispatch. */
     slotFns: SlotFns
-    /** All selectable items across groups; drives value ↔ internal-id mapping. */
-    allSelectableOptions: NormalizedSelectableOption[]
   }>(),
   {},
 )
-
-const emit = defineEmits<{
-  selectCustom: [item: NormalizedCustomOption, event: Event]
-  selectOption: [item: NormalizedSelectableOption, event: Event]
-}>()
 
 const ItemSlotRender = createItemSlotRender('ComboboxItemSlotRender')
 
@@ -82,34 +68,10 @@ function shouldUseDynamicItemSlot(item: NormalizedItem) {
 function getGroupKey(group: NormalizedGroup, index: number) {
   return group.key ?? `${group.group || 'group'}-${index}`
 }
-
-function getItemKey(item: NormalizedItem) {
-  return isSelectableOption(item) ? item.value : item.key
-}
-
-const { toInternal: getSelectableInternalValue } = useEmptyValueMapping(
-  () => props.allSelectableOptions,
-  EMPTY_SELECTABLE_VALUE_PREFIX,
-)
-
-function getComboboxItemValue(item: NormalizedItem) {
-  return isSelectableOption(item) ? getSelectableInternalValue(item) : item.key
-}
-
-function getItemTextValue(item: NormalizedItem) {
-  return isSelectableOption(item)
-    ? `${item.label} ${item.value}`.trim()
-    : item.label
-}
-
-function handleSelect(item: NormalizedItem, event: Event) {
-  if (isCustomOption(item)) emit('selectCustom', item, event)
-  else emit('selectOption', item, event)
-}
 </script>
 
 <template>
-  <ComboboxViewport class="flex max-h-60 flex-col overflow-auto p-1">
+  <ComboboxList class="flex max-h-60 flex-col overflow-auto p-1">
     <div
       v-if="loading"
       data-slot="loading"
@@ -139,44 +101,48 @@ function handleSelect(item: NormalizedItem, event: Event) {
           v-for="(group, groupIndex) in groups"
           :key="getGroupKey(group, groupIndex)"
         >
-          <ComboboxGroup data-slot="group" class="flex flex-col">
-            <ComboboxLabel
-              v-if="group.group && !group.hideLabel"
-              data-slot="group-label"
-              class="flex h-7 items-center px-2 text-sm-medium leading-tighter text-ink-gray-4"
-            >
-              <component
-                :is="ItemSlotRender"
-                v-if="slotFns['group-label']"
-                :render="slotFns['group-label']"
-                :slot-props="{ group }"
-              />
-              <template v-else>{{ group.group }}</template>
-            </ComboboxLabel>
+          <ComboboxGroup>
+            <template #render="{ props: part }">
+              <div v-bind="part" data-slot="group" class="flex flex-col">
+                <ComboboxGroupLabel v-if="group.group && !group.hideLabel">
+                  <template #render="{ props: part }">
+                    <div
+                      v-bind="part"
+                      data-slot="group-label"
+                      class="flex h-7 items-center px-2 text-sm-medium leading-tighter text-ink-gray-4"
+                    >
+                      <component
+                        :is="ItemSlotRender"
+                        v-if="slotFns['group-label']"
+                        :render="slotFns['group-label']"
+                        :slot-props="{ group }"
+                      />
+                      <template v-else>{{ group.group }}</template>
+                    </div></template
+                  ></ComboboxGroupLabel
+                >
 
-            <ComboboxItem
-              v-for="item in group.options"
-              :key="getItemKey(item)"
-              :value="getComboboxItemValue(item)"
-              :disabled="item.disabled"
-              :text-value="getItemTextValue(item)"
-              data-slot="item"
-              :data-size="size"
-              :data-state="
-                isSelectableOption(item)
-                  ? isItemSelected(item)
-                    ? 'checked'
-                    : 'unchecked'
-                  : undefined
-              "
-              :class="[
-                itemClasses,
-                checkedItemClasses,
-                itemRootSizeClasses(size),
-              ]"
-              @select="handleSelect(item, $event)"
-            >
-              <!--
+                <ComboboxItem
+                  v-for="item in group.options"
+                  :key="itemKey(item)"
+                  :value="item"
+                  :disabled="item.disabled"
+                  :label="item.label"
+                  :data-size="size"
+                  :data-state="
+                    isSelectableOption(item)
+                      ? isItemSelected(item)
+                        ? 'checked'
+                        : 'unchecked'
+                      : undefined
+                  "
+                  :class="[
+                    itemClasses,
+                    checkedItemClasses,
+                    itemRootSizeClasses(size),
+                  ]"
+                >
+                  <!--
                 Full-row takeover precedence:
                   1. item.slot matches a `#item-<slot>` template slot →
                      default row shell with the named slot filling the
@@ -187,112 +153,115 @@ function handleSelect(item: NormalizedItem, event: Event) {
                   3. item.slots.item
                   4. default row shell
               -->
-              <component
-                :is="ItemSlotRender"
-                v-if="slotFns.item && !shouldUseDynamicItemSlot(item)"
-                :render="slotFns.item"
-                :slot-props="getItemSlotProps(item)"
-              />
-
-              <component
-                :is="ItemSlotRender"
-                v-else-if="item.resolvedSlots.item"
-                :render="item.resolvedSlots.item"
-                :slot-props="getItemSlotProps(item)"
-              />
-
-              <ItemListRow
-                v-else
-                :size="toItemListSize(size)"
-                :selected="isItemSelected(item)"
-                :disabled="item.disabled"
-              >
-                <template #prefix>
                   <component
                     :is="ItemSlotRender"
-                    v-if="slotFns['item-prefix']"
-                    :render="slotFns['item-prefix']"
+                    v-if="slotFns.item && !shouldUseDynamicItemSlot(item)"
+                    :render="slotFns.item"
                     :slot-props="getItemSlotProps(item)"
                   />
+
                   <component
                     :is="ItemSlotRender"
-                    v-else-if="item.resolvedSlots.prefix"
-                    :render="item.resolvedSlots.prefix"
+                    v-else-if="item.resolvedSlots.item"
+                    :render="item.resolvedSlots.item"
                     :slot-props="getItemSlotProps(item)"
                   />
-                  <!--
+
+                  <ItemListRow
+                    v-else
+                    :size="toItemListSize(size)"
+                    :selected="isItemSelected(item)"
+                    :disabled="item.disabled"
+                  >
+                    <template #prefix>
+                      <component
+                        :is="ItemSlotRender"
+                        v-if="slotFns['item-prefix']"
+                        :render="slotFns['item-prefix']"
+                        :slot-props="getItemSlotProps(item)"
+                      />
+                      <component
+                        :is="ItemSlotRender"
+                        v-else-if="item.resolvedSlots.prefix"
+                        :render="item.resolvedSlots.prefix"
+                        :slot-props="getItemSlotProps(item)"
+                      />
+                      <!--
                     Auto-render `item.icon`: `lucide-*` strings go through
                     the Tailwind plugin; emoji/symbol strings render as
                     text; component values render directly. Consumer slots
                     above still win.
                   -->
-                  <OptionIcon v-else-if="item.icon" :icon="item.icon" />
-                </template>
+                      <OptionIcon v-else-if="item.icon" :icon="item.icon" />
+                    </template>
 
-                <template #label>
-                  <component
-                    :is="ItemSlotRender"
-                    v-if="shouldUseDynamicItemSlot(item)"
-                    :render="slotFns[getDynamicItemSlotName(item)!]!"
-                    :slot-props="getItemSlotProps(item)"
-                  />
+                    <template #label>
+                      <component
+                        :is="ItemSlotRender"
+                        v-if="shouldUseDynamicItemSlot(item)"
+                        :render="slotFns[getDynamicItemSlotName(item)!]!"
+                        :slot-props="getItemSlotProps(item)"
+                      />
 
-                  <component
-                    :is="ItemSlotRender"
-                    v-else-if="slotFns['item-label']"
-                    :render="slotFns['item-label']"
-                    :slot-props="getItemSlotProps(item)"
-                  />
+                      <component
+                        :is="ItemSlotRender"
+                        v-else-if="slotFns['item-label']"
+                        :render="slotFns['item-label']"
+                        :slot-props="getItemSlotProps(item)"
+                      />
 
-                  <component
-                    :is="ItemSlotRender"
-                    v-else-if="item.resolvedSlots.label"
-                    :render="item.resolvedSlots.label"
-                    :slot-props="getItemSlotProps(item)"
-                  />
+                      <component
+                        :is="ItemSlotRender"
+                        v-else-if="item.resolvedSlots.label"
+                        :render="item.resolvedSlots.label"
+                        :slot-props="getItemSlotProps(item)"
+                      />
 
-                  <div v-else class="min-w-0">
-                    <div class="truncate leading-tighter" :title="item.label">
-                      {{ item.label }}
-                    </div>
-                    <div
-                      v-if="item.description"
-                      class="truncate text-p-sm text-ink-gray-5"
-                      :title="item.description"
-                    >
-                      {{ item.description }}
-                    </div>
-                  </div>
-                </template>
+                      <div v-else class="min-w-0">
+                        <div
+                          class="truncate leading-tighter"
+                          :title="item.label"
+                        >
+                          {{ item.label }}
+                        </div>
+                        <div
+                          v-if="item.description"
+                          class="truncate text-p-sm text-ink-gray-5"
+                          :title="item.description"
+                        >
+                          {{ item.description }}
+                        </div>
+                      </div>
+                    </template>
 
-                <template #suffix>
-                  <component
-                    :is="ItemSlotRender"
-                    v-if="slotFns['item-suffix']"
-                    :render="slotFns['item-suffix']"
-                    :slot-props="getItemSlotProps(item)"
-                  />
-                  <component
-                    :is="ItemSlotRender"
-                    v-else-if="item.resolvedSlots.suffix"
-                    :render="item.resolvedSlots.suffix"
-                    :slot-props="getItemSlotProps(item)"
-                  />
+                    <template #suffix>
+                      <component
+                        :is="ItemSlotRender"
+                        v-if="slotFns['item-suffix']"
+                        :render="slotFns['item-suffix']"
+                        :slot-props="getItemSlotProps(item)"
+                      />
+                      <component
+                        :is="ItemSlotRender"
+                        v-else-if="item.resolvedSlots.suffix"
+                        :render="item.resolvedSlots.suffix"
+                        :slot-props="getItemSlotProps(item)"
+                      />
 
-                  <ComboboxItemIndicator
-                    v-if="isSelectableOption(item)"
-                    class="ms-1 inline-flex items-center justify-center"
-                  >
-                    <span class="lucide-check size-4 text-ink-gray-6" />
-                  </ComboboxItemIndicator>
-                </template>
-              </ItemListRow>
-            </ComboboxItem>
-          </ComboboxGroup>
+                      <ComboboxItemIndicator
+                        v-if="isSelectableOption(item)"
+                        class="ms-1 inline-flex items-center justify-center"
+                      >
+                        <span class="lucide-check size-4 text-ink-gray-6" />
+                      </ComboboxItemIndicator>
+                    </template>
+                  </ItemListRow>
+                </ComboboxItem></div></template
+          ></ComboboxGroup>
         </template>
       </template>
     </template>
-  </ComboboxViewport>
+  </ComboboxList>
 </template>
 
 <style scoped>
@@ -302,7 +271,7 @@ function handleSelect(item: NormalizedItem, event: Event) {
  * state. Clear ItemListRow's own bg so the outer color always shows
  * through; text emphasis on selected stays.
  */
-[data-slot='item'] [data-slot='item-list-row'] {
+[data-slot='combobox-item'] [data-slot='item-list-row'] {
   background-color: transparent;
 }
 </style>

@@ -26,7 +26,7 @@ async function openWithTrigger(style: string) {
   app.mount(host)
   await nextTick()
   await nextTick()
-  return document.querySelector<HTMLElement>('[data-slot="content"]')!
+  return document.querySelector<HTMLElement>('[data-slot="combobox-content"]')!
 }
 
 describe('Combobox --menu-max-width', () => {

@@ -30,6 +30,7 @@ import {
   SelectTrigger,
 } from '@ui-sdk/vue/select'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
+import { valueKey } from '../shared/selection/utils'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import {
   checkedItemClasses,
@@ -315,7 +316,7 @@ defineExpose(exposed)
       :value="currentValue"
       :open="mounted && open"
       :disabled="disabled"
-      :item-to-value="String"
+      :item-to-value="valueKey"
       :modal="true"
       @value-change="model = $event as SelectOptionValue"
       @open-change="open = $event"
