@@ -61,14 +61,14 @@ describe('Tooltip', () => {
     cy.get('button').trigger('focus')
     cy.get('[data-cy=content]').should('exist')
     cy.get('[data-slot=bubble]').should('not.exist')
-    cy.get('[data-slot=arrow]').should('exist')
+    cy.get('[data-slot=tooltip-arrow]').should('exist')
   })
 
   it('exposes the arrow through a data-slot hook rather than a class prop', () => {
     cy.mount(h(Tooltip, { text: 'abc', hoverDelay: 0 }, [h(Button, {}, 'k')]))
 
     cy.get('button').trigger('focus')
-    cy.get('[data-slot="arrow"]').should('exist')
+    cy.get('[data-slot="tooltip-arrow"]').should('exist')
   })
 
   it('offset moves the bubble away from the trigger', () => {
@@ -79,7 +79,7 @@ describe('Tooltip', () => {
     )
 
     cy.get('button').trigger('focus')
-    cy.get('[data-slot="content"]').should('exist')
+    cy.get('[data-slot="tooltip-content"]').should('exist')
   })
 
   it('grouping under a shared TooltipProvider skips the re-delay between triggers', () => {
@@ -99,7 +99,7 @@ describe('Tooltip', () => {
         ],
       )
 
-    cy.clock()
+    coldClock()
     cy.mount(Group)
 
     // First trigger incurs the full hover delay before opening.
@@ -120,7 +120,7 @@ describe('Tooltip', () => {
 
   it('a standalone Tooltip still mounts its own provider (no grouping)', () => {
     // Without a surrounding provider every tooltip delays independently.
-    cy.clock()
+    coldClock()
     cy.mount(
       h(Tooltip, { text: 'solo', hoverDelay: 500 }, () => h('button', 'k')),
     )
@@ -139,18 +139,18 @@ describe('Tooltip', () => {
       expect($host[0].childNodes).to.have.length(1)
 
     it('renders only the trigger before, and opens on the first hover after the delay', () => {
-      cy.clock()
+      coldClock()
       cy.mount(
         host(
           h(Tooltip, { text: 'Lazy', hoverDelay: 300 }, () => h('button', 'k')),
         ),
       )
 
-      // No reka root, no portal anchors, no wrapper element.
+      // No tooltip root, no portal anchors, no wrapper element.
       cy.get('[data-cy=host]').should(onlyTheTrigger)
       cy.get('button')
         .should('have.attr', 'data-state', 'closed')
-        .and('have.attr', 'data-slot', 'trigger')
+        .and('have.attr', 'data-slot', 'tooltip-trigger')
 
       // Touch never hovers, so it mounts nothing.
       cy.get('button').trigger('pointermove', { pointerType: 'touch' })
@@ -180,7 +180,7 @@ describe('Tooltip', () => {
           }
         }
 
-        cy.clock()
+        coldClock()
         cy.mount(() =>
           h('div', { ...listeners, style: { display: 'flex', gap: '12px' } }, [
             ...Array.from({ length: 6 }, (_, i) =>
@@ -229,7 +229,7 @@ describe('Tooltip', () => {
       let spy: ReturnType<typeof cy.spy>
       let handoffSignal: AbortSignal
 
-      cy.clock()
+      coldClock()
       cy.mount(() =>
         h('div', missedBoundaryListeners(shells), [
           h(Tooltip, { text: 'Lazy', disabled: disabled.value }, () =>
@@ -274,7 +274,7 @@ describe('Tooltip', () => {
       cy.get('button').focus()
       cy.get('[role=tooltip]').should('have.text', 'Lazy')
       // Mounting replaced the button element, and focus moved with it.
-      cy.focused().should('have.attr', 'data-slot', 'trigger')
+      cy.focused().should('have.attr', 'data-slot', 'tooltip-trigger')
     })
 
     it('replaces a selected number when TextInput forwards trigger attributes to its inner input', () => {
@@ -407,7 +407,7 @@ describe('Tooltip', () => {
         ),
       )
 
-      // Focus on a descendant mounts the tooltip but, as in reka, does not open it.
+      // Focus on a descendant mounts the tooltip but does not open it.
       cy.get('input').focus()
       cy.get('[data-cy=host]').should(($host) =>
         expect($host[0].childNodes.length).to.be.greaterThan(1),
@@ -419,6 +419,15 @@ describe('Tooltip', () => {
     })
   })
 })
+
+// ui-sdk opens a tooltip at once within 400 ms of another closing, on the whole
+// page. A fake clock starts at 0, which is before the last test's tooltip
+// closed, so each one starts later than all the others.
+let clockStart = 0
+function coldClock() {
+  cy.clock()
+  cy.tick((clockStart += 3_600_000))
+}
 
 function missedBoundaryListeners(shells: Set<EventTarget>) {
   function ignoreReplacementBoundary(event: PointerEvent) {

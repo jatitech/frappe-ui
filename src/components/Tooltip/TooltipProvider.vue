@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { TooltipProvider as RekaTooltipProvider } from 'reka-ui'
-import { computed } from 'vue'
+import { provide } from 'vue'
+import { warnOnce } from '../../utils/warnDeprecated'
+import { tooltipGroupKey } from './provider'
 
 /**
- * Groups multiple `<Tooltip>`s (and tooltip-bearing `<Button>`s) under a
- * single tooltip context. Once any tooltip in the group has opened, moving
- * the pointer to another trigger within `skipDelay` opens its tooltip
- * instantly — no hover delay between neighbouring buttons.
- *
- * `<Tooltip>` and `<Button>` detect this provider and skip mounting their
- * own, so the shared skip-delay window spans the whole group:
+ * Sets one hover delay for every `<Tooltip>` and tooltip-bearing `<Button>`
+ * inside it. Once a tooltip has opened, the pointer opens the next one with no
+ * delay for a short time, with or without this provider.
  *
  * ```vue
  * <TooltipProvider>
@@ -24,9 +21,10 @@ const props = withDefaults(
     /** Delay in milliseconds before the first tooltip in the group opens. */
     hoverDelay?: number
     /**
-     * Window in milliseconds during which moving to another trigger in this
-     * group opens its tooltip with no delay. Mirrors reka's
-     * `skipDelayDuration`.
+     * Has no effect. After a tooltip closes, the next one opens with no delay
+     * for 400 milliseconds, on the whole page.
+     *
+     * @deprecated
      */
     skipDelay?: number
     /**
@@ -35,19 +33,19 @@ const props = withDefaults(
      */
     disableHoverableContent?: boolean
   }>(),
-  { hoverDelay: 500, skipDelay: 300, disableHoverableContent: false },
+  { hoverDelay: 500, disableHoverableContent: false },
 )
 
-const delayDuration = computed(() => props.hoverDelay)
-const skipDelayDuration = computed(() => props.skipDelay)
+provide(tooltipGroupKey, props)
+
+if (props.skipDelay !== undefined) {
+  warnOnce(
+    'deprecated:TooltipProvider.skipDelay',
+    '[frappe-ui] TooltipProvider `skipDelay` is deprecated and has no effect. The next tooltip opens with no delay for 400 ms after one closes.',
+  )
+}
 </script>
 
 <template>
-  <RekaTooltipProvider
-    :delay-duration="delayDuration"
-    :skip-delay-duration="skipDelayDuration"
-    :disable-hoverable-content="disableHoverableContent"
-  >
-    <slot />
-  </RekaTooltipProvider>
+  <slot />
 </template>

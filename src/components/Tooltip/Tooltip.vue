@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import {
-  Slot,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-  injectTooltipProviderContext,
-} from 'reka-ui'
-import TooltipBubble from './TooltipBubble.vue'
-import { computed, type Component } from 'vue'
+import { nextTick, ref } from 'vue'
+import TooltipRoot from './TooltipRoot.vue'
+import { AsChild } from '../shared/AsChild'
 import { useDeferredTrigger } from '../shared/deferredTrigger'
 import type { TooltipProps } from './types'
 
@@ -24,22 +18,13 @@ const props = withDefaults(defineProps<TooltipProps>(), {
   disabled: false,
 })
 
-const delayDuration = computed(() => props.hoverDelay)
-
-// When already inside a <TooltipProvider> (a button group), reuse that shared
-// context so the group's skip-delay spans this tooltip too, instead of
-// mounting a private provider that would isolate it.
-const parentProvider = injectTooltipProviderContext(null)
-const Passthrough: Component = (_, { slots }) => slots.default?.()
-const Provider = computed(() =>
-  parentProvider ? Passthrough : TooltipProvider,
-)
-const providerProps = computed(() =>
-  parentProvider ? {} : { delayDuration: delayDuration.value },
-)
+const root = ref<InstanceType<typeof TooltipRoot>>()
 
 // The trigger renders alone until it is first hovered or focused.
-const { mounted, shellProps, stopHandoff } = useDeferredTrigger('tooltip')
+const { mounted, shellProps, stopHandoff } = useDeferredTrigger(
+  'tooltip',
+  () => void nextTick(() => root.value?.open()),
+)
 
 defineSlots<{
   /**
@@ -56,29 +41,22 @@ defineSlots<{
 
 <template>
   <slot v-if="disabled" />
-  <Slot v-else-if="!mounted" v-bind="shellProps">
+  <AsChild v-else-if="!mounted" v-bind="shellProps">
     <slot />
-  </Slot>
-  <component :is="Provider" v-else v-bind="providerProps">
-    <TooltipRoot>
-      <TooltipTrigger
-        as-child
-        data-slot="trigger"
-        @vue:before-unmount="stopHandoff"
-      >
-        <slot />
-      </TooltipTrigger>
-      <TooltipBubble
-        v-if="props.text || $slots.content"
-        :side="props.side"
-        :offset="props.offset"
-        :text="props.text"
-        :bare="props.bare"
-      >
-        <template v-if="$slots.content" #content>
-          <slot name="content" />
-        </template>
-      </TooltipBubble>
-    </TooltipRoot>
-  </component>
+  </AsChild>
+  <TooltipRoot
+    v-else
+    ref="root"
+    :hover-delay="hoverDelay"
+    :side="side"
+    :offset="offset"
+    :text="text"
+    :bare="bare"
+    @before-unmount="stopHandoff"
+  >
+    <slot />
+    <template v-if="$slots.content" #content>
+      <slot name="content" />
+    </template>
+  </TooltipRoot>
 </template>

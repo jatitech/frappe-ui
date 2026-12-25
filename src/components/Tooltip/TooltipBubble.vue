@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { TooltipArrow, TooltipContent, TooltipPortal } from 'reka-ui'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { TooltipArrow, TooltipContent } from '@ui-sdk/vue/tooltip'
+import { usePopupContainer } from '../../composables/usePopupContainer'
+import PopupArrow from '../shared/popover/PopupArrow.vue'
 import { physicalSide } from '../../utils/document'
 import type { TooltipSide } from './types'
 
 /**
- * Renders the styled tooltip popover (portal + content + arrow) so the
+ * Renders the styled tooltip popover (content + arrow) so the
  * bubble styling lives in exactly one place. Consumers supply the
  * content via `text` or `#content`, and drop the bubble shell with `bare`.
  *
- * Used by:
- *  - `<Tooltip>` — the wrapper Vue component
- *  - `<Button>` — renders reka Tooltip primitives inline to keep
- *    `<button>` as the effective DOM root; shares the bubble styling
- *    through this component
+ * Rendered by `TooltipRoot`, for `<Tooltip>` and for `<Button>`'s tooltip.
  *
  * Internal: not part of the public export surface. Style it from the outside
  * through the `data-slot` hooks, not through class props (P10).
@@ -28,11 +25,18 @@ withDefaults(
     text?: string
     /** Render the content without the bubble shell. The arrow still renders. */
     bare?: boolean
+    /** Whether the pointer can rest on the bubble without closing it. */
+    hoverable?: boolean
   }>(),
-  { side: 'top', offset: 4, bare: false },
+  { side: 'top', offset: 4, bare: false, hoverable: true },
 )
 
-const portalTarget = usePortalTarget()
+const emit = defineEmits<{
+  /** The tooltip opened, at once when another was open a moment ago. */
+  opened: [instant: boolean]
+}>()
+
+const { container } = usePopupContainer()
 
 defineSlots<{
   /** The bubble's content. Takes precedence over `text`. */
@@ -41,27 +45,29 @@ defineSlots<{
 </script>
 
 <template>
-  <TooltipPortal :to="portalTarget">
-    <TooltipContent
-      data-slot="content"
-      :side="physicalSide(side)"
-      :side-offset="offset"
-      class="z-[100]"
+  <TooltipContent
+    v-slot="{ state }"
+    :container="container"
+    :side="physicalSide(side)"
+    :side-offset="offset"
+    class="z-[100] overflow-visible"
+    :class="{ 'pointer-events-none': !hoverable }"
+  >
+    <slot v-if="bare" name="content" />
+    <div
+      v-else
+      data-slot="bubble"
+      class="rounded-4 bg-surface-gray-10 px-2 py-1 text-xs text-ink-base shadow-xl"
     >
-      <slot v-if="bare" name="content" />
-      <div
-        v-else
-        data-slot="bubble"
-        class="rounded-4 bg-surface-gray-10 px-2 py-1 text-xs text-ink-base shadow-xl"
-      >
-        <slot name="content">{{ text }}</slot>
-      </div>
-      <TooltipArrow
-        data-slot="arrow"
-        class="fill-surface-gray-10"
-        :width="8"
-        :height="4"
-      />
-    </TooltipContent>
-  </TooltipPortal>
+      <slot name="content">{{ text }}</slot>
+    </div>
+    <TooltipArrow
+      class="fill-surface-gray-10"
+      @vue:mounted="emit('opened', Boolean(state.instant))"
+    >
+      <template #render="{ props: part }">
+        <PopupArrow v-bind="part" :width="8" :height="4" />
+      </template>
+    </TooltipArrow>
+  </TooltipContent>
 </template>
