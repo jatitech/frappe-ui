@@ -29,6 +29,7 @@
           class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
           :class="sizeClass"
           :data-state="state"
+          :final-focus="movedFocus"
         >
           <template #render="{ props: part }">
             <div ref="contentRef" v-bind="part">
@@ -233,6 +234,15 @@ const state = computed(() => (isOpen.value ? 'open' : 'closed'))
 
 function close() {
   isOpen.value = false
+}
+
+/**
+ * What closing the dialog already focused, like a field an action opens. ui-sdk
+ * skips an element inside the dialog, and then goes back to the opener.
+ */
+function movedFocus() {
+  const active = document.activeElement as HTMLElement | null
+  return active === document.body ? null : active
 }
 
 // On a phone, Back closes the dialog. On a wider screen Back keeps leaving the page.

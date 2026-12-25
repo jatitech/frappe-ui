@@ -18,11 +18,8 @@
       @highlight="onHighlight"
       @leave="onLeave"
     >
-      <CommandPaletteFocusReturn :open="open" />
       <!-- The dialog's accessible name. `bare` draws no header. -->
-      <VisuallyHidden as-child>
-        <DialogTitle>{{ title }}</DialogTitle>
-      </VisuallyHidden>
+      <DialogTitle class="sr-only">{{ title }}</DialogTitle>
       <!--
         The parts sit in a column. `CommandPaletteList` is the listbox and the
         only thing that scrolls; the field, the empty state and the footer are
@@ -36,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { DialogTitle, ListboxRoot, VisuallyHidden } from 'reka-ui'
+import { ListboxRoot } from 'reka-ui'
 import {
   computed,
   nextTick,
@@ -46,7 +43,7 @@ import {
   watch,
 } from 'vue'
 import Dialog from '../../src/components/Dialog/Dialog.vue'
-import CommandPaletteFocusReturn from './CommandPaletteFocusReturn'
+import { DialogTitle } from '../../src/components/Dialog/parts'
 import {
   provideCommandPaletteContext,
   type CommandPaletteItemRegistration,

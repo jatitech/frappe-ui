@@ -9,7 +9,7 @@
     <ListboxFilter
       v-model="query"
       as="input"
-      auto-focus
+      autofocus
       autocomplete="off"
       :placeholder="placeholder"
       class="w-full border-none bg-transparent py-3 px-0 text-base leading-tighter text-ink-gray-8 placeholder-ink-gray-4 focus:ring-0"

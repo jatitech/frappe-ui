@@ -24,6 +24,8 @@ import CommandPaletteList from './CommandPaletteList.vue'
 
 // jsdom has no layout, so reka's scroll-the-highlight-into-view call throws.
 Element.prototype.scrollIntoView = vi.fn()
+// Nor does it know what is visible, which ui-sdk asks before it focuses a field.
+Element.prototype.checkVisibility = () => true
 
 let app: App | null = null
 
