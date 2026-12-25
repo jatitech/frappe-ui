@@ -1,68 +1,74 @@
 <template>
-  <PopoverRoot v-model:open="isOpen">
+  <PopoverRoot
+    :open="mounted && isOpen"
+    :dismissible="dismissible"
+    :modal="autoFocus ? 'trap-focus' : false"
+    @open-change="onOpenChange"
+  >
     <!--
-      The content is positioned against the anchor: `reference` if given, else
-      the trigger element. In `click` mode reka's PopoverTrigger adds click,
-      keyboard and aria wiring to the trigger. In `manual` mode a bare Primitive
-      adds nothing.
+      In `click` mode ui-sdk's PopoverTrigger adds click, keyboard and aria
+      wiring to the trigger. In `manual` mode the trigger gets nothing.
     -->
-    <PopoverAnchor :reference="reference" as-child>
-      <component
-        :is="trigger === 'manual' ? Primitive : PopoverTrigger"
-        ref="triggerRef"
-        as-child
-        data-slot="trigger"
-      >
-        <slot name="trigger" v-bind="slotProps" />
-      </component>
-    </PopoverAnchor>
+    <AsChild
+      v-if="trigger === 'manual'"
+      ref="triggerRef"
+      data-slot="popover-trigger"
+    >
+      <slot name="trigger" v-bind="slotProps" />
+    </AsChild>
+    <PopoverTrigger v-else ref="triggerRef">
+      <template #render="{ props: part }">
+        <AsChild v-bind="part" :data-state="state">
+          <slot name="trigger" v-bind="slotProps" />
+        </AsChild>
+      </template>
+    </PopoverTrigger>
 
-    <PopoverPortal :to="portalTarget">
-      <PopoverContent
-        ref="contentRef"
-        data-slot="content"
-        class="z-[100]"
-        :side="physicalSide(side)"
-        :align="align"
-        :side-offset="offset"
-        :collision-padding="collisionPadding"
-        :style="{
-          minWidth: matchTriggerWidth
-            ? 'var(--reka-popover-trigger-width)'
-            : undefined,
-        }"
-        @interact-outside="onInteractOutside"
-        @escape-key-down="onEscapeKeyDown"
-        @open-auto-focus="onOpenAutoFocus"
-      >
-        <slot v-if="bare" v-bind="slotProps" />
-        <PopoverPanel v-else>
-          <slot v-bind="slotProps" />
-        </PopoverPanel>
-        <PopoverArrow
-          v-if="arrow"
-          data-slot="arrow"
-          class="fill-surface-elevation-2"
-        />
-      </PopoverContent>
-    </PopoverPortal>
+    <PopoverContent
+      class="z-[100] overflow-visible"
+      :data-state="state"
+      :container="container"
+      :anchor="anchor"
+      :side="physicalSide(side)"
+      :align="align"
+      :side-offset="offset"
+      :collision-padding="collisionPadding"
+      :initial-focus="autoFocus ? 'auto' : 'none'"
+      :style="{
+        minWidth: matchTriggerWidth ? 'var(--anchor-width)' : undefined,
+      }"
+    >
+      <template #render="{ props: part }">
+        <div ref="contentRef" v-bind="part">
+          <slot v-if="bare" v-bind="slotProps" />
+          <PopoverPanel v-else>
+            <slot v-bind="slotProps" />
+          </PopoverPanel>
+          <PopoverArrow v-if="arrow" class="fill-surface-elevation-2">
+            <template #render="{ props: part }">
+              <PopupArrow v-bind="part" />
+            </template>
+          </PopoverArrow>
+        </div>
+      </template>
+    </PopoverContent>
   </PopoverRoot>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import type { ChangeDetails } from '@ui-sdk/core'
 import {
-  PopoverAnchor,
+  Popover as PopoverRoot,
   PopoverArrow,
   PopoverContent,
-  PopoverPortal,
-  PopoverRoot,
   PopoverTrigger,
-  Primitive,
-} from 'reka-ui'
+} from '@ui-sdk/vue/popover'
+import { AsChild, refElement } from '../shared/AsChild'
+import PopupArrow from '../shared/popover/PopupArrow.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import { physicalSide } from '../../utils/document'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import type { PopoverEmits, PopoverProps, PopoverSlotProps } from './types'
 
 defineOptions({
@@ -83,16 +89,15 @@ const props = withDefaults(defineProps<PopoverProps>(), {
   arrow: false,
 })
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container, mounted } = usePopupContainer(() => props.portalTo)
 
 const emit = defineEmits<PopoverEmits>()
 
 // Controlled when the parent binds `open`, uncontrolled otherwise.
 const controlled = computed(() => props.open !== undefined)
 const uncontrolledOpen = ref(false)
-// reka's PopoverTrigger, exposes the trigger DOM node via `$el`.
-const triggerRef = ref<{ $el: Element } | null>(null)
-const contentRef = ref<{ $el: Element } | null>(null)
+const triggerRef = ref<unknown>(null)
+const contentRef = ref<HTMLElement | null>(null)
 
 const isOpen = computed<boolean>({
   get: () => (controlled.value ? Boolean(props.open) : uncontrolledOpen.value),
@@ -105,7 +110,7 @@ const isOpen = computed<boolean>({
 })
 
 // `open` and `close` report the state the popover actually reached, not the one
-// reka asked for. A controlled parent may decline the request — binding `:open`
+// ui-sdk asked for. A controlled parent may decline the request — binding `:open`
 // and honouring `update:open` only on the way down is how a consumer delays or
 // suppresses opening — and a popover that never opened must not announce that it
 // did, or whatever `@open` set up is never taken down by the `@close` that never
@@ -115,14 +120,14 @@ const isOpen = computed<boolean>({
 // its old order, after `update:open`.
 watch(isOpen, (value) => (value ? emit('open') : emit('close')))
 
-// PopoverContent keeps its template ref while its DOM mounts and unmounts, so
-// the element is read on demand, not cached. `$el` is reka's positioning
-// wrapper; the content root is the `data-slot` element inside it.
-function getContentEl(): HTMLElement | null {
-  const wrapper = contentRef.value?.$el
-  if (!(wrapper instanceof HTMLElement)) return null
-  return wrapper.querySelector<HTMLElement>('[data-slot="content"]')
-}
+// ui-sdk only knows a trigger it wired, so a `manual` one is named as the anchor.
+const anchor = computed<HTMLElement | undefined>(
+  () =>
+    (props.reference as HTMLElement | undefined) ??
+    (props.trigger === 'manual' && isOpen.value
+      ? (refElement(triggerRef.value) ?? undefined)
+      : undefined),
+)
 
 function open() {
   if (isOpen.value) return
@@ -146,7 +151,7 @@ defineExpose({
   close,
   /** The content element. `null` while the popover is closed. */
   get contentEl() {
-    return getContentEl()
+    return contentRef.value
   },
 })
 
@@ -157,37 +162,25 @@ const slotProps = computed<PopoverSlotProps>(() => ({
   close,
 }))
 
-// reka focuses the content on open. A panel driven by typing must leave the
-// caret in the input, so `autoFocus: false` cancels that.
-function onOpenAutoFocus(event: Event) {
-  if (!props.autoFocus) event.preventDefault()
-}
+const state = computed(() => (isOpen.value ? 'open' : 'closed'))
 
-// `dismissible` covers both user-initiated dismiss channels, per CONTEXT.md —
-// outside click and Escape. Wiring only the first left `:dismissible="false"`
-// closing on Escape anyway.
-function onEscapeKeyDown(event: Event) {
-  if (!props.dismissible) event.preventDefault()
-}
-
-function onInteractOutside(event: Event) {
-  if (!props.dismissible) {
-    event.preventDefault()
+function onOpenChange(value: boolean, details: ChangeDetails) {
+  // To ui-sdk a press on a `manual` trigger is a press outside. Only the caller
+  // opens and closes from that trigger.
+  const target = details.event?.target
+  if (
+    details.reason === 'outside-press' &&
+    target instanceof Node &&
+    refElement(triggerRef.value)?.contains(target)
+  ) {
+    details.cancel()
     return
   }
-  // Prevent close-then-reopen flicker when clicking the trigger itself. The
-  // trigger's own click already toggles the popover via reka's `onOpenToggle`,
-  // so letting the dismissable layer close it too would race that toggle. We
-  // suppress the outside-close and let the toggle decide the final state.
-  const target = event.target as Element
-  const triggerEl = triggerRef.value?.$el
-  if (triggerEl && (triggerEl.contains(target) || triggerEl === target)) {
-    event.preventDefault()
-  }
+  isOpen.value = value
 }
 
 defineSlots<{
-  /** Trigger element. Rendered via reka PopoverTrigger as-child. */
+  /** Trigger element. Rendered as the popover's trigger, with no wrapper. */
   trigger?: (props: PopoverSlotProps) => any
   /** Popover content, rendered inside the shared panel shell unless `bare`. */
   default?: (props: PopoverSlotProps) => any
