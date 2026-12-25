@@ -150,12 +150,14 @@ describe('Radio', () => {
   })
 
   describe('keyboard', () => {
-    it('moves selection with arrow keys', () => {
+    it('moves focus and selection with arrow keys', () => {
       mountGroup({ modelValue: 'a' })
 
-      cy.get('[role="radio"]').first().focus()
-      cy.focused().trigger('keydown', { key: 'ArrowDown' })
-      cy.get('[role="radio"]').eq(1).should('have.attr', 'aria-checked', 'true')
+      cy.get('[role="radio"]').first().focus().type('{downarrow}')
+      cy.get('[role="radio"]')
+        .eq(1)
+        .should('be.focused')
+        .and('have.attr', 'aria-checked', 'true')
     })
 
     it('loops from the last option back to the first', () => {
