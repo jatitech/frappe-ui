@@ -39,3 +39,5 @@ Combobox and MultiSelect announce only the empty text to screen readers. Arrow
 keys reach the options of IconPicker, and Left in an empty MultiEmailInput moves
 focus to the chips. A Dialog leaves focus where the action that closed it put
 it.
+
+CommandPalette: the highlighted row now has `aria-selected="true"`, which the palette used to hide. Disabled rows cannot be picked, and Home and End move the caret.

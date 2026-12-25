@@ -15,7 +15,6 @@
 
 <script setup lang="ts">
 import { CommandList } from '@ui-sdk/vue/command'
-import { onUnmounted, useTemplateRef, watch } from 'vue'
 import {
   provideCommandPaletteListContext,
   useCommandPaletteContext,
@@ -40,31 +39,4 @@ if (import.meta.env.DEV && !palette) {
 }
 
 provideCommandPaletteListContext()
-
-// A palette runs commands and selects nothing, so no row is `aria-selected`.
-// ui-sdk marks the highlighted row, and writes that to the element itself, past
-// anything the row renders.
-const listEl = useTemplateRef<HTMLElement>('listEl')
-const observer =
-  typeof MutationObserver === 'undefined'
-    ? null
-    : new MutationObserver(clearSelected)
-
-function clearSelected() {
-  listEl.value
-    ?.querySelectorAll('[aria-selected=true]')
-    .forEach((row) => row.setAttribute('aria-selected', 'false'))
-}
-
-watch(
-  listEl,
-  (el) => {
-    observer?.disconnect()
-    if (!el) return
-    clearSelected()
-    observer?.observe(el, { attributeFilter: ['aria-selected'], subtree: true })
-  },
-  { flush: 'post' },
-)
-onUnmounted(() => observer?.disconnect())
 </script>

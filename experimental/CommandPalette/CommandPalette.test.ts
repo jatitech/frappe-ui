@@ -642,7 +642,7 @@ describe('CommandPalette', () => {
     warn.mockRestore()
   })
 
-  it('leaves no row marked selected when the handler keeps it open', async () => {
+  it('marks only the highlighted row when the handler keeps it open', async () => {
     // `preventDefault` is how a handler keeps the palette open, and a palette
     // records no pick, so no row can end up selected while the palette is on screen. `active` is the only row state there is.
     const rows = [{ title: 'One' }, { title: 'Two' }]
@@ -674,7 +674,7 @@ describe('CommandPalette', () => {
     items()[1].click()
     await flush()
     expect(items().map((item) => item.getAttribute('aria-selected'))).toEqual([
-      'false',
+      'true',
       'false',
     ])
     expect(items().map((item) => item.getAttribute('data-state'))).toEqual([
@@ -683,16 +683,17 @@ describe('CommandPalette', () => {
     ])
   })
 
-  it('never marks a row selected as the highlight moves', async () => {
+  it('marks only the highlighted row aria-selected as the highlight moves', async () => {
     mount()
     await flush()
     const selected = () =>
       document.querySelectorAll('[role="option"][aria-selected="true"]').length
-    expect(selected()).toBe(0)
+    expect(selected()).toBe(1)
     press('ArrowDown')
     await flush()
     expect(items()[1].getAttribute('data-state')).toBe('active')
-    expect(selected()).toBe(0)
+    expect(items()[1].getAttribute('aria-selected')).toBe('true')
+    expect(selected()).toBe(1)
   })
 
   it('stops at both ends of the list', async () => {
