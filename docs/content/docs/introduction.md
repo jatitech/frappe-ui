@@ -49,8 +49,8 @@ It also works without a Frappe server. The components and styles don't need one.
 ## Built on
 
 [Vue 3](https://vuejs.org), [Tailwind CSS](https://tailwindcss.com),
-[ui-sdk](https://ui-sdk.dev), [Reka UI](https://reka-ui.com),
-[TipTap](https://tiptap.dev) and [Lucide](https://lucide.dev) icons.
+[ui-sdk](https://ui-sdk.dev), [TipTap](https://tiptap.dev) and
+[Lucide](https://lucide.dev) icons.
 
 ## Used in
 
