@@ -2,7 +2,7 @@ import { h } from 'vue'
 import ScrollArea from './ScrollArea.vue'
 
 describe('<ScrollArea />', () => {
-  // reka-ui's ScrollArea uses a ResizeObserver internally to track content
+  // UI SDK's ScrollArea uses a ResizeObserver internally to track content
   // size. Mounting/resizing several times in one test can trigger the
   // browser's benign "ResizeObserver loop completed with undelivered
   // notifications" warning, which Cypress otherwise treats as a fatal
@@ -22,8 +22,7 @@ describe('<ScrollArea />', () => {
     const tallContent = () =>
       h('div', { style: 'height: 2000px; width: 2000px' }, 'tall')
 
-    // The scrollbar only mounts on pointerenter (reka-ui's default `hover` type),
-    // and only once the root has a bounded size to overflow against.
+    // The root needs a bounded size to overflow against.
     cy.mount(ScrollArea, {
       props: { class: 'h-40 w-40' },
       slots: { default: tallContent },
@@ -53,9 +52,9 @@ describe('<ScrollArea />', () => {
     cy.mount(ScrollArea, {
       slots: { default: () => h('div', { style: 'height: 2000px' }, 'tall') },
     })
-    // reka-ui's ScrollAreaViewport ships tabindex=0, which is what makes the
-    // region reachable and scrollable by keyboard without any extra wiring.
-    cy.get('[data-reka-scroll-area-viewport]').should(
+    // Always a tab stop, even where UI SDK alone would drop it: when nothing
+    // overflows, or the content holds something focusable.
+    cy.get('[data-slot=scroll-area-viewport]').should(
       'have.attr',
       'tabindex',
       '0',
