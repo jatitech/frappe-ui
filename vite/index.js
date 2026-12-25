@@ -89,7 +89,7 @@ function frappeuiPlugin(options = {}) {
             // Pre-declaring them keeps that discovery at server start. The cost
             // is an esbuild pre-bundle the browser only downloads if something
             // actually imports it, and every frappe-ui app pulls these anyway.
-            'reka-ui',
+            '@ui-sdk/vue/dialog',
             'vue-sonner',
             'dompurify',
           ],

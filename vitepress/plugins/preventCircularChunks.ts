@@ -3,12 +3,12 @@ import type { Plugin } from 'vite'
 /**
  * Keep Vue ecosystem packages in VitePress's `framework` chunk.
  *
- * Why: reka-ui ≥2.9 depends on @vueuse 14, same major as VitePress. VitePress
+ * Why: frappe-ui depends on @vueuse 14, same major as VitePress. VitePress
  * `manualChunks` only pins `@vue/{runtime,shared,reactivity}` into `framework`
  * and dumps anything statically imported by the theme entry into `theme`. Shared
  * @vueuse modules can land in `theme` while `framework` still needs them →
  * framework→theme cycle → TDZ at runtime (`can't access lexical declaration
- * before initialization` on ui.frappe.io after the reka-ui 2.9.9 bump).
+ * before initialization` on ui.frappe.io).
  *
  * VitePress overwrites user `manualChunks`, so we wrap its function in
  * `outputOptions` and run first. `generateBundle` fails the build if a cycle

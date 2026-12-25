@@ -80,7 +80,15 @@ export interface DefineDocsConfigOptions {
 const OPTIMIZE_DEPS_INCLUDE = [
   'vue-router',
   '@vueuse/core',
-  'reka-ui',
+  '@ui-sdk/core',
+  '@ui-sdk/vue/command',
+  '@ui-sdk/vue/dialog',
+  '@ui-sdk/vue/menu',
+  '@ui-sdk/vue/radio',
+  '@ui-sdk/vue/scroll-area',
+  '@ui-sdk/vue/select',
+  '@ui-sdk/vue/switch',
+  '@ui-sdk/vue/tooltip',
   '@floating-ui/vue',
   'vue-sonner',
   'fuzzysort',
@@ -175,7 +183,7 @@ export function defineDocsConfig(
         // into every page's dev module graph.
         barrelImports(),
         lucideIcons(),
-        // reka-ui 2.9 + VitePress both use @vueuse 14; pin shared Vue ecosystem
+        // frappe-ui and VitePress both use @vueuse 14; pin shared Vue ecosystem
         // packages into the framework chunk so CI never ships a framework→theme
         // cycle (TDZ on ui.frappe.io). See preventCircularChunks.ts.
         preventCircularChunks(),
