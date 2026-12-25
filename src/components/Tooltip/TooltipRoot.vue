@@ -15,7 +15,7 @@ import type { TooltipSide } from './types'
  * A ui-sdk tooltip around a trigger that keeps its own element: the slot's
  * first element is the trigger, and the bubble renders only while it is open.
  *
- * Used by `<Tooltip>`, and by `<Button>`, whose `<button>` stays the effective
+ * Used by `<Tooltip>`, the editor's code block, and `<Button>`, whose `<button>` stays the effective
  * DOM root. Internal: not part of the public export surface.
  */
 const props = withDefaults(
@@ -26,8 +26,16 @@ const props = withDefaults(
     bare?: boolean
     /** Ignored inside a `<TooltipProvider>`, which sets one delay for all. */
     hoverDelay?: number
+    /** Whether pressing the trigger closes the tooltip. */
+    closeOnPress?: boolean
   }>(),
-  { side: 'top', offset: 4, bare: false, hoverDelay: 700 },
+  {
+    side: 'top',
+    offset: 4,
+    bare: false,
+    hoverDelay: 700,
+    closeOnPress: true,
+  },
 )
 
 defineSlots<{
@@ -84,6 +92,7 @@ const { listeners } = useFocusOpening({
     :controller="controller"
     :delay="group?.hoverDelay ?? hoverDelay"
     :disabled="!text && !$slots.content"
+    :close-on-press="closeOnPress"
     type="description"
     @open-change="onOpenChange"
   >

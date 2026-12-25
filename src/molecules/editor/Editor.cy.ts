@@ -217,6 +217,29 @@ describe('v1 editor browser behavior', () => {
     cy.contains('a', 'https://example.com').should('not.exist')
   })
 
+  it('wraps Tab at the edges of the link editor', () => {
+    mountEditor({
+      content: '<p><a href="https://example.com">Example link</a></p>',
+    })
+    cy.contains('.ProseMirror a', 'Example link').click()
+    cy.get('.ProseMirror').type('{meta}k')
+
+    cy.get('[role=dialog]').contains('button', 'Edit').focus()
+    cy.focused().trigger('keydown', { key: 'Tab' })
+    cy.focused().should('have.attr', 'href', 'https://example.com')
+    cy.focused().trigger('keydown', { key: 'Tab', shiftKey: true })
+    cy.focused().should('have.text', 'Edit')
+  })
+
+  it('keeps the copy tooltip open to say the code is copied', () => {
+    mountEditor({ content: '<pre><code>let a = 1</code></pre>' })
+
+    cy.get('button[aria-label="Copy code"]').as('copy').trigger('pointerenter')
+    cy.get('[role=tooltip]').should('contain.text', 'Copy code')
+    cy.get('@copy').click({ force: true })
+    cy.get('[role=tooltip]').should('contain.text', 'Copied!')
+  })
+
   it('pastes an embeddable URL as a link and embeds it on request', () => {
     const value = mountEditor()
 

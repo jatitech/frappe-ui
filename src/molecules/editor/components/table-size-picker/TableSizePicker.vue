@@ -18,7 +18,7 @@ const cols = ref(3)
 const grid = useTemplateRef<HTMLElement>('grid')
 
 // Self-managed focus (EditorPopover gets autofocus=false): the grid div is the
-// keyboard surface; FocusScope's first-tabbable scan would land elsewhere.
+// keyboard surface; the popover's first-tabbable scan would land elsewhere.
 onMounted(() => void nextTick(() => grid.value?.focus()))
 
 function setSize(r: number, c: number) {

@@ -28,21 +28,20 @@
         <span v-else class="select-none px-1 text-xs text-ink-gray-4">{{
           props.node.attrs.language || 'auto'
         }}</span>
-        <TooltipProvider :delay-duration="500">
-          <TooltipRoot disable-closing-trigger>
-            <TooltipTrigger as-child>
-              <Button
-                size="xs"
-                variant="ghost"
-                label="Copy code"
-                :icon="copied ? 'lucide-check' : 'lucide-copy'"
-                @mousedown.prevent
-                @click.stop="copyCode"
-              />
-            </TooltipTrigger>
-            <TooltipBubble :text="copied ? 'Copied!' : 'Copy code'" />
-          </TooltipRoot>
-        </TooltipProvider>
+        <TooltipRoot
+          :text="copied ? 'Copied!' : 'Copy code'"
+          :hover-delay="500"
+          :close-on-press="false"
+        >
+          <Button
+            size="xs"
+            variant="ghost"
+            label="Copy code"
+            :icon="copied ? 'lucide-check' : 'lucide-copy'"
+            @mousedown.prevent
+            @click.stop="copyCode"
+          />
+        </TooltipRoot>
       </div>
     </div>
   </node-view-wrapper>
@@ -52,11 +51,10 @@
 import { computed, ref, toRaw, onBeforeUnmount } from 'vue'
 import { NodeViewContent, nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 import { createLowlight } from 'lowlight'
-import { TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import Button from '#components/Button/Button.vue'
 import Combobox from '#components/Combobox/Combobox.vue'
 import type { ComboboxOption } from '#components/Combobox/types'
-import TooltipBubble from '#components/Tooltip/TooltipBubble.vue'
+import TooltipRoot from '#components/Tooltip/TooltipRoot.vue'
 import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
 import { listEditorLanguages } from '#molecules/editor/extensions/shared/lowlight-languages'
 import './CodeBlockComponent.css'
