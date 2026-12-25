@@ -1,180 +1,165 @@
 <template>
-  <DialogRoot v-model:open="isOpen">
-    <DialogPortal :to="portalTarget">
-      <DialogOverlay
-        class="fixed inset-0 z-50 bg-black-overlay-200 dark:bg-black-overlay-700 dialog-overlay outline-none"
-        :data-dialog="props.title"
-        @after-leave="$emit('after-leave')"
-      />
-      <!--
-        The scroll container is a plain element, NOT the DialogOverlay, and the
-        content is a sibling of the overlay (the standard reka structure).
-        reka-ui's DialogOverlay has an internal `@pointerdown.left.prevent`
-        (DialogOverlayImpl); when focusable content is nested inside the overlay,
-        a pointerdown on any field bubbles up to it and its `preventDefault()`
-        cancels the browser's native focus-on-click. The result: only the
-        auto-focused field is usable and clicking a second field (e.g. a
-        textarea) silently fails, dropping the keystrokes into the first field.
-        Keeping the content out of the overlay restores click-to-focus.
-      -->
+  <DialogRoot
+    :open="mounted && isOpen"
+    :dismissible="isDismissible"
+    :container="container"
+    @open-change="isOpen = $event"
+    @open-change-complete="$event || emit('after-leave')"
+  >
+    <DialogBackdrop
+      class="fixed inset-0 z-50 bg-black-overlay-200 dark:bg-black-overlay-700 dialog-overlay outline-none"
+      :data-state="state"
+      :data-dialog="props.title"
+    />
+    <!--
+      The viewport scrolls, and goes into the top layer with the content in it.
+      The backdrop is a sibling, so its fade does not touch the content.
+    -->
+    <DialogViewport
+      class="fixed inset-0 z-50 overflow-y-auto dialog-scroll-container"
+      :class="{ 'pointer-events-none': !isOpen }"
+    >
       <div
-        class="fixed inset-0 z-50 overflow-y-auto dialog-scroll-container"
-        :class="{ 'pointer-events-none': !isOpen }"
+        class="flex min-h-screen flex-col items-center px-4 py-4 text-center"
+        :class="dialogPositionClasses"
+        :style="dialogPositionStyles"
+        :data-position="props.position"
       >
-        <div
-          class="flex min-h-screen flex-col items-center px-4 py-4 text-center"
-          :class="dialogPositionClasses"
-          :style="dialogPositionStyles"
-          :data-position="props.position"
+        <DialogContent
+          class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
+          :class="sizeClass"
+          :data-state="state"
         >
-          <DialogContent
-            ref="contentRef"
-            data-slot="content"
-            class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
-            :class="sizeClass"
-            v-bind="hasDescription ? {} : { 'aria-describedby': undefined }"
-            @open-auto-focus="handleOpenAutoFocus"
-            @escape-key-down="
-              (e: Event) => {
-                if (!isDismissible) e.preventDefault()
-              }
-            "
-            @interact-outside="
-              (e: Event) => {
-                if (!isDismissible || isEditorFloating(e)) e.preventDefault()
-              }
-            "
-          >
-            <!-- bare: no chrome, render default slot directly -->
-            <slot v-if="props.bare" :close="close" />
+          <template #render="{ props: part }">
+            <div ref="contentRef" v-bind="part">
+              <!-- bare: no chrome, render default slot directly -->
+              <slot v-if="props.bare" :close="close" />
 
-            <template v-else>
-              <div class="bg-surface-elevation-1 px-4 pb-6 pt-5 sm:px-6">
-                <div class="flex">
-                  <div class="w-full flex-1">
-                    <div
-                      v-if="showHeader"
-                      class="mb-6 flex items-center justify-between"
-                    >
-                      <div class="flex items-center gap-2 flex-1">
-                        <div
-                          v-if="hasIcon"
-                          data-slot="icon"
-                          class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full"
-                          :class="dialogIconBgClasses"
-                        >
-                          <span
-                            v-if="lucideIcon"
-                            :class="[lucideIcon, 'size-4', dialogIconClasses]"
-                            aria-hidden="true"
-                          />
-                          <component
-                            :is="componentIcon"
-                            v-else
-                            class="size-4"
-                            :class="dialogIconClasses"
-                            aria-hidden="true"
-                          />
+              <template v-else>
+                <div class="bg-surface-elevation-1 px-4 pb-6 pt-5 sm:px-6">
+                  <div class="flex">
+                    <div class="w-full flex-1">
+                      <div
+                        v-if="showHeader"
+                        class="mb-6 flex items-center justify-between"
+                      >
+                        <div class="flex items-center gap-2 flex-1">
+                          <div
+                            v-if="hasIcon"
+                            data-slot="icon"
+                            class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full"
+                            :class="dialogIconBgClasses"
+                          >
+                            <span
+                              v-if="lucideIcon"
+                              :class="[lucideIcon, 'size-4', dialogIconClasses]"
+                              aria-hidden="true"
+                            />
+                            <component
+                              :is="componentIcon"
+                              v-else
+                              class="size-4"
+                              :class="dialogIconClasses"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <DialogTitle as="header" class="flex-1">
+                            <slot name="title" :close="close">
+                              <h3
+                                v-if="props.title"
+                                class="text-2xl-semibold leading-6 text-ink-gray-8"
+                              >
+                                {{ props.title }}
+                              </h3>
+                            </slot>
+                          </DialogTitle>
                         </div>
-                        <DialogTitle as="header" class="flex-1">
-                          <slot name="title" :close="close">
-                            <h3
-                              v-if="props.title"
-                              class="text-2xl-semibold leading-6 text-ink-gray-8"
-                            >
-                              {{ props.title }}
-                            </h3>
-                          </slot>
-                        </DialogTitle>
+                        <DialogClose v-if="props.showCloseButton" as-child>
+                          <Button variant="ghost" label="Close">
+                            <template #icon>
+                              <span class="lucide-x size-4 text-ink-gray-9" />
+                            </template>
+                          </Button>
+                        </DialogClose>
                       </div>
-                      <DialogClose v-if="props.showCloseButton" as-child>
-                        <Button variant="ghost" label="Close">
-                          <template #icon>
-                            <span class="lucide-x size-4 text-ink-gray-9" />
-                          </template>
-                        </Button>
-                      </DialogClose>
-                    </div>
-                    <!-- reka points aria-labelledby at the title: give a headerless dialog a hidden one -->
-                    <DialogTitle v-else class="sr-only">Dialog</DialogTitle>
+                      <!-- A dialog needs a name: give a headerless one a hidden title. -->
+                      <DialogTitle v-else class="sr-only">Dialog</DialogTitle>
 
-                    <slot :close="close">
-                      <DialogDescription as-child v-if="props.message">
-                        <p class="text-p-base text-ink-gray-7">
-                          {{ props.message }}
-                        </p>
-                      </DialogDescription>
-                    </slot>
+                      <slot :close="close">
+                        <DialogDescription as-child v-if="props.message">
+                          <p class="text-p-base text-ink-gray-7">
+                            {{ props.message }}
+                          </p>
+                        </DialogDescription>
+                      </slot>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div
-                v-if="reactiveActions.length || $slots.actions"
-                data-slot="actions"
-                class="px-4 pb-7 pt-4 sm:px-6"
-              >
-                <slot
-                  name="actions"
-                  v-bind="{ close, actions: reactiveActions }"
+                <div
+                  v-if="reactiveActions.length || $slots.actions"
+                  data-slot="actions"
+                  class="px-4 pb-7 pt-4 sm:px-6"
                 >
-                  <div
-                    :class="
-                      isSingleActionFullWidth ? '' : 'flex justify-end gap-2'
-                    "
+                  <slot
+                    name="actions"
+                    v-bind="{ close, actions: reactiveActions }"
                   >
-                    <Button
-                      v-for="action in reactiveActions"
-                      :key="action.label"
-                      :class="isSingleActionFullWidth ? 'w-full' : ''"
-                      :disabled="action.disabled"
-                      v-bind="action"
+                    <div
+                      :class="
+                        isSingleActionFullWidth ? '' : 'flex justify-end gap-2'
+                      "
                     >
-                      {{ action.label }}
-                    </Button>
-                  </div>
-                </slot>
-              </div>
-            </template>
+                      <Button
+                        v-for="action in reactiveActions"
+                        :key="action.label"
+                        :class="isSingleActionFullWidth ? 'w-full' : ''"
+                        :disabled="action.disabled"
+                        v-bind="action"
+                      >
+                        {{ action.label }}
+                      </Button>
+                    </div>
+                  </slot>
+                </div>
+              </template>
 
-            <!-- close button when auto-header is suppressed but caller still wants a close affordance -->
-            <DialogClose
-              v-if="props.showCloseButton && !showHeader && !props.bare"
-              as-child
-            >
-              <Button
-                class="absolute end-4 top-4 z-10"
-                variant="ghost"
-                label="Close"
+              <!-- close button when auto-header is suppressed but caller still wants a close affordance -->
+              <DialogClose
+                v-if="props.showCloseButton && !showHeader && !props.bare"
+                as-child
               >
-                <template #icon>
-                  <span class="lucide-x size-4 text-ink-gray-9" />
-                </template>
-              </Button>
-            </DialogClose>
-          </DialogContent>
-        </div>
+                <Button
+                  class="absolute end-4 top-4 z-10"
+                  variant="ghost"
+                  label="Close"
+                >
+                  <template #icon>
+                    <span class="lucide-x size-4 text-ink-gray-9" />
+                  </template>
+                </Button>
+              </DialogClose>
+            </div>
+          </template>
+        </DialogContent>
       </div>
-    </DialogPortal>
+    </DialogViewport>
   </DialogRoot>
 </template>
 
 <script setup lang="ts">
 import {
-  DialogRoot,
-  DialogPortal,
-  DialogOverlay,
+  Dialog as DialogRoot,
+  DialogBackdrop,
   DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogClose,
-} from 'reka-ui'
-import { computed, provide, reactive, ref, watchEffect } from 'vue'
-import type { ComponentPublicInstance } from 'vue'
+  DialogViewport,
+} from '@ui-sdk/vue/dialog'
+import { DialogClose, DialogDescription, DialogTitle } from './parts'
+import { computed, reactive, ref, watchEffect } from 'vue'
 import { useAutofocusOnOpen } from '../../composables/useAutofocusOnOpen'
 import { useDismissOnBack } from '../../composables/useDismissOnBack'
 import { useIsPhone } from '../../composables/useIsPhone'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import { Button } from '../Button'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import {
@@ -189,7 +174,6 @@ import type {
   DialogTheme,
   DialogReactiveAction,
 } from './types'
-import { dialogDescriptionKey } from './types'
 
 const props = withDefaults(defineProps<DialogProps>(), {
   // Boolean props default to `undefined` so we can detect "not passed" — Vue
@@ -208,18 +192,11 @@ const emit = defineEmits<DialogEmits>()
 
 defineSlots<DialogSlots>()
 
-const portalTarget = usePortalTarget()
+const { container, mounted } = usePopupContainer()
 
 const slots = useReactiveSlots<DialogSlots>()
 
 const isDismissible = computed(() => props.dismissible !== false)
-
-// the editor's suggestion menus (@mention, /, #, :) live on <body>; picking from one isn't leaving the dialog
-function isEditorFloating(e: Event) {
-  return (
-    e.target instanceof Element && !!e.target.closest('[data-editor-floating]')
-  )
-}
 
 const sizeClass = computed(() => {
   const map: Record<string, string> = {
@@ -251,6 +228,8 @@ const isOpen = computed({
     if (!val) emit('close')
   },
 })
+
+const state = computed(() => (isOpen.value ? 'open' : 'closed'))
 
 function close() {
   isOpen.value = false
@@ -394,34 +373,13 @@ const showHeader = computed(() => {
   return false
 })
 
-const slotDescriptions = ref(0)
-provide(dialogDescriptionKey, slotDescriptions)
-const hasDescription = computed(
-  () => (!!props.message && !slots.default) || slotDescriptions.value > 0,
-)
-
-// Honor a descendant `[autofocus]` element on open. Reka's FocusScope
-// otherwise focuses the content wrapper (or the first tabbable element),
-// which is good for screen readers but inconvenient for form dialogs.
-// Marking an element opts in. Components that don't forward attrs to a
-// focusable DOM node can wrap their slot with `<div autofocus>…</div>` —
+// Honor a descendant `[autofocus]` element on open. ui-sdk otherwise focuses the
+// first focusable element, which is good for screen readers but inconvenient for
+// form dialogs. Marking an element opts in. Components that don't forward attrs
+// to a focusable DOM node can wrap their slot with `<div autofocus>…</div>` —
 // the composable walks into it to find the first focusable descendant.
-const contentRef = ref<ComponentPublicInstance | null>(null)
-useAutofocusOnOpen(
-  isOpen,
-  () => contentRef.value?.$el as HTMLElement | undefined,
-)
-
-function handleOpenAutoFocus(event: Event) {
-  // If the caller marked an element with `[autofocus]`, we own initial
-  // focus — preventDefault so Reka's FocusScope doesn't yank focus to the
-  // first tabbable; `useAutofocusOnOpen` does the actual focus. Otherwise,
-  // let Reka focus the first tabbable as usual.
-  const container = event.target as HTMLElement | null
-  if (container?.querySelector('[autofocus]')) {
-    event.preventDefault()
-  }
-}
+const contentRef = ref<HTMLElement | null>(null)
+useAutofocusOnOpen(isOpen, () => contentRef.value)
 </script>
 
 <style scoped>

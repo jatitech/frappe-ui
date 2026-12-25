@@ -12,6 +12,7 @@ import {
   shift,
   type Placement,
 } from '@floating-ui/dom'
+import { keepAboveDialogs } from '#utils/topLayer'
 import type { SuggestionListExpose } from './suggestion-types'
 
 export interface SuggestionFloatingOptions {
@@ -44,6 +45,7 @@ export function createSuggestionRenderer(
   // Monotonic token; a stale computePosition settling later bails.
   let positionToken = 0
   let cleanupAutoUpdate: (() => void) | null = null
+  let releaseLayer: (() => void) | null = null
 
   function getListExpose(): SuggestionListExpose | null {
     const ref = renderer?.ref as SuggestionListExpose | null | undefined
@@ -96,13 +98,15 @@ export function createSuggestionRenderer(
 
     floatingEl = wrapper
     floatingEl.style.position = 'absolute'
+    floatingEl.dataset.editorFloating = ''
+    document.body.appendChild(floatingEl)
     // A modal Dialog lets this <body> popup take clicks when the editor is
     // inside it. A popup left open in an editor behind the Dialog stays
     // unclickable, so it can't insert into that editor.
-    if (props.editor.view.dom.closest('[role=dialog]'))
+    if (props.editor.view.dom.closest('[role=dialog]')) {
       floatingEl.style.pointerEvents = 'auto'
-    floatingEl.dataset.editorFloating = ''
-    document.body.appendChild(floatingEl)
+      releaseLayer = keepAboveDialogs(floatingEl)
+    }
     getReferenceClientRect = props.clientRect as () => DOMRect | null
 
     // Positions once, then keeps the popup on the caret through scroll, window
@@ -167,6 +171,8 @@ export function createSuggestionRenderer(
       positionToken++
       cleanupAutoUpdate?.()
       cleanupAutoUpdate = null
+      releaseLayer?.()
+      releaseLayer = null
       floatingEl?.remove()
       renderer?.destroy()
       floatingEl = null
