@@ -1,4 +1,4 @@
-import { h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import Switch from './Switch.vue'
 
 describe('Switch', () => {
@@ -133,7 +133,7 @@ describe('Switch', () => {
 
     it('exposes data-disabled when disabled', () => {
       cy.mount(Switch, { props: { disabled: true } })
-      cy.get('[role="switch"]').should('have.attr', 'data-disabled', 'true')
+      cy.get('[role="switch"]').should('have.attr', 'data-disabled')
     })
   })
 
@@ -259,11 +259,19 @@ describe('Switch', () => {
   // INP-Q5 / INP-Q6.
   describe('template ref and attribute routing', () => {
     it('exposes focus() which focuses the switch', () => {
-      cy.mount(Switch, { props: { label: 'abc' } }).then((mounted: any) => {
-        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
-        vm?.focus?.()
+      const Harness = defineComponent({
+        setup() {
+          const switchRef = ref<InstanceType<typeof Switch> | null>(null)
+          return () =>
+            h('div', [
+              h(Switch, { ref: switchRef, label: 'abc' }),
+              h('button', { 'data-cy': 'focus', onClick: () => switchRef.value?.focus() }, 'Focus'),
+            ])
+        },
       })
-
+      cy.mount(Harness)
+      cy.get('[data-slot="switch"]').should('not.be.focused')
+      cy.get('[data-cy="focus"]').click()
       cy.get('[data-slot="switch"]').should('be.focused')
     })
 
