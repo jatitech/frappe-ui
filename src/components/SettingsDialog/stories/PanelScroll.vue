@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TabsRoot } from 'reka-ui'
+import { Tabs } from '@ui-sdk/vue/tabs'
 import {
   SettingsBody,
   SettingsHeader,
@@ -18,7 +18,7 @@ const settings = Array.from({ length: 12 }, (_, i) => ({
   <div
     class="h-96 w-full overflow-hidden rounded-4 border border-outline-gray-2"
   >
-    <TabsRoot default-value="long" class="flex h-full">
+    <Tabs default-value="long" class="flex h-full">
       <SettingsPanel value="long">
         <SettingsHeader
           title="Profile"
@@ -37,6 +37,6 @@ const settings = Array.from({ length: 12 }, (_, i) => ({
           </div>
         </SettingsBody>
       </SettingsPanel>
-    </TabsRoot>
+    </Tabs>
   </div>
 </template>

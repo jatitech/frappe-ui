@@ -1,5 +1,5 @@
 import { defineComponent, h, ref } from 'vue'
-import { TabsRoot } from 'reka-ui'
+import { Tabs } from '@ui-sdk/vue/tabs'
 import SettingsBody from './SettingsBody.vue'
 import SettingsHeader from './SettingsHeader.vue'
 import SettingsPanel from './SettingsPanel.vue'
@@ -41,7 +41,7 @@ describe('SettingsHeader', () => {
 describe('SettingsHeader scroll divider', () => {
   const mountPanel = () =>
     cy.mount(() =>
-      h(TabsRoot, { defaultValue: 'a', class: 'flex h-80 w-[40rem]' }, () =>
+      h(Tabs, { defaultValue: 'a', class: 'flex h-80 w-[40rem]' }, () =>
         h(SettingsPanel, { value: 'a' }, () => [
           h(SettingsHeader, { title: 'General', description: 'Prefs.' }),
           h(SettingsBody, null, () =>
@@ -87,30 +87,26 @@ describe('SettingsHeader scroll divider', () => {
         setup() {
           const shown = ref(true)
           return () =>
-            h(
-              TabsRoot,
-              { defaultValue: 'a', class: 'flex h-80 w-[40rem]' },
-              () => [
-                h(
-                  'button',
-                  {
-                    id: 'toggle',
-                    onClick: () => (shown.value = !shown.value),
-                  },
-                  'Toggle',
-                ),
-                h(SettingsPanel, { value: 'a' }, () =>
-                  shown.value
-                    ? [
-                        h(SettingsHeader, { title: 'General' }),
-                        h(SettingsBody, null, () =>
-                          h('div', { class: 'h-[60rem]' }, 'Long content'),
-                        ),
-                      ]
-                    : null,
-                ),
-              ],
-            )
+            h(Tabs, { defaultValue: 'a', class: 'flex h-80 w-[40rem]' }, () => [
+              h(
+                'button',
+                {
+                  id: 'toggle',
+                  onClick: () => (shown.value = !shown.value),
+                },
+                'Toggle',
+              ),
+              h(SettingsPanel, { value: 'a' }, () =>
+                shown.value
+                  ? [
+                      h(SettingsHeader, { title: 'General' }),
+                      h(SettingsBody, null, () =>
+                        h('div', { class: 'h-[60rem]' }, 'Long content'),
+                      ),
+                    ]
+                  : null,
+              ),
+            ])
         },
       }),
     )

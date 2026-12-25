@@ -9,7 +9,7 @@ export interface SettingsDialogProps {
   keyboardShortcut?: KeyboardShortcutCombo | 'Mod+Shift+,' | false
 
   /**
-   * Unmount a panel's content when its tab is inactive (reka-ui default: true).
+   * Unmount a panel's content when its tab is inactive (default: true).
    * Set false to keep visited panels mounted (hidden) — preserves their state
    * and scroll position across tab switches at the cost of memory.
    */

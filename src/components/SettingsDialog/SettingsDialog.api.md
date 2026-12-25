@@ -22,7 +22,7 @@
   },
   {
     name: 'unmountOnHide',
-    description: 'Unmount a panel\'s content when its tab is inactive (reka-ui default: true).\nSet false to keep visited panels mounted (hidden) — preserves their state\nand scroll position across tab switches at the cost of memory.',
+    description: 'Unmount a panel\'s content when its tab is inactive (default: true).\nSet false to keep visited panels mounted (hidden) — preserves their state\nand scroll position across tab switches at the cost of memory.',
     required: false,
     type: 'boolean',
     default: 'true'
@@ -36,7 +36,7 @@
   },
   {
     name: 'tab',
-    description: 'The selected tab — pairs with SettingsNavItem `:value` and SettingsPanel\n`:value`. Optional: leave unbound to let reka-ui manage selection internally,\nor bind `v-model:tab` to drive it (e.g. from the route).',
+    description: 'The selected tab — pairs with SettingsNavItem `:value` and SettingsPanel\n`:value`. Optional: leave unbound to let the dialog manage selection internally,\nor bind `v-model:tab` to drive it (e.g. from the route).',
     required: false,
     type: 'string | number'
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { TabsRoot } from 'reka-ui'
+import { Tabs } from '@ui-sdk/vue/tabs'
 import {
   Select,
   SettingsBody,
@@ -21,12 +21,12 @@ const frequencyOptions = [
 
 <template>
   <!--
-    SettingsPanel is a reka-ui tabpanel, so it needs a TabsRoot ancestor. In the
+    SettingsPanel is a ui-sdk tabpanel, so it needs a Tabs ancestor. In the
     full dialog SettingsDialog provides it; here we add a minimal one to show a
     single panel in isolation.
   -->
   <div class="h-96 w-full overflow-hidden rounded-4 border border-outline-gray-2">
-    <TabsRoot default-value="notifications" class="flex h-full">
+    <Tabs default-value="notifications" class="flex h-full">
       <SettingsPanel value="notifications">
         <SettingsHeader title="Notifications" />
         <SettingsBody>
@@ -47,6 +47,6 @@ const frequencyOptions = [
           </div>
         </SettingsBody>
       </SettingsPanel>
-    </TabsRoot>
+    </Tabs>
   </div>
 </template>

@@ -16,7 +16,7 @@ const tabs = [
 ]
 
 // A minimal consumer that wires the active tab the way an app would: the kit's
-// reka-ui Tabs owns selection, the consumer only binds `tab` and supplies a
+// ui-sdk Tabs owns selection, the consumer only binds `tab` and supplies a
 // matching `value` on each nav item and panel.
 const Harness = defineComponent({
   props: { open: { type: Boolean, default: true } },
@@ -195,6 +195,72 @@ describe('SettingsDialog', () => {
     cy.focused().should('contain.text', 'General')
     cy.focused().type('{enter}')
     cy.get('[role=tabpanel]').should('have.text', 'General content')
+  })
+
+  it('selects on its own when `tab` is not bound, and keeps number values', () => {
+    const onTab = cy.spy().as('onTab')
+    cy.mount({
+      render: () =>
+        h(SettingsDialog, { open: true, 'onUpdate:tab': onTab }, () => [
+          h(SettingsSidebar, () =>
+            [1, 2].map((n) =>
+              h(SettingsNavItem, { value: n }, () => `Tab ${n}`),
+            ),
+          ),
+          h(SettingsContent, () =>
+            [1, 2].map((n) =>
+              h(SettingsPanel, { value: n }, () => `Panel ${n}`),
+            ),
+          ),
+        ]),
+    })
+    cy.get('[role=tab][aria-selected=true]').should('not.exist')
+    cy.contains('[role=tab]', 'Tab 2').click()
+    cy.contains('Panel 2').should('be.visible')
+    cy.get('@onTab').should('have.been.calledOnceWith', 2)
+  })
+
+  it('keeps hidden panels mounted when unmountOnHide is false', () => {
+    const tab = ref('a')
+    const mountTabs = (unmountOnHide: boolean) =>
+      cy.mount({
+        render: () =>
+          h(
+            SettingsDialog,
+            {
+              open: true,
+              unmountOnHide,
+              tab: tab.value,
+              'onUpdate:tab': (value: any) => (tab.value = value),
+            },
+            () => [
+              h(SettingsSidebar, () =>
+                ['a', 'b'].map((v) =>
+                  h(SettingsNavItem, { value: v }, () => v),
+                ),
+              ),
+              h(SettingsContent, () =>
+                ['a', 'b'].map((v) =>
+                  h(SettingsPanel, { value: v }, () =>
+                    h('input', { id: `field-${v}` }),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      })
+
+    mountTabs(false)
+    cy.get('#field-a').type('draft')
+    cy.contains('[role=tab]', 'b').click()
+    cy.get('#field-b').should('be.visible')
+    cy.get('#field-a').should('exist').and('not.be.visible')
+    cy.contains('[role=tab]', 'a').click()
+    cy.get('#field-a').should('be.visible').and('have.value', 'draft')
+
+    mountTabs(true)
+    cy.get('#field-a').should('be.visible')
+    cy.get('#field-b').should('not.exist')
   })
 
   it('emits update:open when the dialog is closed', () => {
