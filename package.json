@@ -411,8 +411,7 @@
     "@tiptap/extension-bubble-menu": "3.30.5",
     "test-exclude/brace-expansion": "1.1.21",
     "glob/brace-expansion": "1.1.21",
-    "find-cypress-specs/brace-expansion": "2.1.7",
-    "brace-expansion": "5.0.12"
+    "minimatch/brace-expansion": "5.0.12"
   },
   "lint-staged": {
     "*.{js,css,md,vue}": "prettier --write"
