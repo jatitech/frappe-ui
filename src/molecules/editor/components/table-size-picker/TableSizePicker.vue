@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import EditorPopover from '../EditorPopover.vue'
 
@@ -71,22 +72,28 @@ function onKeydown(event: KeyboardEvent) {
         @keydown="onKeydown"
       >
         <template v-for="r in MAX_ROWS" :key="r">
-          <button
+          <UiButton
             v-for="c in MAX_COLS"
             :key="c"
             type="button"
-            tabindex="-1"
-            class="size-4 rounded-1 border"
-            :class="
-              r <= rows && c <= cols
-                ? 'border-outline-gray-3 bg-surface-gray-4'
-                : 'border-outline-gray-2 bg-surface-gray-1'
-            "
             :aria-label="`${r} × ${c}`"
-            @pointerenter="setSize(r, c)"
-            @focus="setSize(r, c)"
             @click="pick(r, c)"
-          />
+          >
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                tabindex="-1"
+                class="size-4 rounded-1 border"
+                :class="
+                  r <= rows && c <= cols
+                    ? 'border-outline-gray-3 bg-surface-gray-4'
+                    : 'border-outline-gray-2 bg-surface-gray-1'
+                "
+                @pointermove="setSize(r, c)"
+                @focus="setSize(r, c)"
+              />
+            </template>
+          </UiButton>
         </template>
       </div>
       <div class="mt-2 text-center text-sm text-ink-gray-7">

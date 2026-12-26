@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 /**
  * Resize handle(s) for media / embed node views, in two placements.
  *
@@ -35,35 +36,43 @@ const edges = ['left', 'right'] as const
 
 <template>
   <template v-if="placement === 'edges'">
-    <button
+    <UiButton
       v-for="edge in edges"
       :key="edge"
       type="button"
-      class="absolute top-1/2 z-30 flex h-8 max-h-[50%] w-4 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center bg-transparent"
-      :class="edge === 'left' ? 'left-0' : 'right-0'"
       :aria-label="`${label} from ${edge} edge`"
-      @pointerdown.prevent="emit('resize-start', $event, edge)"
-      @keydown="emit('resize-keydown', $event)"
     >
-      <span
-        class="pointer-events-none h-full w-1 rounded-full bg-black-overlay-600 ring-1 ring-white-overlay-500"
-      />
-    </button>
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          class="absolute top-1/2 z-30 flex h-8 max-h-[50%] w-4 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center bg-transparent"
+          :class="edge === 'left' ? 'left-0' : 'right-0'"
+          @pointerdown.prevent="emit('resize-start', $event, edge)"
+          @keydown="emit('resize-keydown', $event)"
+        >
+          <span
+            class="pointer-events-none h-full w-1 rounded-full bg-black-overlay-600 ring-1 ring-white-overlay-500"
+          />
+        </button>
+      </template>
+    </UiButton>
   </template>
 
   <!-- Same button as the actions menu in the opposite corner, mirrored across
        the media: one control style, one inset, whichever corner you reach for. -->
-  <button
-    v-else
-    type="button"
-    :class="[
-      MEDIA_CHROME_BUTTON,
-      'absolute right-2.5 bottom-2.5 z-30 cursor-nwse-resize touch-none',
-    ]"
-    :aria-label="label"
-    @pointerdown.prevent="emit('resize-start', $event, 'corner')"
-    @keydown="emit('resize-keydown', $event)"
-  >
-    <span class="lucide-move-diagonal-2 size-4" aria-hidden="true" />
-  </button>
+  <UiButton v-else type="button" :aria-label="label">
+    <template #render="{ props: part }">
+      <button
+        v-bind="part"
+        :class="[
+          MEDIA_CHROME_BUTTON,
+          'absolute right-2.5 bottom-2.5 z-30 cursor-nwse-resize touch-none',
+        ]"
+        @pointerdown.prevent="emit('resize-start', $event, 'corner')"
+        @keydown="emit('resize-keydown', $event)"
+      >
+        <span class="lucide-move-diagonal-2 size-4" aria-hidden="true" />
+      </button>
+    </template>
+  </UiButton>
 </template>

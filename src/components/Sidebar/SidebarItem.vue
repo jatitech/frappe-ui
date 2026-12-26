@@ -66,47 +66,52 @@
       </span>
     </component>
 
-    <button
+    <UiButton
       v-else
-      type="button"
       v-bind="controlAttrs"
-      :accesskey="accessKey"
       :aria-label="ariaLabel"
-      class="flex h-full text-start min-w-0 flex-1 items-center rounded-4 ps-2 focus-visible:ring-0 focus-visible:focus-ring"
       @click="handleClick"
     >
-      <Tooltip
-        :text="tooltipText"
-        :side="tooltipSide"
-        :disabled="!isCollapsed || !tooltipText"
-      >
-        <!-- Deliberately unchanged by `isCollapsed`: the row keeps its `ps-2`
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          :accesskey="accessKey"
+          class="flex h-full text-start min-w-0 flex-1 items-center rounded-4 ps-2 focus-visible:ring-0 focus-visible:focus-ring"
+        >
+          <Tooltip
+            :text="tooltipText"
+            :side="tooltipSide"
+            :disabled="!isCollapsed || !tooltipText"
+          >
+            <!-- Deliberately unchanged by `isCollapsed`: the row keeps its `ps-2`
              and the glyph its natural size, so the icon holds one position
              through the width animation instead of swinging to a centered
              square and back (the whole row is already the hit target). -->
-        <span class="grid shrink-0 place-items-center">
-          <slot name="prefix">
-            <Icon :icon="icon" class="size-4 text-ink-gray-6" />
-          </slot>
-        </span>
-      </Tooltip>
-      <span
-        class="min-w-0 flex-1 transition-all ease-in-out"
-        :class="
-          isCollapsed
-            ? 'ms-0 w-0 overflow-hidden opacity-0'
-            : 'ms-2 w-auto opacity-100'
-        "
-      >
-        <span ref="labelEl" class="flex min-w-0 items-center">
-          <slot
-            ><span class="truncate text-sm leading-tighter">{{
-              label
-            }}</span></slot
+            <span class="grid shrink-0 place-items-center">
+              <slot name="prefix">
+                <Icon :icon="icon" class="size-4 text-ink-gray-6" />
+              </slot>
+            </span>
+          </Tooltip>
+          <span
+            class="min-w-0 flex-1 transition-all ease-in-out"
+            :class="
+              isCollapsed
+                ? 'ms-0 w-0 overflow-hidden opacity-0'
+                : 'ms-2 w-auto opacity-100'
+            "
           >
-        </span>
-      </span>
-    </button>
+            <span ref="labelEl" class="flex min-w-0 items-center">
+              <slot
+                ><span class="truncate text-sm leading-tighter">{{
+                  label
+                }}</span></slot
+              >
+            </span>
+          </span>
+        </button>
+      </template>
+    </UiButton>
 
     <!--
       Trailing zone is a SIBLING of the link/button — not nested inside it — so a
@@ -128,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, inject, onMounted, ref, useAttrs, useTemplateRef } from 'vue'
 import Icon from '../Icon/Icon.vue'
 import { useNavLink } from '../shared/navLink'

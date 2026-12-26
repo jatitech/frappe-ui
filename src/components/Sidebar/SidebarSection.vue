@@ -24,22 +24,28 @@
             : 'w-auto opacity-100'
         "
       >
-        <button
+        <UiButton
           v-if="collapsible"
           type="button"
-          class="flex items-center gap-1 rounded-4 focus-visible:ring-0 focus-visible:focus-ring"
           :aria-expanded="!isSectionCollapsed"
           :aria-controls="bodyId"
           :aria-hidden="isSidebarCollapsed || undefined"
           :tabindex="isSidebarCollapsed ? -1 : undefined"
           @click="isSectionCollapsed = !isSectionCollapsed"
         >
-          {{ label }}
-          <span
-            class="lucide-chevron-right size-4 text-ink-gray-5 transition-all duration-300 ease-in-out"
-            :class="isSectionCollapsed ? 'rtl:rotate-180' : 'rotate-90'"
-          />
-        </button>
+          <template #render="{ props: part }">
+            <button
+              v-bind="part"
+              class="flex items-center gap-1 rounded-4 focus-visible:ring-0 focus-visible:focus-ring"
+            >
+              {{ label }}
+              <span
+                class="lucide-chevron-right size-4 text-ink-gray-5 transition-all duration-300 ease-in-out"
+                :class="isSectionCollapsed ? 'rtl:rotate-180' : 'rotate-90'"
+              />
+            </button>
+          </template>
+        </UiButton>
         <template v-else>{{ label }}</template>
       </h3>
       <div
@@ -83,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, inject } from 'vue'
 import { SidebarSectionProps, sidebarCollapsedKey } from './types'
 import { useId } from '../../utils/useId'

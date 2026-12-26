@@ -38,18 +38,24 @@
       >
         <slot name="suffix" />
       </span>
-      <button
+      <UiButton
         v-if="props.dismissible"
         type="button"
-        data-slot="dismiss"
-        class="flex size-3 shrink-0 cursor-pointer items-center justify-center"
-        tabindex="-1"
         :disabled="props.disabled"
         :aria-label="`Remove ${props.label ?? ''}`.trim()"
         @click.stop="dismiss"
       >
-        <span class="lucide-x size-3" aria-hidden="true" />
-      </button>
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            data-slot="dismiss"
+            class="flex size-3 shrink-0 cursor-pointer items-center justify-center"
+            tabindex="-1"
+          >
+            <span class="lucide-x size-3" aria-hidden="true" />
+          </button>
+        </template>
+      </UiButton>
     </span>
     <span v-if="props.dismissible" :id="hintId" class="sr-only">
       Press Delete to remove
@@ -59,6 +65,7 @@
 
 <script lang="ts" setup>
 import { computed, ref, useAttrs, useId, useSlots } from 'vue'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { resolvePropValue } from '../../utils/resolvePropValue'
 import type { TagEmits, TagExposed, TagProps, TagSlots } from './types'
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, toRaw } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { formatBytes } from '#utils/fileSize'
@@ -91,25 +92,29 @@ const isLink = computed(() => isUploaded.value && !isLoading.value)
       </span>
     </component>
 
-    <button
-      v-if="isLoading && isEditable"
-      type="button"
-      class="inline-flex items-center justify-center rounded-4 p-0.5 text-ink-gray-6 hover:bg-surface-gray-3"
-      title="Cancel upload"
-      contenteditable="false"
-      @click="cancel"
-    >
-      <span class="lucide-x size-3.5 shrink-0" aria-hidden="true" />
-    </button>
-    <button
-      v-else-if="error && isEditable"
-      type="button"
-      class="inline-flex items-center justify-center rounded-4 p-0.5 text-ink-gray-6 hover:bg-surface-gray-3"
-      title="Try again"
-      contenteditable="false"
-      @click="retry"
-    >
-      <span class="lucide-rotate-cw size-3.5 shrink-0" aria-hidden="true" />
-    </button>
+    <UiButton v-if="isLoading && isEditable" type="button" @click="cancel">
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          class="inline-flex items-center justify-center rounded-4 p-0.5 text-ink-gray-6 hover:bg-surface-gray-3"
+          title="Cancel upload"
+          contenteditable="false"
+        >
+          <span class="lucide-x size-3.5 shrink-0" aria-hidden="true" />
+        </button>
+      </template>
+    </UiButton>
+    <UiButton v-else-if="error && isEditable" type="button" @click="retry">
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          class="inline-flex items-center justify-center rounded-4 p-0.5 text-ink-gray-6 hover:bg-surface-gray-3"
+          title="Try again"
+          contenteditable="false"
+        >
+          <span class="lucide-rotate-cw size-3.5 shrink-0" aria-hidden="true" />
+        </button>
+      </template>
+    </UiButton>
   </NodeViewWrapper>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 /**
  * Custom video controls for the media node view, replacing the native
  * `controls` attribute so the player matches the design system. Play/pause,
@@ -349,28 +350,34 @@ const SCRIM =
     @dragstart.stop.prevent
   >
     <Tooltip :text="playing ? 'Pause' : 'Play'" class="flex h-5">
-      <button
+      <UiButton
         type="button"
-        class="opacity-90 transition-opacity hover:opacity-100"
         :aria-label="playing ? 'Pause' : 'Play'"
         @click="togglePlay"
       >
-        <svg
-          class="size-5"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <template v-if="playing">
-            <rect x="6" y="4" width="4.5" height="16" rx="1.25" />
-            <rect x="13.5" y="4" width="4.5" height="16" rx="1.25" />
-          </template>
-          <path
-            v-else
-            d="M7.5 4.87v14.26a1.2 1.2 0 0 0 1.83 1.02l11.2-7.13a1.2 1.2 0 0 0 0-2.04L9.33 3.85A1.2 1.2 0 0 0 7.5 4.87Z"
-          />
-        </svg>
-      </button>
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            class="opacity-90 transition-opacity hover:opacity-100"
+          >
+            <svg
+              class="size-5"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <template v-if="playing">
+                <rect x="6" y="4" width="4.5" height="16" rx="1.25" />
+                <rect x="13.5" y="4" width="4.5" height="16" rx="1.25" />
+              </template>
+              <path
+                v-else
+                d="M7.5 4.87v14.26a1.2 1.2 0 0 0 1.83 1.02l11.2-7.13a1.2 1.2 0 0 0 0-2.04L9.33 3.85A1.2 1.2 0 0 0 7.5 4.87Z"
+              />
+            </svg>
+          </button>
+        </template>
+      </UiButton>
     </Tooltip>
 
     <div
@@ -410,50 +417,67 @@ const SCRIM =
     </span>
 
     <Tooltip :text="muted ? 'Unmute' : 'Mute'" class="flex h-5">
-      <button
+      <UiButton
         type="button"
-        class="opacity-90 transition-opacity hover:opacity-100"
         :aria-label="muted ? 'Unmute' : 'Mute'"
         @click="toggleMute"
       >
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M11.4 3.86a1 1 0 0 1 .6.92v14.44a1 1 0 0 1-1.66.75L6.02 16H3.6A1.6 1.6 0 0 1 2 14.4V9.6A1.6 1.6 0 0 1 3.6 8h2.42l4.32-4.02a1 1 0 0 1 1.06-.12Z"
-          />
-          <path
-            v-if="muted"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            d="m16 9.5 5 5m0-5-5 5"
-          />
-          <path
-            v-else
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            d="M15.8 9.2a4 4 0 0 1 0 5.6M18.8 6.2a8 8 0 0 1 0 11.6"
-          />
-        </svg>
-      </button>
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            class="opacity-90 transition-opacity hover:opacity-100"
+          >
+            <svg
+              class="size-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M11.4 3.86a1 1 0 0 1 .6.92v14.44a1 1 0 0 1-1.66.75L6.02 16H3.6A1.6 1.6 0 0 1 2 14.4V9.6A1.6 1.6 0 0 1 3.6 8h2.42l4.32-4.02a1 1 0 0 1 1.06-.12Z"
+              />
+              <path
+                v-if="muted"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                d="m16 9.5 5 5m0-5-5 5"
+              />
+              <path
+                v-else
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                d="M15.8 9.2a4 4 0 0 1 0 5.6M18.8 6.2a8 8 0 0 1 0 11.6"
+              />
+            </svg>
+          </button>
+        </template>
+      </UiButton>
     </Tooltip>
 
     <Tooltip
       :text="fullscreen ? 'Exit fullscreen' : 'Fullscreen'"
       class="flex h-5"
     >
-      <button
+      <UiButton
         type="button"
-        class="opacity-90 transition-opacity hover:opacity-100"
         :aria-label="fullscreen ? 'Exit fullscreen' : 'Fullscreen'"
         @click="toggleFullscreen"
       >
-        <span
-          :class="fullscreen ? 'lucide-minimize-2' : 'lucide-maximize-2'"
-          class="size-5"
-        />
-      </button>
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            class="opacity-90 transition-opacity hover:opacity-100"
+          >
+            <span
+              :class="fullscreen ? 'lucide-minimize-2' : 'lucide-maximize-2'"
+              class="size-5"
+            />
+          </button>
+        </template>
+      </UiButton>
     </Tooltip>
   </div>
 </template>

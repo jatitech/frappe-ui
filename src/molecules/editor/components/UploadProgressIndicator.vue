@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 /**
  * Upload progress pill shown over media while a file uploads: percent +
  * cancel, in the same dark-pill language as MediaToolbar. Shared by the
@@ -22,12 +23,18 @@ const emit = defineEmits<{ (e: 'cancel'): void }>()
       class="pointer-events-auto flex items-center gap-2 rounded-4 bg-black/65 px-1.5 py-1"
     >
       <span class="tabular-nums text-sm text-white">{{ percent }}%</span>
-      <button
+      <UiButton
         type="button"
-        class="lucide-x size-4 p-1 text-gray-500 hover:text-white"
         aria-label="Cancel upload"
         @click.stop="emit('cancel')"
-      />
+      >
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            class="lucide-x size-4 p-1 text-gray-500 hover:text-white"
+          />
+        </template>
+      </UiButton>
     </div>
   </div>
 </template>

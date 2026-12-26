@@ -651,7 +651,7 @@ describe('DatePicker', () => {
       cy.mount(DatePicker)
 
       cy.get('input')
-        .should('have.attr', 'data-slot', 'control')
+        .should('have.attr', 'data-slot', 'input')
         .and('have.attr', 'role', 'combobox')
         .and('have.attr', 'aria-haspopup', 'dialog')
         .and('have.attr', 'aria-expanded', 'false')

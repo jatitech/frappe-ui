@@ -33,34 +33,36 @@
     </span>
   </component>
 
-  <button
-    v-else
-    type="button"
-    data-slot="mobile-nav-item"
-    :data-state="resolvedActive ? 'active' : 'inactive'"
-    :aria-label="label"
-    :aria-current="isCurrent ? 'page' : undefined"
-    class="flex min-h-14 flex-col items-center justify-center gap-1 py-2 transition active:scale-95"
-    @click="onButtonClick"
-  >
-    <slot :active="resolvedActive">
-      <Icon
-        :icon="icon"
-        :class="resolvedActive ? 'text-ink-gray-8' : 'text-ink-gray-5'"
-        class="size-6"
-      />
-    </slot>
-    <span
-      class="text-xs-medium leading-tighter"
-      :class="resolvedActive ? 'text-ink-gray-8' : 'text-ink-gray-5'"
-    >
-      {{ label }}
-    </span>
-  </button>
+  <UiButton v-else type="button" :aria-label="label" @click="onButtonClick">
+    <template #render="{ props: part }">
+      <button
+        v-bind="part"
+        data-slot="mobile-nav-item"
+        :data-state="resolvedActive ? 'active' : 'inactive'"
+        :aria-current="isCurrent ? 'page' : undefined"
+        class="flex min-h-14 flex-col items-center justify-center gap-1 py-2 transition active:scale-95"
+      >
+        <slot :active="resolvedActive">
+          <Icon
+            :icon="icon"
+            :class="resolvedActive ? 'text-ink-gray-8' : 'text-ink-gray-5'"
+            class="size-6"
+          />
+        </slot>
+        <span
+          class="text-xs-medium leading-tighter"
+          :class="resolvedActive ? 'text-ink-gray-8' : 'text-ink-gray-5'"
+        >
+          {{ label }}
+        </span>
+      </button>
+    </template>
+  </UiButton>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import Icon from '../Icon/Icon.vue'
 import { useNavLink } from '../shared/navLink'
 import { scrollShellToTop } from '../../composables/useShellScrolled'
