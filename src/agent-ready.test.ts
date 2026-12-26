@@ -17,6 +17,7 @@ import { Tree } from './components/Tree'
 import { SidebarRailItem } from './components/SidebarRail'
 import { Tag } from './components/Tag'
 import { Button } from './components/Button'
+import { Tabs, TabList, TabTrigger, TabPanel } from './components/Tabs'
 import { TextInput } from './components/TextInput'
 import { Textarea } from './components/Textarea'
 
@@ -121,6 +122,34 @@ describe('agent-ready pilot', () => {
     ]) {
       expect(labels, `${label} is missing from the snapshot`).toContain(label)
     }
+  })
+
+  it('an agent can press a tab trigger by its label, though the snapshot lists only the open tab', async () => {
+    const state = reactive({ view: 'overview' })
+    await mountPage(() =>
+      h(
+        Tabs,
+        {
+          modelValue: state.view,
+          'onUpdate:modelValue': (value: string | number) =>
+            (state.view = String(value)),
+        },
+        () => [
+          h(TabList, null, () => [
+            h(TabTrigger, { value: 'overview' }, () => 'Overview'),
+            h(TabTrigger, { value: 'activity' }, () => 'Activity'),
+          ]),
+          h(TabPanel, { value: 'overview' }, () => 'Overview panel'),
+          h(TabPanel, { value: 'activity' }, () => 'Activity panel'),
+        ],
+      ),
+    )
+
+    const result = await agent.act({
+      steps: [{ ref: 'Activity', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(state.view).toBe('activity')
   })
 
   it('refuses a press on a data-agent-confirm button until the person approves', async () => {
