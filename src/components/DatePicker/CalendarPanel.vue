@@ -96,56 +96,64 @@
                 :class="cellSizeClass"
                 aria-hidden="true"
               />
-              <button
+              <UiButton
                 v-else
                 type="button"
-                class="flex items-center justify-center text-sm transition-colors duration-100"
-                :class="[cellSizeClass, cellClass(cell)]"
-                role="gridcell"
-                :aria-colindex="column + 1"
-                :aria-selected="ariaSelected(cell)"
-                :aria-disabled="cell.isUnavailable ? 'true' : undefined"
                 :aria-label="ariaLabel(cell)"
                 :disabled="cell.isUnavailable"
-                :data-value="cell.key"
-                :data-outside-view="cell.inMonth ? undefined : ''"
-                :data-disabled="cell.isUnavailable ? '' : undefined"
-                :tabindex="isFocusedCell(cell) ? 0 : -1"
-                @mouseenter="emit('hoverCell', cell.date)"
                 @click="!cell.isUnavailable && emit('selectDate', cell.date)"
-                @keydown.left.prevent="shiftDay(cell.date, isRtl ? 1 : -1)"
-                @keydown.right.prevent="shiftDay(cell.date, isRtl ? -1 : 1)"
-                @keydown.up.prevent="
-                  shiftFocus(cell.date.subtract(7, 'day'), -1)
-                "
-                @keydown.down.prevent="shiftFocus(cell.date.add(7, 'day'), 1)"
-                @keydown.home.prevent="focusWeekEdge(week, -1)"
-                @keydown.end.prevent="focusWeekEdge(week, 1)"
-                @keydown.page-up.prevent="
-                  shiftFocus(
-                    $event.shiftKey
-                      ? cell.date.subtract(1, 'year')
-                      : cell.date.subtract(1, 'month'),
-                    -1,
-                  )
-                "
-                @keydown.page-down.prevent="
-                  shiftFocus(
-                    $event.shiftKey
-                      ? cell.date.add(1, 'year')
-                      : cell.date.add(1, 'month'),
-                    1,
-                  )
-                "
-                @keydown.enter.prevent="
-                  !cell.isUnavailable && emit('selectDate', cell.date)
-                "
-                @keydown.space.prevent="
-                  !cell.isUnavailable && emit('selectDate', cell.date)
-                "
               >
-                {{ cell.date.date() }}
-              </button>
+                <template #render="{ props: part }">
+                  <button
+                    v-bind="part"
+                    class="flex items-center justify-center text-sm transition-colors duration-100"
+                    :class="[cellSizeClass, cellClass(cell)]"
+                    role="gridcell"
+                    :aria-colindex="column + 1"
+                    :aria-selected="ariaSelected(cell)"
+                    :aria-disabled="cell.isUnavailable ? 'true' : undefined"
+                    :data-value="cell.key"
+                    :data-outside-view="cell.inMonth ? undefined : ''"
+                    :data-disabled="cell.isUnavailable ? '' : undefined"
+                    :tabindex="isFocusedCell(cell) ? 0 : -1"
+                    @mouseenter="emit('hoverCell', cell.date)"
+                    @keydown.left.prevent="shiftDay(cell.date, isRtl ? 1 : -1)"
+                    @keydown.right.prevent="shiftDay(cell.date, isRtl ? -1 : 1)"
+                    @keydown.up.prevent="
+                      shiftFocus(cell.date.subtract(7, 'day'), -1)
+                    "
+                    @keydown.down.prevent="
+                      shiftFocus(cell.date.add(7, 'day'), 1)
+                    "
+                    @keydown.home.prevent="focusWeekEdge(week, -1)"
+                    @keydown.end.prevent="focusWeekEdge(week, 1)"
+                    @keydown.page-up.prevent="
+                      shiftFocus(
+                        $event.shiftKey
+                          ? cell.date.subtract(1, 'year')
+                          : cell.date.subtract(1, 'month'),
+                        -1,
+                      )
+                    "
+                    @keydown.page-down.prevent="
+                      shiftFocus(
+                        $event.shiftKey
+                          ? cell.date.add(1, 'year')
+                          : cell.date.add(1, 'month'),
+                        1,
+                      )
+                    "
+                    @keydown.enter.prevent="
+                      !cell.isUnavailable && emit('selectDate', cell.date)
+                    "
+                    @keydown.space.prevent="
+                      !cell.isUnavailable && emit('selectDate', cell.date)
+                    "
+                  >
+                    {{ cell.date.date() }}
+                  </button>
+                </template>
+              </UiButton>
             </template>
           </div>
         </div>
