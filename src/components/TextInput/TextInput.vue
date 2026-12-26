@@ -30,24 +30,23 @@
       >
         <slot name="prefix"> </slot>
       </div>
-      <input
+      <Input
         ref="inputRef"
         :type="type"
         :placeholder="placeholder"
         :class="inputClasses"
         :disabled="disabled"
         :id="inputId"
-        :value="modelValue"
+        :default-value="String(modelValue ?? '')"
         :required="required"
         :aria-required="required || undefined"
         :aria-invalid="hasError || undefined"
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
-        data-slot="control"
         autocomplete="off"
+        :data-slot="attrs['data-slot'] ?? 'input'"
         v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
-        @input="handleChange"
-        @change="handleChange"
+        @value-change="emitChange"
       />
       <div
         :class="[
@@ -72,7 +71,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
+import { Input } from '@ui-sdk/vue/input'
 import type { StyleValue } from 'vue'
 import debounce from '../../utils/debounce'
 import { resolvePropValue } from '../../utils/resolvePropValue'
@@ -174,10 +174,10 @@ const hasLabeling = computed(() => {
   )
 })
 
-const inputRef = ref<HTMLInputElement | null>(null)
+const inputRef = ref<{ $el: HTMLInputElement } | null>(null)
 
 function focus(options?: FocusOptions) {
-  inputRef.value?.focus(options)
+  inputRef.value?.$el.focus(options)
 }
 
 // A getter rather than `computed(...)`: Vue unwraps a handed-back ref/computed
@@ -188,7 +188,7 @@ defineExpose<TextInputExposed>({
   /** Moves focus to the input. */
   focus,
   get inputElement() {
-    return inputRef.value
+    return inputRef.value?.$el ?? null
   },
 })
 
@@ -278,14 +278,19 @@ let suffixClasses = computed(() => {
   )
 })
 
+// Typing stays in the DOM when the parent does not echo the value, as with a native input.
+watch(
+  () => props.modelValue,
+  (value) => {
+    const el = inputRef.value?.$el
+    if (el && el.value !== String(value ?? '')) el.value = String(value ?? '')
+  },
+)
+
 let emitChange = (value: string) => {
   emit('update:modelValue', value)
 }
 if (props.debounce) {
   emitChange = debounce(emitChange, props.debounce)
-}
-
-let handleChange = (e: Event) => {
-  emitChange((e.target as HTMLInputElement).value)
 }
 </script>

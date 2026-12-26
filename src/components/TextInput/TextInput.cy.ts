@@ -268,11 +268,11 @@ describe('Textinput', () => {
           required: true,
         },
       })
-      cy.get('input').should('have.attr', 'data-slot', 'control')
+      cy.get('input').should('have.attr', 'data-slot', 'input')
       cy.get('input').should('have.attr', 'data-size', 'lg')
       cy.get('input').should('have.attr', 'data-variant', 'outline')
       cy.get('input').should('have.attr', 'data-state', 'valid')
-      cy.get('input').should('have.attr', 'data-required', 'true')
+      cy.get('input').should('have.attr', 'data-required')
     })
 
     it('flips data-state to invalid when error is set', () => {
@@ -284,7 +284,7 @@ describe('Textinput', () => {
 
     it('exposes data-disabled when disabled', () => {
       cy.mount(TextInput, { props: { disabled: true } })
-      cy.get('input').should('have.attr', 'data-disabled', 'true')
+      cy.get('input').should('have.attr', 'data-disabled')
     })
   })
 
@@ -433,7 +433,7 @@ describe('Textinput', () => {
           disabled: true,
         },
       })
-      cy.get('input').should('have.attr', 'data-disabled', 'true')
+      cy.get('input').should('have.attr', 'data-disabled')
       cy.get('input').should('be.disabled')
       // The disabled label and description still read at 13px — only the
       // colour changes.
