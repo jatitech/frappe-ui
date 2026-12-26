@@ -45,11 +45,12 @@
         :aria-describedby="describedBy"
         autocomplete="off"
         v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
+        @value-change="onValue"
       >
         <template #render="{ props: part }">
           <input
             v-bind="{ ...part, 'data-slot': attrs['data-slot'] ?? 'input' }"
-            @input="emitChange(($event.target as HTMLInputElement).value)"
+            @input="onValue(($event.target as HTMLInputElement).value)"
           />
         </template>
       </Input>
@@ -284,11 +285,19 @@ let suffixClasses = computed(() => {
 })
 
 // Typing stays in the DOM when the parent does not echo the value, as with a native input.
+let lastInput = String(props.modelValue ?? '')
+function onValue(value: string) {
+  if (value === lastInput) return
+  lastInput = value
+  emitChange(value)
+}
+
 watch(
   () => props.modelValue,
   (value) => {
+    lastInput = String(value ?? '')
     const el = inputRef.value?.$el
-    if (el && el.value !== String(value ?? '')) el.value = String(value ?? '')
+    if (el && el.value !== lastInput) el.value = lastInput
   },
 )
 

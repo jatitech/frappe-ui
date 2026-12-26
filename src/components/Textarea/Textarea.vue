@@ -29,11 +29,12 @@
       :aria-errormessage="hasError ? errorMessageId : undefined"
       :aria-describedby="describedBy"
       v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
+      @value-change="onValue"
     >
       <template #render="{ props: part }">
         <textarea
           v-bind="{ ...part, 'data-slot': attrs['data-slot'] ?? 'textarea' }"
-          @input="emitChange(($event.target as HTMLTextAreaElement).value)"
+          @input="onValue(($event.target as HTMLTextAreaElement).value)"
         />
       </template>
     </UiTextarea>
@@ -192,13 +193,25 @@ if (props.debounce) {
 }
 
 // The ui-sdk textarea takes no default value, so the DOM value is set here.
+let lastInput = String(props.modelValue ?? '')
+function onValue(value: string) {
+  if (value === lastInput) return
+  lastInput = value
+  emitChange(value)
+}
 function syncValue() {
   const el = textareaRef.value?.$el
   const value = String(props.modelValue ?? '')
   if (el && el.value !== value) el.value = value
 }
 onMounted(syncValue)
-watch(() => props.modelValue, syncValue)
+watch(
+  () => props.modelValue,
+  (value) => {
+    lastInput = String(value ?? '')
+    syncValue()
+  },
+)
 
 function focus(options?: FocusOptions) {
   textareaRef.value?.$el.focus(options)

@@ -16,6 +16,9 @@ import { SidebarItem, SidebarSection } from './components/Sidebar'
 import { Tree } from './components/Tree'
 import { SidebarRailItem } from './components/SidebarRail'
 import { Tag } from './components/Tag'
+import { Button } from './components/Button'
+import { TextInput } from './components/TextInput'
+import { Textarea } from './components/Textarea'
 
 // jsdom has no CSS.escape, and ui-sdk calls it 300 ms after an unnamed listbox mounts.
 globalThis.CSS ??= { escape: (value: string) => value } as typeof CSS
@@ -40,6 +43,108 @@ describe('agent-ready pilot', () => {
     for (const app of mounted.splice(0)) app.unmount()
     await new Promise((resolve) => setTimeout(resolve, 0))
     document.body.innerHTML = ''
+  })
+
+  it('an agent can change a text input and a textarea, and the app sees it', async () => {
+    const state = reactive({ name: 'Atlas', notes: '' })
+    await mountPage(() =>
+      h('div', [
+        h(TextInput, {
+          label: 'Project name',
+          modelValue: state.name,
+          'onUpdate:modelValue': (value: string) => (state.name = value),
+        }),
+        h(Textarea, {
+          label: 'Notes',
+          modelValue: state.notes,
+          'onUpdate:modelValue': (value: string) => (state.notes = value),
+        }),
+      ]),
+    )
+
+    const result = await agent.act({
+      steps: [
+        { ref: 'Project name', action: 'setValue', args: ['Borealis'] },
+        { ref: 'Notes', action: 'setValue', args: ['Ready for review'] },
+      ],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(state.name).toBe('Borealis')
+    expect(state.notes).toBe('Ready for review')
+  })
+
+  it('names every control on a page', async () => {
+    const state = reactive({
+      digest: false,
+      plan: null as SelectOptionValue | null,
+    })
+    await mountPage(() =>
+      h('div', [
+        h(Switch, {
+          label: 'Weekly digest',
+          modelValue: state.digest,
+          'onUpdate:modelValue': (value: boolean) => (state.digest = value),
+        }),
+        h(Select, {
+          label: 'Plan',
+          options: [{ label: 'Starter', value: 'starter' }],
+          modelValue: state.plan,
+          'onUpdate:modelValue': (
+            value: SelectOptionValue | null | undefined,
+          ) => {
+            state.plan = value ?? null
+          },
+        }),
+        h(TextInput, { label: 'Project name', modelValue: '' }),
+        h(Textarea, { label: 'Notes', modelValue: '' }),
+        h(Button, { 'aria-label': 'Save settings' }, () => 'Save'),
+      ]),
+    )
+
+    const unnamed = agent
+      .snapshot()
+      .filter(
+        (entry) =>
+          !entry.offPage &&
+          entry.component !== 'more' &&
+          entry.component !== 'closed',
+      )
+      .filter((entry) => !entry.label)
+    expect(unnamed.map((entry) => entry.component)).toEqual([])
+    const labels = agent.snapshot().map((entry) => entry.label)
+    for (const label of [
+      'Weekly digest',
+      'Plan',
+      'Project name',
+      'Notes',
+      'Save settings',
+    ]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label)
+    }
+  })
+
+  it('refuses a press on a data-agent-confirm button until the person approves', async () => {
+    let approve = false
+    const agent = createAgent({ allow: (step) => !step.confirm || approve })
+    const clicks = reactive({ count: 0 })
+    await mountPage(() =>
+      h(
+        Button,
+        {
+          'aria-label': 'Delete project',
+          'data-agent-confirm': 'Deletes the project and its files',
+          onClick: () => (clicks.count += 1),
+        },
+        () => 'Delete project',
+      ),
+    )
+
+    const remove = { steps: [{ ref: 'Delete project', action: 'press' }] }
+    expect((await agent.act(remove)).ok).toBe(false)
+    expect(clicks.count).toBe(0)
+    approve = true
+    expect((await agent.act(remove)).ok).toBe(true)
+    expect(clicks.count).toBe(1)
   })
 
   it('an agent can find and change a Switch by its label', async () => {
