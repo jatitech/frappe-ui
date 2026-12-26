@@ -1,16 +1,15 @@
 import TableSizePicker from './TableSizePicker.vue'
 
-function pickWith(keys: string) {
+function pickWith(...keys: string[]) {
   const onPick = cy.spy().as('onPick')
   cy.mount(TableSizePicker, { props: { onPick } })
-  // The grid resizes on pointerenter, so start from the 3 × 3 cell the test expects.
-  cy.get('[aria-label="3 × 3"]').trigger('pointerenter')
-  cy.get('[role="grid"]').focus().type(keys)
+  cy.get('[role="grid"]').focus().should('have.focus')
+  for (const key of keys) cy.get('[role="grid"]').trigger('keydown', { key })
 }
 
 describe('TableSizePicker', () => {
   it('ArrowRight adds a column', () => {
-    pickWith('{rightArrow}{enter}')
+    pickWith('ArrowRight', 'Enter')
     cy.get('@onPick').should('have.been.calledWith', { rows: 3, cols: 4 })
   })
 
@@ -23,12 +22,12 @@ describe('TableSizePicker', () => {
     })
 
     it('ArrowLeft adds a column, as the grid grows to the left', () => {
-      pickWith('{leftArrow}{enter}')
+      pickWith('ArrowLeft', 'Enter')
       cy.get('@onPick').should('have.been.calledWith', { rows: 3, cols: 4 })
     })
 
     it('ArrowRight removes a column', () => {
-      pickWith('{rightArrow}{enter}')
+      pickWith('ArrowRight', 'Enter')
       cy.get('@onPick').should('have.been.calledWith', { rows: 3, cols: 2 })
     })
   })
