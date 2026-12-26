@@ -64,17 +64,15 @@ rules:
           "'pointer-events-none absolute left-0 top-0
           motion-reduce:transition-none'"
       - pattern-not-regex:
-          '''left-0 bottom-0 h-px w-\[--reka-tabs-indicator-size\]
-          translate-x-\[--reka-tabs-indicator-position\] translate-y-px
+          '''left-0 bottom-0 h-px w-\[--active-tab-width\]
+          translate-x-\[--active-tab-left\] translate-y-px
           transition-\[width,transform\]'''
       - pattern-not-regex:
-          '''left-0 w-\[--reka-tabs-indicator-size\]
-          translate-x-\[--reka-tabs-indicator-position\]
+          '''left-0 w-\[--active-tab-width\] translate-x-\[--active-tab-left\]
           transition-\[width,transform\]'''
       - pattern-not-regex:
-          '''inset-y-0 left-0 w-\[--reka-tabs-indicator-size\]
-          translate-x-\[--reka-tabs-indicator-position\]
-          transition-\[width,transform\]'''
+          '''inset-y-0 left-0 w-\[--active-tab-width\]
+          translate-x-\[--active-tab-left\] transition-\[width,transform\]'''
       # EditorTableMenu: floating-ui writes a physical style.left.
       - pattern-not-regex:
           'class="fixed left-0 top-0 z-\[100\] flex items-center gap-1 rounded-6
