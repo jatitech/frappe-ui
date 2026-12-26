@@ -17,18 +17,22 @@
       />
     </ol>
 
-    <button
-      v-if="isEditable"
-      @click="removeNode"
-      class="absolute top-2 end-2 bg-black/65 hover:bg-black/80 text-ink-gray-4 hover:text-ink-base p-1 rounded-4 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
-      title="Remove table of contents"
-    >
-      <span class="lucide-x size-4" />
-    </button>
+    <UiButton v-if="isEditable" @click="removeNode">
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          class="absolute top-2 end-2 bg-black/65 hover:bg-black/80 text-ink-gray-4 hover:text-ink-base p-1 rounded-4 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+          title="Remove table of contents"
+        >
+          <span class="lucide-x size-4" />
+        </button>
+      </template>
+    </UiButton>
   </NodeViewWrapper>
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, toRaw } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
