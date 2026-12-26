@@ -5,6 +5,10 @@ Ship tier: prod
 Read [`CONTEXT.md`](./CONTEXT.md) for the repo map and vocabulary, and
 [`PHILOSOPHY.md`](./PHILOSOPHY.md) for API design rules.
 
+## Building UI with ui-sdk
+
+Components built on `@ui-sdk/*` follow the ui-sdk skill in [`.agents/skills/ui-sdk/SKILL.md`](./.agents/skills/ui-sdk/SKILL.md). Load it before you change keyboard, focus, ARIA or overlay behavior. Its agent-ready and testing steps apply to every such change.
+
 ## Changesets
 
 A PR that changes shipped files needs a changeset. The `Verify changesets`
