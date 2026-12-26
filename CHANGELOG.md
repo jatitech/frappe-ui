@@ -1,5 +1,333 @@
 # frappe-ui
 
+## 2.0.0-jatitech.0
+
+### Major Changes
+
+- Migrate: `[data-slot="trigger"]` and `[data-slot="content"]` on Popover and
+  the pickers to `popover-trigger` and `popover-content`; `--reka-*` variables
+  to `--anchor-width` or the ui-sdk names. Overlays: Popover, HoverCard,
+  Tooltip, Dialog, BottomSheet, Dropdown, ContextMenu, Select, Combobox,
+  MultiSelect, TimePicker, Accordion, MultiEmailInput, IconPicker and
+  ThemeSwitcher now come from `@ui-sdk/vue` instead of `reka-ui`. Props, slots
+  and events are unchanged, except that `TooltipProvider` ignores `skipDelay`.
+  Update any selector that matches an old `data-slot`. `trigger`, `content` and
+  `arrow` are now `popover-trigger`, `popover-content` and `popover-arrow` on
+  Popover and the date and time pickers, `hover-card-*` on HoverCard and
+  `tooltip-*` on Tooltip. Dropdown and ContextMenu use `menu-content`,
+  `menu-item`, `menu-trigger` and `menu-context-trigger`. Select uses
+  `select-trigger`, `select-content` and `select-item`. Combobox and MultiSelect
+  use `combobox-trigger`, `combobox-content` and `combobox-item`, and
+  MultiEmailInput uses the last two. Dialog and BottomSheet use
+  `dialog-content`. Accordion uses `accordion`, `accordion-item`,
+  `accordion-trigger` and `accordion-panel`. ThemeSwitcher uses `radio-group`
+  and `radio`. An element you pass as a trigger keeps its own `data-slot`.
+  `content-body`, `group`, `group-label`, `input`, `chevron`, `search`,
+  `loading`, `empty`, `footer`, `control`, `tag` and `item-*` are unchanged. The
+  `--reka-*` variables and `data-reka-*` attributes are gone; use
+  `--anchor-width` for the trigger's width. Every overlay now opens in the
+  browser's top layer, so a `z-index` on the page cannot lift anything above it,
+  and the page behind a Dialog or BottomSheet is inert. An element of your own
+  on `<body>` is covered by an open dialog and takes no clicks. Escape closes
+  only the top overlay. Parts imported from `reka-ui` no longer work inside
+  these components. Also changed: a press outside a HoverCard closes it.
+  ContextMenu follows changes to its `open` model. Select opens beside its
+  trigger when nothing is selected or the page has no room, and its hidden
+  native select is rendered outside a form too. Option values `1` and `'1'` are
+  different options in Select and Combobox. Combobox and MultiSelect announce
+  only the empty text to screen readers. Arrow keys reach the options of
+  IconPicker, and Left in an empty MultiEmailInput moves focus to the chips. A
+  Dialog leaves focus where the action that closed it put it. CommandPalette:
+  the highlighted row now has `aria-selected="true"`, which the palette used to
+  hide. Disabled rows cannot be picked, and Home and End move the caret.
+- Migrate: `[data-state=...]` on Progress to `[data-progressing]` or
+  `[data-complete]`; drop `data-value` and `data-max`. Progress: the bar now
+  comes from `@ui-sdk/vue` instead of `reka-ui`. Props and slots are unchanged,
+  but the bar's `data-state`, `data-value` and `data-max` attributes are gone;
+  style `data-progressing` and `data-complete` instead.
+- Migrate: `[data-slot="control"]` on Radio to `[data-slot="radio"]`;
+  `[data-state="checked"]` to `[data-checked]`; `[data-required="true"]` to
+  `[data-required]`. Radio: the group now comes from `@ui-sdk/vue` instead of
+  `reka-ui`. Props, slots and events are unchanged. Each radio's `data-slot` is
+  now `radio` instead of `control`, and its `data-state` is replaced by
+  `data-checked` and `data-unchecked`. The group gains
+  `data-slot="radio-group"`, and its `data-required` no longer has a `"true"`
+  value. The hidden native radio (`data-slot="radio-input"`) is now a sibling
+  after each radio instead of a child, and is also rendered outside a form.
+  Update any selector that matches `[data-slot="control"]`,
+  `[data-state="checked"]` or `[data-required="true"]` on Radio. A click on a
+  radio now also reaches its parent elements, and `Home` and `End` no longer
+  move focus. Option values are compared as strings, so a model `'1'` now
+  matches an option with the value `1`. Arrow keys on the cross axis no longer
+  scroll the page.
+- Migrate: `--reka-scroll-area-*` to `--scroll-area-*`; `[data-state=...]` on
+  the scrollbar to `[data-visible]`; `[data-reka-scroll-area-viewport]` to
+  `[data-slot="scroll-area-viewport"]`. ScrollArea: scrolling now comes from
+  `@ui-sdk/vue` instead of `reka-ui`. Props, `viewportClass`, the slot,
+  `viewportElement` and the four `scroll-area*` `data-slot` names are unchanged.
+  The element around the content gains `data-slot="scroll-area-content"`, and
+  the corner gains `data-slot="scroll-area-corner"`. The scrollbar's
+  `data-state` is replaced by `data-visible`, and
+  `data-reka-scroll-area-viewport` and `data-scrollbarimpl` are gone. Parts gain
+  `data-overflow-x`, `data-overflow-y`, `data-at-*`, `data-scrolling`,
+  `data-hovering` and `data-dragging` where they apply, the thumb gains
+  `data-orientation`, and the scrollbars and corner gain `aria-hidden`. The
+  `--reka-scroll-area-*` variables are now `--scroll-area-*`. Scrollbars stay in
+  the page, with `display: none` when nothing overflows, instead of mounting on
+  hover, so the thumb now also shows when the area scrolls without the pointer
+  over it. The smallest thumb is 16px instead of 18px. Escape during a thumb
+  drag scrolls back to where the drag started, and pressing the thumb no longer
+  moves focus or sends a bubbling `pointerdown` to parents. The root has a `dir`
+  attribute only inside a right-to-left provider; otherwise it follows the page.
+  Reka's own scroll area parts no longer work inside `ScrollArea`.
+- Migrate: `[data-slot="control"]` on Slider to `[data-slot="slider"]`. Slider:
+  the track now comes from `@ui-sdk/vue` instead of `reka-ui`. Props, slots and
+  events are unchanged. The root's `data-slot` is now `slider` instead of
+  `control`, and it gains `role="group"`. The parts inside gain
+  `data-slot="slider-control"`, `slider-track`, `slider-indicator`,
+  `slider-thumb` and `slider-thumb-input`. `role="slider"` is now a visually
+  hidden `<input type="range">` inside each thumb instead of the thumb itself,
+  so it has `min` and `max` instead of `aria-valuemin` and `aria-valuemax`, and
+  always has an `aria-valuetext`. Update any selector that matches
+  `[data-slot="control"]` on Slider, or that styles or clicks `[role="slider"]`;
+  use `[data-slot="slider-thumb"]` for the visible thumb. In a range, a thumb
+  now stops at its neighbour instead of crossing it, and `Home` and `End` move
+  the focused thumb as far as its neighbour allows. `value-commit` now fires
+  when a key is released, once for a held key, instead of on every key press. An
+  arrow key on a value between steps now moves to the next step. A drag can now
+  land one step further than before for the same pointer distance.
+- Migrate: `[data-slot="control"]` on Switch to `[data-slot="switch"]`;
+  `[data-disabled="true"]` to `[data-disabled]`. Switch: the control now comes
+  from `@ui-sdk/vue` instead of `reka-ui`. Props, slots and events are
+  unchanged. The control's `data-slot` is now `switch` instead of `control`, and
+  `data-disabled` is now a presence-only attribute with no `"true"` value.
+  Update any selector that matches `[data-slot="control"]` or
+  `[data-disabled="true"]` on Switch.
+- Migrate: `--reka-tabs-indicator-size` to `--active-tab-width` and
+  `--active-tab-height`; `--reka-tabs-indicator-position` to `--active-tab-left`
+  and `--active-tab-top`; `data-active` to `data-selected`. Tabs: the tabs now
+  come from `@ui-sdk/vue` instead of `reka-ui`. Props, slots, events, the
+  `tab-*` `data-slot` names, `data-state` and `data-disabled` are unchanged. The
+  root gains `data-slot="tabs"`, the selected trigger and panel gain
+  `data-selected`, and every part gains `data-activation-direction`. The
+  indicator's `--reka-tabs-indicator-size` and `--reka-tabs-indicator-position`
+  variables are now `--active-tab-width`, `--active-tab-height`,
+  `--active-tab-left` and `--active-tab-top`; it stays in the page, hidden,
+  until it has `data-visible`. `data-active` and `data-reka-collection-item` are
+  gone from triggers, generated ids changed, and a disabled trigger has no id. A
+  tab is now selected on click instead of on mouse down, and calling `focus()`
+  on a trigger no longer selects it. Choosing the selected tab again no longer
+  emits `update:modelValue`. Ctrl-click now selects a tab, but Ctrl-click or
+  Cmd-click on a tab with a `route` only opens the link. A panel is a tab stop
+  only when it holds nothing focusable. Values are matched as strings inside one
+  list, so do not use both `1` and `'1'`. Reka's own tab parts no longer work
+  inside `Tabs`.
+
+### Minor Changes
+
+- ButtonGroup: a new component that joins buttons, and components whose trigger
+  is a button, into one control, such as a split button, previous and next, or a
+  filter with its clear button. It is a visual join only: each child keeps its
+  own focus, click and name.
+  [#1392](https://github.com/frappe/frappe-ui/pull/1392)
+- Calendar (experimental): two new config options for the Day and Week views.
+  `labelsOutsideBox` draws the box round the hours alone, with its top edge
+  pinned while they scroll, and puts the hour labels and the all-day row outside
+  it. `hideEmptyAllDay` leaves out the all-day row when nothing in view is
+  all-day. The gutter width can be set with the `--calendar-gutter` CSS
+  variable, and the hour labels, weekday names and the all-day label are a step
+  darker. [#1447](https://github.com/frappe/frappe-ui/pull/1447)
+- Calendar (experimental): the new `isUnanswered` event field draws an invite
+  the viewer has not answered as an outline in the calendar's colour.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): a `weekStart` config (0 = Sunday to 6 = Saturday)
+  opens the Week, Month and Agenda views on any day of the week. The default
+  stays Sunday. [#1458](https://github.com/frappe/frappe-ui/pull/1458)
+- Charts: `deltaDirection`, `deltaTone` and `formatCardDelta` are exported, so a
+  change shown outside a `NumberCard`, such as in a table cell, reads its
+  direction, tone and text the way the card does.
+  [#1421](https://github.com/frappe/frappe-ui/pull/1421)
+- Combobox: `--menu-max-width` caps the width of the list, as it does for
+  Dropdown, so long options truncate and show the full text on hover.
+  [#1420](https://github.com/frappe/frappe-ui/pull/1420)
+- DatePicker: below 640px wide, the calendar opens in a bottom sheet that it
+  fills, with Clear and Today buttons, instead of a popover.
+  [#1401](https://github.com/frappe/frappe-ui/pull/1401)
+- BottomSheet, Dialog: the phone's Back now closes the top open sheet, or a
+  dialog below the `sm` breakpoint, instead of leaving the page; the new
+  `useDismissOnBack` composable gives the same Back to an app's own overlays. An
+  app that already closes its sheets or dialogs on Back must drop that code, or
+  Back has to be pressed twice.
+  [#1403](https://github.com/frappe/frappe-ui/pull/1403)
+- Popover, Tooltip, HoverCard, Dropdown, Select, Combobox, MultiSelect,
+  DatePicker, TimePicker, MultiEmailInput and the editor menus (`options.side`):
+  `side` also takes `inline-start` and `inline-end`, which open on the left in
+  LTR and on the right on a `dir="rtl"` page (and the other way round for
+  `inline-end`). [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Markdown: new component renders Markdown as sanitized HTML in the editor's
+  `prose-v3` styles. [#1371](https://github.com/frappe/frappe-ui/pull/1371)
+- PullToRefresh: a new scroll area that calls `@refresh` when the person pulls
+  it down from the top on a touch screen, and shows a spinner until the returned
+  promise settles. [#1402](https://github.com/frappe/frappe-ui/pull/1402)
+- Tailwind preset: the new `ring-surface-*` and `ring-offset-surface-*` classes
+  draw in the theme's surface colors, and a `ring` with no color is now the
+  default border gray instead of Tailwind's blue. If you relied on the blue, set
+  a color, such as `ring-outline-blue-3`.
+  [#1429](https://github.com/frappe/frappe-ui/pull/1429)
+- Tag: a new component for small labels, filters and removable chips. It has
+  Badge's `variant`, `theme` and `size` axes, a `dismissible` × and keyboard
+  dismiss with Delete or Backspace.
+  [#1215](https://github.com/frappe/frappe-ui/pull/1215)
+- TooltipProvider: `skipDelay` is deprecated and has no effect. After a tooltip
+  closes, the next one on the page opens with no delay for 400 ms, so remove the
+  prop (deprecation).
+- Tree: the new `activate` event fires with the node when a leaf row is clicked,
+  or Enter or Space is pressed on it.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+- useLongPress: new composable that runs a callback when a touch or pen press is
+  held, for phone context actions such as entering Select mode on a list row.
+  [#1423](https://github.com/frappe/frappe-ui/pull/1423)
+
+### Patch Changes
+
+- Calendar (experimental): a clicked event is marked active at once. Only
+  opening it still waits to see whether a double click follows.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): the Agenda view's week headings write their dates day
+  first ("6 – 12 Sep", "27 Sep – 3 Oct").
+  [#1450](https://github.com/frappe/frappe-ui/pull/1450)
+- Calendar (experimental): week and day events follow the app's cursor rule like
+  month and agenda events, and a dropped all-day event no longer wobbles where
+  it lands. [#1452](https://github.com/frappe/frappe-ui/pull/1452)
+- Calendar (experimental): events show their state by fill and outline in the
+  calendar's colour: drafts dashed, declined and cancelled events a grey outline
+  with the title struck through. Titles and times take the calendar's colour,
+  and the colour bar and the fade on past events are gone.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): hovering an event that is drawn in more than one week
+  or day deepens every piece of it, not only the one under the pointer.
+  [#1410](https://github.com/frappe/frappe-ui/pull/1410)
+- Calendar (experimental): an event icon sits 4px from the title instead of 8px,
+  so narrow pills keep more of their title.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): the Month view writes the first of a month day first
+  ("1 Dec"), and draws the dates of the days it shows from the months either
+  side in a lighter ink. [#1443](https://github.com/frappe/frappe-ui/pull/1443)
+- Calendar (experimental): the month grid's drag class no longer fails type
+  checks in apps when an event id is a number.
+  [#1453](https://github.com/frappe/frappe-ui/pull/1453)
+- Calendar (experimental): grabbing a month-view event near its edge to move it
+  no longer selects text on the page.
+  [#1459](https://github.com/frappe/frappe-ui/pull/1459)
+- Calendar (experimental): dragging an event in month view moves the event
+  itself into the cell under the pointer, as the week view does, with no faded
+  copy left behind. Esc cancels a drag.
+  [#1452](https://github.com/frappe/frappe-ui/pull/1452)
+- Calendar (experimental): an orange calendar's event bar is drawn in its own
+  orange, not a pale outline tint.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): a draft or an unanswered invite tints in its own
+  colour on hover and a step deeper when open, instead of grey on hover and the
+  calendar's colour when open. A declined event stays grey in both.
+  [#1449](https://github.com/frappe/frappe-ui/pull/1449)
+- Calendar (experimental): on a phone, Week and Month pills drop the icon, set
+  the title at 11px and fade it at the edge instead of an ellipsis, so they show
+  about twice as many letters.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): Month pills and Agenda rows show the pointer cursor,
+  as Week and Day pills already do.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): in a short event's one-line row, the time stays whole
+  until the title is down to its first letter. Before, both could end in an
+  ellipsis. [#1454](https://github.com/frappe/frappe-ui/pull/1454)
+- Calendar (experimental): the Week and Day views open with the current time in
+  view, an hour or two below the top, instead of always at 3 pm. Today and the
+  arrows bring it back into view when they land on today. Other weeks and days
+  open at `scrollToHour`, which now defaults to 8.
+  [#1460](https://github.com/frappe/frappe-ui/pull/1460)
+- Calendar (experimental): an outlined event stacked on another lines up with it
+  instead of stepping in, so two unanswered invites no longer draw a ring inside
+  a ring. [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): going back to a month that fits, for example with
+  Today, no longer scrolls it down to its last week.
+  [#1451](https://github.com/frappe/frappe-ui/pull/1451)
+- Charts: line and bar charts no longer make an RTL page about 10,000px wide;
+  the hidden element that measures axis labels now sits off the start side.
+  [#1430](https://github.com/frappe/frappe-ui/pull/1430)
+- DateRangePicker: typing an invalid or unavailable date now restores the
+  selected range instead of clearing or half changing it.
+  [#1446](https://github.com/frappe/frappe-ui/pull/1446)
+- Dialog: a `Dialog.Description` placed in the default slot is announced to
+  screen readers again (`aria-describedby` was being dropped).
+  [#1394](https://github.com/frappe/frappe-ui/pull/1394)
+- Editor: an image with a caption, alone in its paragraph, is now saved as a
+  `<figure>` with a `<figcaption>`, so mail clients and pages that render the
+  saved HTML show the caption. Other images are saved as before.
+  [#1406](https://github.com/frappe/frappe-ui/pull/1406)
+- FloatingWindow: a floating window now stays inside the page when a side panel
+  docked beside it narrows the page, instead of sitting underneath the panel. It
+  keeps a gap from the panel and from the screen edges, and a window floated by
+  the host through `v-model:mode` is pulled back on screen like one popped out
+  from its own button. [#1427](https://github.com/frappe/frappe-ui/pull/1427)
+- Tabs and TabButtons: the ghost track has no background of its own, so it takes
+  the colour of whatever it sits on. On a dialog, sheet or popover in dark mode
+  it no longer shows as a darker band.
+  [#1472](https://github.com/frappe/frappe-ui/pull/1472)
+- Form fields: error text under a field now has enough contrast to read easily,
+  in light and dark mode. It uses the same red as `ErrorMessage`.
+  [#1407](https://github.com/frappe/frappe-ui/pull/1407)
+- Editor: two lists of the same kind now merge only when an edit brings them
+  together; pasted, loaded and undone content keeps its separate lists, so call
+  `joinAdjacentLists()` if your app relied on the editor repairing split lists
+  on open. [#1470](https://github.com/frappe/frappe-ui/pull/1470)
+- List: the open row (`v-model:active`) uses the lighter `surface-gray-2`, one
+  step over the hover surface.
+  [#1471](https://github.com/frappe/frappe-ui/pull/1471)
+- createListResource: a `resourceFetcher` passed in its options now sends the
+  list's requests, as it already did for `createResource`.
+  [#1396](https://github.com/frappe/frappe-ui/pull/1396)
+- MobileNavItem, SidebarItem, SidebarRailItem: count an item as the current page
+  only when its route and params match, so a tab or sidebar item for another
+  list or space opens it. [#1415](https://github.com/frappe/frappe-ui/pull/1415)
+- Editor: pasting Markdown, or HTML with an image, no longer adds an empty
+  paragraph between blocks.
+  [#1470](https://github.com/frappe/frappe-ui/pull/1470)
+- createResource, createListResource: an answer that arrives after the answer to
+  a newer call no longer replaces the newer data, error or cache. Answers that
+  arrive in order behave as before, and every call still runs its own callbacks.
+  [#1390](https://github.com/frappe/frappe-ui/pull/1390)
+- Avatar: on `dir="rtl"` pages the `#indicator` dot and its cut-out sit on the
+  bottom-left corner, and the cut-out follows the avatar's own direction inside
+  nested `dir` blocks. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Calendar (experimental): on `dir="rtl"` pages days, multi-day bars, the hour
+  labels and the now marker run right to left. Dragging an event, the arrow-key
+  shortcuts and the previous/next buttons follow the reading direction.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Editor: on `dir="rtl"` pages the table of contents indents from the right, the
+  undo and redo buttons mirror, and ArrowLeft adds a column in the table size
+  picker. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- FloatingWindow (experimental): on `dir="rtl"` pages it opens and minimizes to
+  the bottom-left corner. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Rating: on `dir="rtl"` pages a half star fills from the right, clicking the
+  right half of a star picks the half value, and ArrowLeft raises the rating.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- ThemeSwitcher (experimental): the theme preview keeps its drawn window left to
+  right on `dir="rtl"` pages.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Skeleton: blocks have rounded corners by default; any radius class, such as
+  `rounded-full` or `rounded-none`, replaces it (fix).
+  [#1426](https://github.com/frappe/frappe-ui/pull/1426)
+- Fix `TimePicker` option selection in Safari where blurring the input on click
+  closed the popover before the option click fired.
+  [#1440](https://github.com/frappe/frappe-ui/pull/1440)
+- Tooltip and HoverCard: tabbing into a `TextInput` inside the trigger opens the
+  popup and keeps the browser's select-all, so typing replaces the value instead
+  of appending to it, also for `type="number"`, email and date fields.
+  [#1393](https://github.com/frappe/frappe-ui/pull/1393)
+- Tree: Enter or Space on a button or input inside a row now reaches that
+  control, instead of opening, closing or activating the last focused row.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+
 ## 1.3.0
 
 ### Minor Changes
