@@ -1,0 +1,23 @@
+name: OSV-Scanner
+
+# Fails when a pull request adds a known vulnerability to a lockfile. It scans
+# the base branch too, so vulnerabilities that are already there do not fail it.
+# The default pull_request types include drafts.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-scanner-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scan-pr:
+    name: New vulnerabilities
+    permissions:
+      actions: read # Required by the SARIF upload
+      contents: read
+      security-events: write # Upload the results to code scanning
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
