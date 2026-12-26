@@ -89,7 +89,7 @@ function onKeydown(event: KeyboardEvent) {
                     ? 'border-outline-gray-3 bg-surface-gray-4'
                     : 'border-outline-gray-2 bg-surface-gray-1'
                 "
-                @pointerenter="setSize(r, c)"
+                @pointermove="setSize(r, c)"
                 @focus="setSize(r, c)"
               />
             </template>
