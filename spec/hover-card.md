@@ -300,14 +300,13 @@ Revisit in `1.x` only with a concrete use case:
 Spec corrections only. No runtime behavior changed.
 
 - **Delays are milliseconds everywhere.** The prop comments said seconds and
-  the examples passed `0.2` / `0.4` / `0.5`, which reka reads as fractions of a
+  the examples passed `0.2` / `0.4` / `0.5`, which are read as fractions of a
   millisecond. They now read `200` / `400` / `500`.
 - **The slot `open` is a boolean.** It was typed as a method. `setOpen` writes
   the state; `close()` is `setOpen(false)`.
 - **`arrow` is documented.** It shipped while "Out of scope for v1" still
   listed an arrow as unavailable.
-- **No automatic `aria-describedby`.** Neither the installed reka-ui (2.9.9)
-  nor reka's documentation wires the content to the trigger. The old claim made
-  the card sound more accessible than it is.
+- **No automatic `aria-describedby`.** Nothing wires the content to the
+  trigger. The old claim made the card sound more accessible than it is.
 - **`trigger="hover"` on `Popover` is removed, not deprecated.** There is no
   shim; the migration table is a by-hand mapping.

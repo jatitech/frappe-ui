@@ -412,7 +412,8 @@ New: target the stable hook instead of injecting a class.
   `popover-trigger`, `popover-content` and `popover-arrow`. `content-body` is
   unchanged.
 - **The content opens in the browser's top layer.**
-- **`--reka-popover-*` variables are gone.** Use `--anchor-width`.
+- **The trigger width is now `--anchor-width`.** The old popover CSS variables
+  are gone.
 
 ### 2026-09-17
 
@@ -431,7 +432,7 @@ Spec corrections only. No runtime behavior changed.
   is recorded as unresolved.**
 - **`dismissible` covers `Escape` as well as outside interaction.**
 - **The styling hooks name the right elements.** `data-slot="content"` is the
-  portaled reka content; the shell is `data-slot="content-body"`.
+  portaled content; the shell is `data-slot="content-body"`.
 - **No automatic `aria-describedby`.** The content is `role="dialog"`; nothing
   wires a description onto the trigger.
 
@@ -440,7 +441,7 @@ Spec corrections only. No runtime behavior changed.
 *Historical. This entry was written while the old API was still planned as a
 deprecated alias; the aliases were dropped before `1.0.0` shipped.*
 
-- **Rebuilt on reka `PopoverTrigger` (as-child).** `#trigger` auto-wires click,
+- **Rebuilt on an as-child `PopoverTrigger`.** `#trigger` auto-wires click,
   keyboard, and aria; no more manual `togglePopover` on the trigger.
 - **`v-model:open` replaces `show` / `update:show`.** Single canonical emit;
   `show` is silently mapped through `v1.x`.
@@ -455,7 +456,7 @@ deprecated alias; the aliases were dropped before `1.0.0` shipped.*
   no scale; `transition="default"` is a no-op.
 - **No class-injection props.** `popoverClass` is a no-op + warn; use the
   `data-slot` hooks.
-- **`HoverCard` split out** onto reka `HoverCard` primitives; legacy hand-rolled
+- **`HoverCard` split out** onto `HoverCard` primitives; legacy hand-rolled
   timers deleted. `trigger="hover"` on `Popover` warns and points at
   `HoverCard`.
 - **`Dropdown` intentionally not folded into `PopoverPanel`** — it keeps its own

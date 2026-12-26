@@ -17,14 +17,14 @@ Toasts are short-lived, non-blocking notifications that surface in a fixed viewp
 
 Apart from the sanitizing wrapper, we **do not** reshape sonner behind a frappe-ui API, rename options, or add convenience creators. If it is documented in vue-sonner's docs, it works here the same way. If we ever swap implementations, that swap is a breaking change.
 
-## Why sonner over building on reka-ui
+## Why sonner over building on headless primitives
 
-The 0.1.x toast (built on `reka-ui`) covered the basics but didn't cover two common patterns in the bench:
+The 0.1.x toast (built on headless primitives) covered the basics but didn't cover two common patterns in the bench:
 
 - **`builder`** uses sonner's `id`-keyed update-in-place pattern (`toast.loading('Pasting…', { id }); … toast.success('Done', { id })`) and imports `vue-sonner` directly.
 - **`insights`** uses `toast.custom(component, options)` to render arbitrary Vue components and likewise imports `vue-sonner` directly.
 
-Bolting both onto the reka-based implementation would essentially re-implement sonner inside frappe-ui. Vendoring sonner gets us those features plus stacking, swipe-to-dismiss, hover-to-expand, and a battle-tested viewport state machine.
+Bolting both onto that implementation would essentially re-implement sonner inside frappe-ui. Vendoring sonner gets us those features plus stacking, swipe-to-dismiss, hover-to-expand, and a battle-tested viewport state machine.
 
 ## Public surface
 
@@ -164,7 +164,7 @@ Every other member of the namespace (`dismiss`, and anything else sonner ships) 
 
 ## Standalone `<Toast>` component — removed
 
-`src/components/Toast/Toast.vue` (the reka-based SFC) shipped `@deprecated` in code and is deleted per ADR-0008 — nothing marked `@deprecated` ships in `1.0.0`. A census across every downstream app (crm, helpdesk, gameplan, insights, builder, suite, central, frappe_calendar, frappe-ui-starter, frappe/frappe's `ui/`) found zero call sites, so this is a clean removal: the import fails at build time, and no app needs a migration path beyond switching to the imperative `toast` namespace.
+`src/components/Toast/Toast.vue` (the 0.1.x SFC) shipped `@deprecated` in code and is deleted per ADR-0008 — nothing marked `@deprecated` ships in `1.0.0`. A census across every downstream app (crm, helpdesk, gameplan, insights, builder, suite, central, frappe_calendar, frappe-ui-starter, frappe/frappe's `ui/`) found zero call sites, so this is a clean removal: the import fails at build time, and no app needs a migration path beyond switching to the imperative `toast` namespace.
 
 ## Migration from 0.1.x
 

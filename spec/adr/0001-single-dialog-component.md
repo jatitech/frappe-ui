@@ -4,7 +4,7 @@
 
 ## Context
 
-The `frappe-ui` library wraps `reka-ui`, which ships `Dialog` and `AlertDialog` as two distinct components — matching the Radix/ARIA convention where `role="alertdialog"` denotes a dialog that interrupts the user with a message requiring response (e.g. destructive confirms), while `role="dialog"` is the generic modal.
+The `frappe-ui` library wraps headless primitives. Libraries of that kind commonly ship `Dialog` and `AlertDialog` as two distinct components — matching the Radix/ARIA convention where `role="alertdialog"` denotes a dialog that interrupts the user with a message requiring response (e.g. destructive confirms), while `role="dialog"` is the generic modal.
 
 When designing the v1 Dialog API and the imperative `dialog.confirm/danger/prompt` helpers, we had to choose whether to expose this split:
 

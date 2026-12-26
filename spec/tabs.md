@@ -386,10 +386,10 @@ value input, not a panel switcher. The two share:
 - `label` is a required string. `tooltip` is removed; apps own any additional
   help UI. `route`, `href`, and data-object `onClick` remain supported
 - with no `v-model`, `TabButtons` keeps internal state and still emits, the
-  same rule as `Tabs`. It never hands `RadioGroupRoot` an undefined model:
-  reka would then track selection privately, and the sliding indicator —
-  which measures the checked element rather than using an indicator
-  primitive — would have nothing to re-measure on
+  same rule as `Tabs`. It never hands ui-sdk's `RadioGroup` an undefined
+  value: ui-sdk would then track selection privately, and the sliding
+  indicator — which measures the checked element rather than using an
+  indicator primitive — would have nothing to re-measure on
 
 ## Styling hooks
 
