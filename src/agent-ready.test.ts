@@ -77,8 +77,7 @@ describe('agent-ready pilot', () => {
     expect(state.plan).toBe('team')
   })
 
-  // Known gap: Dialog actions render frappe-ui's native <button>, which snapshot() cannot see.
-  it.fails('an agent can find and confirm a Dialog action', async () => {
+  it('an agent can find and confirm a Dialog action', async () => {
     const state = reactive({ open: true, deleted: false })
     await mountPage(() =>
       h(Dialog, {
