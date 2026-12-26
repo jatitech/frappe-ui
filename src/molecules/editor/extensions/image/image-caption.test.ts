@@ -188,12 +188,12 @@ describe('image caption in the HTML output', () => {
     [
       'in a list',
       `<ul><li><p>${IMAGE}</p></li></ul>`,
-      `<ul><li>${FIGURE}</li></ul><p></p>`,
+      `<ul><li>${FIGURE}</li></ul>`,
     ],
     [
       'in a quote',
       `<blockquote><p>${IMAGE}</p></blockquote>`,
-      `<blockquote>${FIGURE}</blockquote><p></p>`,
+      `<blockquote>${FIGURE}</blockquote>`,
     ],
     ['after another', `<p>${IMAGE}</p><p>${IMAGE}</p>`, FIGURE + FIGURE],
   ])('saves a figure for an image alone %s', (_, html, expected) => {
