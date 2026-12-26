@@ -2,6 +2,9 @@
 
 This directory contains the active planning docs for `frappe-ui` v1.
 
+These docs describe the v1 API as built on `reka-ui`. The components now use
+`@ui-sdk/vue`.
+
 ## Start here
 
 - [`plan.md`](./plan.md)

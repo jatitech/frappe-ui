@@ -33,8 +33,7 @@ app needs it if it uses the `dialog.*` or `toast.*` helpers, including
 ### Direction
 
 Set `dir="rtl"` on `<html>` for a right-to-left page. Components read the
-direction from the page, with or without the provider. A `ConfigProvider` from
-Reka UI has no effect on them.
+direction from the page, with or without the provider.
 
 To open a popup beside its trigger in reading order, pass `side="inline-start"`
 or `side="inline-end"` to Popover, Tooltip, HoverCard, Dropdown, Select,

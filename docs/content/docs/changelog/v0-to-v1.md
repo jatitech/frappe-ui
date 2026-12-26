@@ -9,6 +9,9 @@ apps. It records breaking changes, deprecations, behavior changes you can see,
 and migration steps. It does not record internal refactors or new tests. For
 releases after 1.0.0, see the [v1 Changelog](/docs/changelog/v1).
 
+This page describes 1.0.0, which was built on `reka-ui`. Later releases use
+`@ui-sdk/vue`.
+
 A deprecated API keeps working through v1.x and logs a one-time warning in
 development, unless the entry says otherwise. Deprecated APIs are removed after
 v1. This rule does not cover members deprecated during the betas. Under
