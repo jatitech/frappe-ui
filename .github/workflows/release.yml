@@ -1,0 +1,127 @@
+name: Release
+
+# Releases this fork on GitHub. It replaces the upstream release workflows
+# (release-pr.yml, auto-release.yml and publish.yml), which need the barista app
+# and publish to npm. Those are disabled in the repository settings, not edited,
+# so syncing from upstream stays simple.
+#
+#   1. Each push to main that passes Tests opens or updates the release PR.
+#   2. Merging the release PR changes the version, so the release job starts.
+#   3. The release job waits for an approval on the `production` environment.
+#   4. It creates the tag and a GitHub release with an installable tarball.
+#
+# .changeset/pre.json adds the -jatitech.N suffix, so a version never clashes
+# with an upstream one.
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check version
+    # Run only after a push to main in this repository.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.15.0
+
+      - name: Compare the version with the previous commit
+        id: version
+        run: node .github/scripts/publish-tag.ts
+
+  release-pr:
+    name: Release PR
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-pr
+      cancel-in-progress: true
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.15.0
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      # GitHub does not start checks on its own for a PR that GITHUB_TOKEN
+      # opens. Approve them on the PR.
+      - uses: changesets/action@3841a0683d3cfa6dae0f9bb335290003010fe3f0 # v1.9.0
+        with:
+          version: yarn version-packages
+          commit: 'chore(release): version packages'
+          title: 'chore(release): version packages'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  release:
+    name: GitHub release
+    needs: check
+    # Without the suffix, the version came from an upstream sync.
+    if:
+      needs.check.outputs.changed == 'true' &&
+      contains(needs.check.outputs.version, '-jatitech.')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      # The package ships its source, so there is nothing to install or build.
+      - name: Pack
+        run: npm pack --ignore-scripts
+
+      # The notes are this version's section of CHANGELOG.md. Skips a release
+      # that already exists, so a re-run is safe.
+      - name: Create the tag and the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists, skipping."
+            exit 0
+          fi
+          awk -v heading="## $VERSION" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          gh release create "$tag" "frappe-ui-$VERSION.tgz" --target "$SHA" \
+            --prerelease --title "$tag" --notes-file release-notes.md
