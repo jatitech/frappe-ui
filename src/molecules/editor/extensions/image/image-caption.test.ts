@@ -176,7 +176,7 @@ describe('image caption in the HTML output', () => {
       (editor) => {
         expect(editor.getHTML()).toBe(
           '<figure style="margin: 16px 0px;">' +
-            '<img src="/files/cat.png" data-caption="Step <1> &amp; done" loading="false" data-align="left">' +
+            '<img src="/files/cat.png" data-caption="Step &lt;1&gt; &amp; done" loading="false" data-align="left">' +
             '<br><figcaption data-type="image-caption">Step &lt;1&gt; &amp; done</figcaption></figure>',
         )
       },
@@ -188,12 +188,12 @@ describe('image caption in the HTML output', () => {
     [
       'in a list',
       `<ul><li><p>${IMAGE}</p></li></ul>`,
-      `<ul><li>${FIGURE}</li></ul><p></p>`,
+      `<ul><li>${FIGURE}</li></ul>`,
     ],
     [
       'in a quote',
       `<blockquote><p>${IMAGE}</p></blockquote>`,
-      `<blockquote>${FIGURE}</blockquote><p></p>`,
+      `<blockquote>${FIGURE}</blockquote>`,
     ],
     ['after another', `<p>${IMAGE}</p><p>${IMAGE}</p>`, FIGURE + FIGURE],
   ])('saves a figure for an image alone %s', (_, html, expected) => {
