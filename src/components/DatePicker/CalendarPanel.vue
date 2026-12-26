@@ -162,23 +162,29 @@
           role="listbox"
           aria-label="Select year"
         >
-          <button
+          <UiButton
             v-for="y in years"
-            type="button"
             :key="y"
-            class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
-            :class="[
-              listItemHeight,
-              y === currentYear
-                ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
-                : ' hover:bg-surface-gray-1',
-            ]"
-            :data-selected="y === currentYear ? '' : undefined"
-            :aria-selected="y === currentYear ? 'true' : 'false'"
+            type="button"
             @click="emit('selectYear', y)"
           >
-            {{ y }}
-          </button>
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
+                :class="[
+                  listItemHeight,
+                  y === currentYear
+                    ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
+                    : ' hover:bg-surface-gray-1',
+                ]"
+                :data-selected="y === currentYear ? '' : undefined"
+                :aria-selected="y === currentYear ? 'true' : 'false'"
+              >
+                {{ y }}
+              </button>
+            </template>
+          </UiButton>
         </div>
         <div
           ref="monthListRef"
@@ -186,23 +192,29 @@
           role="listbox"
           aria-label="Select month"
         >
-          <button
+          <UiButton
             v-for="(m, i) in months"
-            type="button"
             :key="m"
-            class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
-            :class="[
-              listItemHeight,
-              i === currentMonth
-                ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
-                : ' hover:bg-surface-gray-1',
-            ]"
-            :data-selected="i === currentMonth ? '' : undefined"
-            :aria-selected="i === currentMonth ? 'true' : 'false'"
+            type="button"
             @click="emit('selectMonth', i)"
           >
-            {{ m }}
-          </button>
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
+                :class="[
+                  listItemHeight,
+                  i === currentMonth
+                    ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
+                    : ' hover:bg-surface-gray-1',
+                ]"
+                :data-selected="i === currentMonth ? '' : undefined"
+                :aria-selected="i === currentMonth ? 'true' : 'false'"
+              >
+                {{ m }}
+              </button>
+            </template>
+          </UiButton>
         </div>
       </div>
     </div>
@@ -213,6 +225,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
 import { Button } from '../Button'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { documentDir } from '../../utils/document'
 import { WEEKDAYS } from '../../utils/weekdays'
 import { months } from './utils'

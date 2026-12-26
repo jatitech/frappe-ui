@@ -12,7 +12,8 @@ import { Select } from './components/Select'
 import type { SelectOptionValue } from './components/Select/types'
 import { Switch } from './components/Switch'
 import { Password } from './components/Password'
-import { SidebarItem } from './components/Sidebar'
+import { SidebarItem, SidebarSection } from './components/Sidebar'
+import { Tree } from './components/Tree'
 import { SidebarRailItem } from './components/SidebarRail'
 import { Tag } from './components/Tag'
 
@@ -262,5 +263,42 @@ describe('agent-ready pilot', () => {
     })
     expect(result.ok, result.error?.message).toBe(true)
     expect(pressed).toBe(true)
+  })
+
+  it('an agent can find and collapse a SidebarSection', async () => {
+    await mountPage(() =>
+      h(SidebarSection, { label: 'Projects', collapsible: true }, () =>
+        h('span', 'Atlas'),
+      ),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Projects is missing from the snapshot').toContain('Projects')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Projects', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(
+      document
+        .querySelector('[data-slot="button"][aria-expanded]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('false')
+  })
+
+  it('an agent can find and expand a Tree node', async () => {
+    await mountPage(() =>
+      h(Tree, {
+        nodes: [{ label: 'Docs', children: [{ label: 'Guide' }] }],
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Expand is missing from the snapshot').toContain('Expand')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Expand', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
   })
 })
