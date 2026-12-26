@@ -3,6 +3,8 @@ import TableSizePicker from './TableSizePicker.vue'
 function pickWith(keys: string) {
   const onPick = cy.spy().as('onPick')
   cy.mount(TableSizePicker, { props: { onPick } })
+  // The grid resizes on pointerenter, so start from the 3 × 3 cell the test expects.
+  cy.get('[aria-label="3 × 3"]').trigger('pointerenter')
   cy.get('[role="grid"]').focus().type(keys)
 }
 
