@@ -5,10 +5,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createAgent } from '@ui-sdk/vue/agent'
+import { Breadcrumbs } from './components/Breadcrumbs'
 import { Dialog } from './components/Dialog'
 import { Select } from './components/Select'
 import type { SelectOptionValue } from './components/Select/types'
 import { Switch } from './components/Switch'
+import { Password } from './components/Password'
+import { SidebarItem } from './components/Sidebar'
+import { SidebarRailItem } from './components/SidebarRail'
+import { Tag } from './components/Tag'
 
 const agent = createAgent()
 
@@ -109,5 +114,123 @@ describe('agent-ready pilot', () => {
     })
     expect(result.ok, result.error?.message).toBe(true)
     expect(state.deleted).toBe(true)
+  })
+
+  it('an agent can find and dismiss a Tag', async () => {
+    let dismissed = false
+    await mountPage(() =>
+      h(Tag, {
+        label: 'Design',
+        dismissible: true,
+        onDismiss: () => {
+          dismissed = true
+        },
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Remove Design is missing from the snapshot').toContain(
+      'Remove Design',
+    )
+
+    const result = await agent.act({
+      steps: [{ ref: 'Remove Design', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(dismissed).toBe(true)
+  })
+
+  it('an agent can find and reveal a Password', async () => {
+    const state = reactive({ value: 'secret' })
+    await mountPage(() =>
+      h(Password, {
+        label: 'API key',
+        modelValue: state.value,
+        'onUpdate:modelValue': (value: string | undefined) => {
+          state.value = value ?? ''
+        },
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Show password is missing from the snapshot').toContain(
+      'Show password',
+    )
+
+    const result = await agent.act({
+      steps: [{ ref: 'Show password', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(document.querySelector('input')?.type).toBe('text')
+  })
+
+  it('an agent can find and press a Breadcrumbs item', async () => {
+    let pressed = false
+    await mountPage(() =>
+      h(Breadcrumbs, {
+        items: [
+          {
+            label: 'Projects',
+            onClick: () => {
+              pressed = true
+            },
+          },
+          { label: 'Atlas' },
+        ],
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Projects is missing from the snapshot').toContain('Projects')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Projects', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(pressed).toBe(true)
+  })
+
+  it('an agent can find and press a SidebarItem', async () => {
+    let pressed = false
+    await mountPage(() =>
+      h(SidebarItem, {
+        label: 'Inbox',
+        icon: 'lucide-inbox',
+        onClick: () => {
+          pressed = true
+        },
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Inbox is missing from the snapshot').toContain('Inbox')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Inbox', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(pressed).toBe(true)
+  })
+
+  it('an agent can find and press a SidebarRailItem', async () => {
+    let pressed = false
+    await mountPage(() =>
+      h(SidebarRailItem, {
+        label: 'Search',
+        icon: 'lucide-search',
+        onClick: () => {
+          pressed = true
+        },
+      }),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Search is missing from the snapshot').toContain('Search')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Search', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(pressed).toBe(true)
   })
 })

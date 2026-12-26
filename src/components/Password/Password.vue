@@ -32,23 +32,29 @@
             <KeyboardShortcut combo="Mod+I" />
           </span>
         </template>
-        <button
+        <UiButton
           v-show="showEye"
           type="button"
           :aria-label="toggleLabel"
           :disabled="disabled"
-          class="grid size-5 place-items-center rounded-3 text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-7 disabled:pointer-events-none"
-          @pointerdown.prevent
           @click="toggle"
-          @keydown.meta.i.prevent="toggle"
-          @keydown.ctrl.i.prevent="toggle"
         >
-          <span
-            :class="show ? 'lucide-eye-off' : 'lucide-eye'"
-            class="size-3.5"
-            aria-hidden="true"
-          />
-        </button>
+          <template #render="{ props: part }">
+            <button
+              v-bind="part"
+              class="grid size-5 place-items-center rounded-3 text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-7 disabled:pointer-events-none"
+              @pointerdown.prevent
+              @keydown.meta.i.prevent="toggle"
+              @keydown.ctrl.i.prevent="toggle"
+            >
+              <span
+                :class="show ? 'lucide-eye-off' : 'lucide-eye'"
+                class="size-3.5"
+                aria-hidden="true"
+              />
+            </button>
+          </template>
+        </UiButton>
       </Tooltip>
     </template>
   </TextInput>
@@ -61,6 +67,7 @@ import Tooltip from '../Tooltip/Tooltip.vue'
 import type { PasswordProps } from './types'
 import type { TextInputExposed } from '../TextInput/types'
 import { computed, ref } from 'vue'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 
 withDefaults(defineProps<PasswordProps>(), {
   size: 'sm',
