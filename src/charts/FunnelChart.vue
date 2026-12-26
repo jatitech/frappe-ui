@@ -89,16 +89,11 @@
         <!-- One hit area per column, over the whole height: the reader points at
              a stage, not at the few pixels its shape happens to occupy. -->
         <div class="absolute inset-0 grid" :style="gridStyle">
-          <button
+          <UiButton
             v-for="stage in stages"
             :key="stage.index"
             type="button"
             :aria-label="`${stage.label}, ${formatMeasure(stage.value)}`"
-            @mouseenter="hover(stage, $event)"
-            @mousemove="track($event)"
-            @mouseleave="clearHover"
-            @focus="focusStage(stage, $event)"
-            @blur="clearHover"
             @click="
               emit('select', {
                 name: stage.name,
@@ -107,7 +102,18 @@
                 row: stage.row,
               })
             "
-          />
+          >
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                @mouseenter="hover(stage, $event)"
+                @mousemove="track($event)"
+                @mouseleave="clearHover"
+                @focus="focusStage(stage, $event)"
+                @blur="clearHover"
+              />
+            </template>
+          </UiButton>
         </div>
       </div>
 
@@ -168,6 +174,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, reactive, ref } from 'vue'
 import { formatPercent, formatValue } from './format'
 import { buildFunnelStages, funnelShapes } from './funnelGeometry'

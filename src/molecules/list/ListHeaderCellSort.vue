@@ -13,49 +13,53 @@
          back via `direction`. The cell renders only the behavioral chrome —
          real button, aria-sort, tooltip, sort-indicator reveal. -->
     <Tooltip :text="tooltipText" :disabled="!tooltipText">
-      <button
-        ref="button"
-        type="button"
-        class="group inline-flex h-7 min-w-0 items-center gap-1 rounded-4 text-sm-medium leading-tighter text-ink-gray-5 transition-colors"
-        @click="emit('click', $event)"
-      >
-        <!-- End-aligned: the glyph leads so the label stays flush with the
+      <UiButton type="button" @click="emit('click', $event)">
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            ref="button"
+            class="group inline-flex h-7 min-w-0 items-center gap-1 rounded-4 text-sm-medium leading-tighter text-ink-gray-5 transition-colors"
+          >
+            <!-- End-aligned: the glyph leads so the label stays flush with the
              column's right edge (aligned with the values below). A trailing
              glyph would reserve space and push the label off the edge. -->
-        <span
-          v-if="isEnd"
-          class="shrink-0"
-          :class="sortIndicatorRevealClass"
-          aria-hidden="true"
-        >
-          <slot name="sort-indicator" :direction="direction ?? null">
-            <span class="block size-3.5" :class="defaultArrowClass" />
-          </slot>
-        </span>
-        <span v-if="$slots.prefix" class="shrink-0">
-          <slot name="prefix" :direction="direction ?? null" />
-        </span>
-        <span class="truncate leading-tighter"><slot /></span>
-        <!-- A built-in arrow derived from `direction` by default, so the common
+            <span
+              v-if="isEnd"
+              class="shrink-0"
+              :class="sortIndicatorRevealClass"
+              aria-hidden="true"
+            >
+              <slot name="sort-indicator" :direction="direction ?? null">
+                <span class="block size-3.5" :class="defaultArrowClass" />
+              </slot>
+            </span>
+            <span v-if="$slots.prefix" class="shrink-0">
+              <slot name="prefix" :direction="direction ?? null" />
+            </span>
+            <span class="truncate leading-tighter"><slot /></span>
+            <!-- A built-in arrow derived from `direction` by default, so the common
              case needs no glyph wiring; supply #sort-indicator to override. The cell
              owns the reveal: an inactive column's glyph shows on hover. -->
-        <span
-          v-if="!isEnd"
-          class="shrink-0"
-          :class="sortIndicatorRevealClass"
-          aria-hidden="true"
-        >
-          <slot name="sort-indicator" :direction="direction ?? null">
-            <span class="block size-3.5" :class="defaultArrowClass" />
-          </slot>
-        </span>
-      </button>
+            <span
+              v-if="!isEnd"
+              class="shrink-0"
+              :class="sortIndicatorRevealClass"
+              aria-hidden="true"
+            >
+              <slot name="sort-indicator" :direction="direction ?? null">
+                <span class="block size-3.5" :class="defaultArrowClass" />
+              </slot>
+            </span>
+          </button>
+        </template>
+      </UiButton>
     </Tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { Tooltip } from '../../components/Tooltip'
 import type { ListHeaderCellSortProps } from './types'
 
@@ -91,9 +95,7 @@ defineSlots<{
    * by default. Provide this to override (e.g. a custom lucide span). The cell
    * owns the reveal: an inactive column's glyph shows on hover.
    */
-  'sort-indicator'?: (props: {
-    direction: 'asc' | 'desc' | null
-  }) => unknown
+  'sort-indicator'?: (props: { direction: 'asc' | 'desc' | null }) => unknown
 }>()
 
 // The label is slot content, so the tooltip reads the rendered text.

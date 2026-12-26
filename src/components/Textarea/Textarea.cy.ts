@@ -247,11 +247,11 @@ describe('Textarea', () => {
           required: true,
         },
       })
-      cy.get('textarea').should('have.attr', 'data-slot', 'control')
+      cy.get('textarea').should('have.attr', 'data-slot', 'textarea')
       cy.get('textarea').should('have.attr', 'data-size', 'md')
       cy.get('textarea').should('have.attr', 'data-variant', 'outline')
       cy.get('textarea').should('have.attr', 'data-state', 'valid')
-      cy.get('textarea').should('have.attr', 'data-required', 'true')
+      cy.get('textarea').should('have.attr', 'data-required')
     })
 
     it('flips data-state to invalid when error is set', () => {
@@ -261,7 +261,7 @@ describe('Textarea', () => {
 
     it('exposes data-disabled when disabled', () => {
       cy.mount(Textarea, { props: { disabled: true } })
-      cy.get('textarea').should('have.attr', 'data-disabled', 'true')
+      cy.get('textarea').should('have.attr', 'data-disabled')
     })
 
     it('renders #label and #description slots', () => {

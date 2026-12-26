@@ -10,6 +10,7 @@ import {
   type VNode,
 } from 'vue'
 import { RouterLink } from 'vue-router'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import Spinner from '../Spinner/Spinner.vue'
 import TooltipRoot from '../Tooltip/TooltipRoot.vue'
 import { warnUnsupportedIconString } from '../../utils/iconString'
@@ -373,10 +374,18 @@ export default defineComponent({
         'aria-label': accessibleName(),
         'aria-busy': props.loading || undefined,
       }
-      const button =
-        typeof is === 'string'
-          ? h(is, mergedProps, children)
-          : h(is, mergedProps, { default: () => children })
+      const button = h(
+        UiButton,
+        { ...restAttrs, disabled: isDisabled.value, type: props.type },
+        {
+          render: ({ props: partProps }: { props: Record<string, unknown> }) =>
+            h(
+              is,
+              { ...partProps, ...mergedProps },
+              typeof is === 'string' ? children : { default: () => children },
+            ),
+        },
+      )
 
       if (!hasTooltip.value) return button
 

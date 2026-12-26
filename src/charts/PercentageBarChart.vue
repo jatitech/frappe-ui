@@ -37,27 +37,33 @@
                less than 1 leave part of the track empty. The floor keeps a
                sliver of a share on the track, so its legend entry points at
                something. -->
-          <button
+          <UiButton
             v-for="slice in drawn"
             :key="slice.name"
             type="button"
-            class="h-full min-w-1 overflow-hidden rounded-1 transition-opacity focus-visible:focus-ring motion-reduce:transition-none"
-            :style="{
-              flex: `${slice.percent} 1 0`,
-              backgroundColor: slice.color,
-              opacity:
-                highlighted && highlighted !== slice.name
-                  ? BLUR_OPACITY
-                  : undefined,
-            }"
             :aria-label="sliceLabel(slice)"
-            @mouseenter="hover(slice, $event)"
-            @mousemove="track($event)"
-            @mouseleave="clearHover"
-            @focus="focusSlice(slice, $event)"
-            @blur="clearHover"
             @click="emit('select', sliceEvent(slice))"
-          />
+          >
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                class="h-full min-w-1 overflow-hidden rounded-1 transition-opacity focus-visible:focus-ring motion-reduce:transition-none"
+                :style="{
+                  flex: `${slice.percent} 1 0`,
+                  backgroundColor: slice.color,
+                  opacity:
+                    highlighted && highlighted !== slice.name
+                      ? BLUR_OPACITY
+                      : undefined,
+                }"
+                @mouseenter="hover(slice, $event)"
+                @mousemove="track($event)"
+                @mouseleave="clearHover"
+                @focus="focusSlice(slice, $event)"
+                @blur="clearHover"
+              />
+            </template>
+          </UiButton>
         </div>
       </div>
 
@@ -86,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, reactive, ref, watch } from 'vue'
 import { BLUR_OPACITY } from './axisChartCommon'
 import { formatPercent, formatValue } from './format'

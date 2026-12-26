@@ -60,26 +60,29 @@
           </span>
           <slot name="suffix" :item="item" />
         </a>
-        <button
-          v-else
-          @click="item.onClick?.($event)"
-          :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
-          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
-          :class="[
-            i == crumbs.length - 1
-              ? 'min-w-0 text-ink-gray-9'
-              : 'text-ink-gray-5 hover:text-ink-gray-7',
-          ]"
-        >
-          <slot name="prefix" :item="item" />
-          <span
-            :class="i == crumbs.length - 1 && 'min-w-0 truncate'"
-            :title="i == crumbs.length - 1 ? item.label : undefined"
-          >
-            {{ item.label }}
-          </span>
-          <slot name="suffix" :item="item" />
-        </button>
+        <UiButton v-else @click="item.onClick?.($event)">
+          <template #render="{ props: part }">
+            <button
+              v-bind="part"
+              :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
+              class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
+              :class="[
+                i == crumbs.length - 1
+                  ? 'min-w-0 text-ink-gray-9'
+                  : 'text-ink-gray-5 hover:text-ink-gray-7',
+              ]"
+            >
+              <slot name="prefix" :item="item" />
+              <span
+                :class="i == crumbs.length - 1 && 'min-w-0 truncate'"
+                :title="i == crumbs.length - 1 ? item.label : undefined"
+              >
+                {{ item.label }}
+              </span>
+              <slot name="suffix" :item="item" />
+            </button>
+          </template>
+        </UiButton>
         <span
           v-if="i != crumbs.length - 1"
           class="mx-0.5 text-base text-ink-gray-4"
@@ -96,6 +99,7 @@
 import { useRouter } from 'vue-router'
 import { Dropdown } from '../Dropdown'
 import { Button } from '../Button'
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import type { BreadcrumbsProps } from './types'
 import { safeHref } from '../../utils/url-safety'
 import { ref, computed, nextTick, useTemplateRef } from 'vue'

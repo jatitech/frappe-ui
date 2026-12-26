@@ -2,15 +2,21 @@
   <div
     class="relative aspect-square w-full h-full overflow-hidden group rounded-4 bg-surface-gray-1"
   >
-    <button
+    <UiButton
       v-if="item.status !== 'uploading'"
       type="button"
-      class="absolute top-1 end-1 z-10 rounded-4 bg-black/65 p-1 transition-opacity opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus:opacity-100"
       aria-label="Remove image"
       @click.stop="$emit('remove')"
     >
-      <span class="lucide-x size-4 text-ink-gray-4 hover:text-ink-base" />
-    </button>
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          class="absolute top-1 end-1 z-10 rounded-4 bg-black/65 p-1 transition-opacity opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus:opacity-100"
+        >
+          <span class="lucide-x size-4 text-ink-gray-4 hover:text-ink-base" />
+        </button>
+      </template>
+    </UiButton>
 
     <!-- Unsupported preview (HEIC/HEIF): filename placeholder -->
     <div
@@ -102,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import Button from '#components/Button/Button.vue'
 import UploadProgressIndicator from '#molecules/editor/components/UploadProgressIndicator.vue'

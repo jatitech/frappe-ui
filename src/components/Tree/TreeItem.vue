@@ -37,30 +37,36 @@
 
       <!-- Default node rendering -->
       <template v-else>
-        <button
+        <UiButton
           v-if="hasChildren"
           type="button"
-          data-slot="toggle"
-          :data-state="expanded ? 'expanded' : 'collapsed'"
-          class="flex size-5 shrink-0 items-center justify-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-3"
           :aria-label="expanded ? 'Collapse' : 'Expand'"
-          tabindex="-1"
           @click.stop="ctx.toggle(node)"
         >
-          <svg
-            class="size-3.5 transition-transform duration-150 motion-reduce:transition-none"
-            :class="expanded ? 'rotate-90' : 'rtl:rotate-180'"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
+          <template #render="{ props: part }">
+            <button
+              v-bind="part"
+              data-slot="toggle"
+              :data-state="expanded ? 'expanded' : 'collapsed'"
+              class="flex size-5 shrink-0 items-center justify-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-3"
+              tabindex="-1"
+            >
+              <svg
+                class="size-3.5 transition-transform duration-150 motion-reduce:transition-none"
+                :class="expanded ? 'rotate-90' : 'rtl:rotate-180'"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </template>
+        </UiButton>
         <span v-else class="size-5 shrink-0" aria-hidden="true" />
 
         <slot name="item-prefix" v-bind="itemSlotProps" />
@@ -104,6 +110,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { TreeContextKey, type TreeNode, type TreeNodeSlotProps } from './types'
 

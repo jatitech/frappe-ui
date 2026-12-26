@@ -39,28 +39,33 @@
       <SidebarRailItemBadge :count="badge" :variant="badgeStyle" />
     </component>
 
-    <button
+    <UiButton
       v-else
-      type="button"
       v-bind="$attrs"
-      data-slot="sidebar-rail-item"
-      :data-variant="variant"
-      :data-state="resolvedActive ? 'active' : 'inactive'"
       :aria-label="ariaLabel"
-      :aria-current="resolvedActive ? 'page' : undefined"
-      :class="cellClasses"
       @click="emit('click', $event)"
     >
-      <span
-        v-if="showIndicator"
-        data-slot="sidebar-rail-item-indicator"
-        aria-hidden="true"
-        :class="indicatorClasses"
-        class="absolute top-1/2 h-7 w-1 -translate-y-1/2 bg-surface-gray-8"
-      />
-      <slot><Icon :icon="icon" class="size-4" /></slot>
-      <SidebarRailItemBadge :count="badge" :variant="badgeStyle" />
-    </button>
+      <template #render="{ props: part }">
+        <button
+          v-bind="part"
+          data-slot="sidebar-rail-item"
+          :data-variant="variant"
+          :data-state="resolvedActive ? 'active' : 'inactive'"
+          :aria-current="resolvedActive ? 'page' : undefined"
+          :class="cellClasses"
+        >
+          <span
+            v-if="showIndicator"
+            data-slot="sidebar-rail-item-indicator"
+            aria-hidden="true"
+            :class="indicatorClasses"
+            class="absolute top-1/2 h-7 w-1 -translate-y-1/2 bg-surface-gray-8"
+          />
+          <slot><Icon :icon="icon" class="size-4" /></slot>
+          <SidebarRailItemBadge :count="badge" :variant="badgeStyle" />
+        </button>
+      </template>
+    </UiButton>
 
     <template #content>
       <div class="leading-relaxed">
@@ -74,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, inject } from 'vue'
 import Icon from '../Icon/Icon.vue'
 import { useNavLink } from '../shared/navLink'
