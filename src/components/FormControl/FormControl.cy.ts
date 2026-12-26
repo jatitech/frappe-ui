@@ -300,7 +300,9 @@ describe('FormControl', () => {
         })
 
         cy.focused().should('exist')
-        cy.get('[data-slot="control"], [data-slot="input"], [data-slot="select-trigger"]')
+        cy.get(
+          '[data-slot="control"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]',
+        )
           .filter(':focus')
           .should('have.length', 1)
       })

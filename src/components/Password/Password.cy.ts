@@ -67,7 +67,7 @@ describe('Password', () => {
     cy.mount(Password, { props: { disabled: true } })
     cy.get('input')
       .should('be.disabled')
-      .and('have.attr', 'data-disabled', 'true')
+      .and('have.attr', 'data-disabled')
   })
 
   it('exposes focus() and inputElement', () => {

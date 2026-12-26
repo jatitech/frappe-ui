@@ -15,25 +15,28 @@
         <slot name="label" v-bind="slotProps" />
       </template>
     </InputLabel>
-    <textarea
+    <UiTextarea
       ref="textareaRef"
       :placeholder="placeholder"
       :class="[inputClasses, hasLabeling ? null : (attrs.class as any)]"
       :style="hasLabeling ? null : (attrs.style as any)"
       :disabled="disabled"
       :id="inputId"
-      :value="modelValue"
       :rows="rows"
       :required="required"
       :aria-required="required || undefined"
       :aria-invalid="hasError || undefined"
       :aria-errormessage="hasError ? errorMessageId : undefined"
       :aria-describedby="describedBy"
-      data-slot="control"
       v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
-      @input="handleChange"
-      @change="handleChange"
-    />
+    >
+      <template #render="{ props: part }">
+        <textarea
+          v-bind="{ ...part, 'data-slot': attrs['data-slot'] ?? 'textarea' }"
+          @input="emitChange(($event.target as HTMLTextAreaElement).value)"
+        />
+      </template>
+    </UiTextarea>
     <InputDescription
       v-if="showDescription || $slots.description"
       :id="descriptionId"
@@ -46,7 +49,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, onMounted, ref, useAttrs, watch } from 'vue'
+import { Textarea as UiTextarea } from '@ui-sdk/vue/textarea'
 import type { StyleValue } from 'vue'
 import debounce from '../../utils/debounce'
 import { resolvePropValue } from '../../utils/resolvePropValue'
@@ -91,7 +95,7 @@ const paddingClassMap: Record<InputSize, string[]> = {
 const emit = defineEmits<TextareaEmits>()
 const attrs = useAttrs()
 const slots = useReactiveSlots<typeof declaredSlots>()
-const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const textareaRef = ref<{ $el: HTMLTextAreaElement } | null>(null)
 
 const declaredSlots = defineSlots<{
   /** Overrides the rendered label content. Receives `{ required }`. */
@@ -187,12 +191,17 @@ if (props.debounce) {
   emitChange = debounce(emitChange, props.debounce)
 }
 
-let handleChange = (e: Event) => {
-  emitChange((e.target as HTMLInputElement).value)
+// The ui-sdk textarea takes no default value, so the DOM value is set here.
+function syncValue() {
+  const el = textareaRef.value?.$el
+  const value = String(props.modelValue ?? '')
+  if (el && el.value !== value) el.value = value
 }
+onMounted(syncValue)
+watch(() => props.modelValue, syncValue)
 
 function focus(options?: FocusOptions) {
-  textareaRef.value?.focus(options)
+  textareaRef.value?.$el.focus(options)
 }
 
 // A getter rather than `computed(...)`: see TextInput.vue's defineExpose for
@@ -201,7 +210,7 @@ defineExpose<TextInputExposed<HTMLTextAreaElement>>({
   /** Moves focus to the textarea. */
   focus,
   get inputElement() {
-    return textareaRef.value
+    return textareaRef.value?.$el ?? null
   },
 })
 </script>

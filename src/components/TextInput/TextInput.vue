@@ -44,10 +44,15 @@
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
         autocomplete="off"
-        :data-slot="attrs['data-slot'] ?? 'input'"
         v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
-        @value-change="emitChange"
-      />
+      >
+        <template #render="{ props: part }">
+          <input
+            v-bind="{ ...part, 'data-slot': attrs['data-slot'] ?? 'input' }"
+            @input="emitChange(($event.target as HTMLInputElement).value)"
+          />
+        </template>
+      </Input>
       <div
         :class="[
           'absolute inset-y-0 end-0 flex items-center',
