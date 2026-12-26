@@ -79,7 +79,7 @@ describe('Switch', () => {
       },
     })
 
-    // Enter is handled by reka's own keydown listener.
+    // Enter is handled by Switch's own keydown listener.
     cy.get('[role="switch"]').focus().trigger('keydown', { key: 'Enter' })
     cy.get('@onUpdate').should('have.been.calledWith', true)
 

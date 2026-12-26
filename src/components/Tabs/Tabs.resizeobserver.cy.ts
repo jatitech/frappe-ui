@@ -9,18 +9,9 @@ import TabPanel from './TabPanel.vue'
 //
 // #801 reported an uncaught `TypeError: Failed to execute 'observe' on
 // 'ResizeObserver': parameter 1 is not of type 'Element'` on every Tabs mount.
-// It originates in reka's TabsIndicator, which observes a computed array:
-//
-//   useResizeObserver(computed(() => [context.tabsList.value, ...tabs.value]), cb)
-//
-// Whether that is safe depends entirely on which @vueuse/core copy reka
-// resolves. @vueuse/core 10.x tests `Array.isArray(target)` against the raw
-// (still-wrapped) ComputedRef, so it never unwraps the array and hands the
-// whole Array to `observe()` — which throws. 14.x calls `toValue(target)`
-// first and observes each element individually, which is safe. reka-ui
-// declares `@vueuse/core: ^14.1.0`, so it cannot resolve a 10.x copy by
-// semver; this spec is what fails if that ever stops being true (a
-// `resolve.dedupe: ['@vueuse/core']`, an override, or a loosened reka range).
+// The sliding indicator observes the tablist and every tab, and an array of
+// elements had reached `observe()` whole. ui-sdk's indicator now calls
+// `observe()` once per element; this spec fails if that ever stops being true.
 //
 // This runs in a REAL browser against the REAL ResizeObserver — jsdom has no
 // ResizeObserver at all, so a jsdom stub cannot reproduce or refute this. The
@@ -33,10 +24,7 @@ import TabPanel from './TabPanel.vue'
 // AUT window. Keeping that patch in its own file bounds the blast radius to
 // five tests that expect it, instead of having it wrap every observer in the
 // 40-test Tabs suite — including Breadcrumbs-style overflow observers pulled
-// in by other harnesses. It also lets this spec be re-run on its own against
-// a deliberately altered dependency resolution (see the version matrix in
-// #1058) without dragging the whole Tabs suite through a slow, unbundled
-// dev-server build.
+// in by other harnesses.
 // ---------------------------------------------------------------------------
 
 type Observed = { isElement: boolean; described: string }
@@ -101,9 +89,8 @@ describe('Tabs — ResizeObserver target types (#801 / #1045)', () => {
         'every ResizeObserver target is a real Element',
       ).to.deep.equal([])
 
-      // Non-vacuity: reka observes the tablist plus every [role=tab]. If a
-      // 10.x-style copy collapsed them into one un-unwrapped Array, this
-      // would be 1 (and would already have failed the Element check above).
+      // Non-vacuity: ui-sdk observes the tablist plus every [role=tab], so an
+      // indicator that observed nothing would fail here.
       expect(
         observed.length,
         'observer saw the tablist and each tab individually',
@@ -202,9 +189,9 @@ describe('Tabs — ResizeObserver target types (#801 / #1045)', () => {
     })
     cy.mount(Harness)
     // Self-check that this scenario is actually vertical — `vertical` is the
-    // public prop (`types.ts`), and reka's `updateIndicatorStyle` branches on
-    // orientation (offsetWidth/Left vs offsetHeight/Top), so without this the
-    // case silently degrades into a duplicate of the teleport test above.
+    // public prop (`types.ts`), and the indicator's classes branch on
+    // orientation (width/left vs height/top), so without this the case
+    // silently degrades into a duplicate of the teleport test above.
     cy.get('[role=dialog] [role=tablist]').should(
       'have.attr',
       'aria-orientation',

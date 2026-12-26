@@ -46,7 +46,7 @@ describe('Slider', () => {
   })
 
   it('names and describes the control from the slots alone', () => {
-    // reka renders a div for the root, so a native `label for=` never names it.
+    // The root is a div, so a native `label for=` never names it.
     // Without the slot getters the slots left it anonymous.
     cy.mount(Slider, {
       props: { modelValue: [25] },
@@ -220,7 +220,7 @@ describe('Slider', () => {
       .should('have.attr', 'aria-label', 'Budget maximum')
   })
 
-  it('leaves an unnamed range to reka own qualifiers', () => {
+  it('names an unnamed range Minimum and Maximum', () => {
     cy.mount(Slider, { props: { modelValue: [20, 80] } })
     cy.get('[role="slider"]').should('have.length', 2)
     cy.get('[role="slider"]')
@@ -271,7 +271,7 @@ describe('Slider', () => {
     })
     cy.get('#sl-hidden').should('have.attr', 'aria-hidden', 'true')
     cy.get('[role="slider"]').should('not.have.attr', 'aria-hidden')
-    // reka keeps `tabindex="0"` on every thumb, so hiding the root alone would
+    // Every thumb holds a focusable range input, so hiding the root alone would
     // leave focus landing inside a subtree screen readers cannot see.
     cy.get('#sl-hidden').should('have.attr', 'inert')
     cy.get('[role="slider"]').then(($thumb) => {
@@ -406,7 +406,7 @@ describe('Slider', () => {
     })
     cy.get('#sl-disabled').should('have.attr', 'aria-disabled', 'true')
     cy.get('#sl-disabled').should('have.attr', 'data-disabled', '')
-    // reka leaves the thumb without one, and the thumb is the control.
+    // ui-sdk sets only `disabled` on the range input, and that is the control.
     cy.get('[role="slider"]').should('have.attr', 'aria-disabled', 'true')
   })
 

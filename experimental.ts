@@ -56,7 +56,7 @@ export type {
 } from './src/components/shared/picker/types'
 // ThemeSwitcher. Moved out of root (#1094) — `Select` bound to
 // `useColorScheme()` is the replacement, and it replaces the behavior rather
-// than the markup: this renders a reka-ui `RadioGroupRoot` of preview cards.
+// than the markup: this renders a `RadioGroup` of preview cards.
 // Parked here, unstable and still deprecated, while apps migrate.
 export * from './experimental/ThemeSwitcher'
 // Sprite icon trio. Moved out of `frappe-ui/icons` (#904) as a parking spot

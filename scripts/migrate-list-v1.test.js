@@ -58,7 +58,7 @@ import { ListRow } from 'frappe-ui/list'
     expect(migrated).toContain('data-[selected]:font-bold')
   })
 
-  it('leaves app-authored div hooks and reka state selectors alone', () => {
+  it('leaves app-authored div hooks and other state selectors alone', () => {
     const source = `<div :data-active="active" />
 <Menu class="data-[state=selected]:font-bold" />
 const row = document.querySelector('[data-active=true]')`

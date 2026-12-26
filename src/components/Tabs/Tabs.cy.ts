@@ -546,8 +546,7 @@ describe('Tabs', () => {
     cy.mount(Harness, { global: { plugins: [router] } })
 
     // Assert the root's own selection (which drives the active styling), not
-    // just reka's aria-selected — reka falls back to uncontrolled state when
-    // the model is undefined, so aria-selected flips either way.
+    // just the aria-selected that ui-sdk sets from the value it is given.
     cy.contains('[role=tab]', 'Drafts').click()
     cy.contains('[role=tab]', 'Drafts')
       .find('[data-state]')
@@ -1070,16 +1069,17 @@ describe('Tabs', () => {
   }
 
   it('slides the subtle pill onto the selected trigger', () => {
-    // The pill sits in a clip layer, so reka positions it from a containing
-    // block that is not the tablist. The layer's box matches the tablist's
-    // padding box, but a drift there would be invisible without this.
+    // ui-sdk measures the pill's offsets from the tablist, but the pill sits
+    // in a clip layer, so its containing block is not the tablist. The layer's
+    // box matches the tablist's padding box, but a drift there would be
+    // invisible without this.
     cy.mount(Tabs, { props: { tabs: shiftTabs, variant: 'subtle' } })
 
     cy.get('[role=tab]').eq(2).click()
     cy.get('[role=tab]').eq(2).should('have.attr', 'aria-selected', 'true')
 
     // Retries until the 200ms slide settles. The indicator covers the
-    // trigger's box (reka measures integer offsets, so allow 1px).
+    // trigger's box (allow 1px for rounding).
     cy.get('[role=tablist]').should(($list) => {
       const indicator = $list[0].querySelector<HTMLElement>(
         '[data-slot="tab-indicator"]',
@@ -1105,7 +1105,7 @@ describe('Tabs', () => {
     cy.get('[role=tab]').eq(2).should('have.attr', 'aria-selected', 'true')
 
     // Retries until the 200ms slide settles. The indicator covers the
-    // trigger's box (reka measures integer offsets, so allow 1px).
+    // trigger's box (allow 1px for rounding).
     cy.get('[role=tablist]').should(($list) => {
       const indicator = $list[0].querySelector<HTMLElement>(
         ':scope > [aria-hidden="true"]',
@@ -1163,11 +1163,11 @@ describe('Tabs', () => {
 
   it('does not let the keyboard select while nothing matches the route', () => {
     // An all-route list on a URL matching no trigger: `selected` is
-    // undefined, which reka reads as uncontrolled and then drives its own
-    // selection. Space commits under manual activation without following the
+    // undefined, which ui-sdk would read as uncontrolled and then drive its
+    // own selection. Space commits under manual activation without following the
     // link, so it would flip `aria-selected` on a trigger whose Pill stays
-    // inactive, and it would stick until a route matched. The root hands reka
-    // a value no trigger carries instead.
+    // inactive, and it would stick until a route matched. The root hands
+    // ui-sdk `null` instead.
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -1268,9 +1268,9 @@ describe('Tabs', () => {
   })
 
   it('keeps activation manual for composed route triggers', () => {
-    // Composed triggers register after the root renders, and reka reads the
-    // activation mode before that. The root reads the slot's own vnodes
-    // instead, so a hand-written route list behaves like a `tabs` one.
+    // Composed triggers register after the root renders, too late to decide the
+    // activation mode. The root reads the slot's own vnodes instead, so a
+    // hand-written route list behaves like a `tabs` one.
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [

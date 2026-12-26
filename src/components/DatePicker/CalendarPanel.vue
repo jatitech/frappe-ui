@@ -289,7 +289,7 @@ watch(
   },
 )
 
-// ── Roving tabindex (Reka Calendar pattern) ──────────────────────────────────
+// ── Roving tabindex ──────────────────────────────────────────────────────────
 // The focused date is *controlled* — the parent owns the value and feeds it
 // in via `props.focusedDate`. Arrow keys compute a target, emit
 // `update:focusedDate`, and a watch on the prop drives the actual DOM focus.
@@ -377,8 +377,7 @@ function focusWeekEdge(week: CalendarPanelCell[], direction: 1 | -1) {
 
 function shiftFocus(target: Dayjs, dir: 1 | -1, retried = false, steps = 0) {
   // Bounds check first — if the target is outside [min, max], the arrow
-  // press is a no-op rather than trying to navigate into nothing. Matches
-  // Reka's CalendarCellTrigger behavior.
+  // press is a no-op rather than trying to navigate into nothing.
   if (props.min && target.isBefore(props.min, 'day')) return
   if (props.max && target.isAfter(props.max, 'day')) return
   if (steps > MAX_SKIP_DISABLED_STEPS) return
