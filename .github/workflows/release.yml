@@ -79,12 +79,23 @@ jobs:
       # GitHub does not start checks on its own for a PR that GITHUB_TOKEN
       # opens. Approve them on the PR.
       - uses: changesets/action@3841a0683d3cfa6dae0f9bb335290003010fe3f0 # v1.9.0
+        id: changesets
         with:
           version: yarn version-packages
           commit: 'chore(release): version packages'
           title: 'chore(release): version packages'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      # The action takes only a fixed title. It leaves the release branch checked
+      # out, so package.json has the new version.
+      - name: Put the version in the PR title
+        if: steps.changesets.outputs.pullRequestNumber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.changesets.outputs.pullRequestNumber }}
+        run: |
+          gh pr edit "$PR" --title "chore(release): v$(jq -r .version package.json)"
 
   release:
     name: GitHub release
