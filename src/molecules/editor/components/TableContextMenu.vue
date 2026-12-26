@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { Editor } from '../useEditor'
 import type { CommandMenuItem, MenuItem } from '../menu'
@@ -70,8 +71,9 @@ const menuEl = useTemplateRef<HTMLElement>('menu')
 
 function focusables(): HTMLButtonElement[] {
   return Array.from(
-    menuEl.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ??
-      [],
+    menuEl.value?.querySelectorAll<HTMLButtonElement>(
+      'button:not(:disabled)',
+    ) ?? [],
   )
 }
 
@@ -118,27 +120,33 @@ function onKeydown(event: KeyboardEvent) {
         class="my-1 h-px bg-surface-gray-2"
         aria-hidden="true"
       />
-      <button
+      <UiButton
         v-else-if="isCommand(item)"
         type="button"
-        :role="item.isActive ? 'menuitemcheckbox' : 'menuitem'"
-        :aria-checked="item.isActive ? isChecked(item) : undefined"
-        class="flex w-full items-center gap-2 rounded-4 px-2 py-1.5 text-start text-ink-gray-8 hover:bg-surface-gray-3 focus-visible:bg-surface-gray-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="disabled(item)"
         @click="run(item, $event)"
       >
-        <span
-          v-if="typeof item.icon === 'string'"
-          :class="['size-4 shrink-0', item.icon]"
-          aria-hidden="true"
-        />
-        <span>{{ labelOf(item) }}</span>
-        <span
-          v-if="isChecked(item)"
-          class="lucide-check ms-auto size-4 shrink-0"
-          aria-hidden="true"
-        />
-      </button>
+        <template #render="{ props: part }">
+          <button
+            v-bind="part"
+            :role="item.isActive ? 'menuitemcheckbox' : 'menuitem'"
+            :aria-checked="item.isActive ? isChecked(item) : undefined"
+            class="flex w-full items-center gap-2 rounded-4 px-2 py-1.5 text-start text-ink-gray-8 hover:bg-surface-gray-3 focus-visible:bg-surface-gray-3 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span
+              v-if="typeof item.icon === 'string'"
+              :class="['size-4 shrink-0', item.icon]"
+              aria-hidden="true"
+            />
+            <span>{{ labelOf(item) }}</span>
+            <span
+              v-if="isChecked(item)"
+              class="lucide-check ms-auto size-4 shrink-0"
+              aria-hidden="true"
+            />
+          </button>
+        </template>
+      </UiButton>
     </template>
   </div>
 </template>

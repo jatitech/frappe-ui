@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { ref, computed } from 'vue'
 import type { Node } from '@tiptap/pm/model'
 import Dropdown from '#components/Dropdown/Dropdown.vue'
@@ -126,15 +127,17 @@ const options = computed<DropdownOptions>(() => [
   >
     <Dropdown v-model:open="menuOpen" :options="options" align="end">
       <template #trigger>
-        <button
-          type="button"
-          :class="MEDIA_CHROME_BUTTON"
-          aria-label="Media options"
-          @click.stop
-          @pointerdown.stop
-        >
-          <span class="lucide-ellipsis size-4" aria-hidden="true" />
-        </button>
+        <UiButton type="button" aria-label="Media options" @click.stop>
+          <template #render="{ props: part }">
+            <button
+              v-bind="part"
+              :class="MEDIA_CHROME_BUTTON"
+              @pointerdown.stop
+            >
+              <span class="lucide-ellipsis size-4" aria-hidden="true" />
+            </button>
+          </template>
+        </UiButton>
       </template>
     </Dropdown>
   </div>

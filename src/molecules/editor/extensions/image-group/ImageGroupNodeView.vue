@@ -16,11 +16,15 @@
         @pointerdown.prevent.stop
       >
         <Tooltip text="Edit gallery" class="h-5">
-          <button type="button" aria-label="Edit gallery" @click.stop="edit">
-            <span
-              class="lucide-pencil size-4 text-ink-gray-4 hover:text-ink-base"
-            />
-          </button>
+          <UiButton type="button" aria-label="Edit gallery" @click.stop="edit">
+            <template #render="{ props: part }">
+              <button v-bind="part">
+                <span
+                  class="lucide-pencil size-4 text-ink-gray-4 hover:text-ink-base"
+                />
+              </button>
+            </template>
+          </UiButton>
         </Tooltip>
         <span class="h-4 w-px bg-white/25" aria-hidden="true" />
         <Tooltip
@@ -29,16 +33,22 @@
           :text="`${n} columns`"
           class="h-5"
         >
-          <button
+          <UiButton
             type="button"
-            class="px-0.5 text-xs-medium tabular-nums hover:text-ink-base"
-            :class="columns === n ? 'text-ink-base' : 'text-ink-gray-4'"
             :aria-label="`${n} columns`"
-            :aria-pressed="columns === n"
             @click.stop="setColumns(n)"
           >
-            {{ n }}
-          </button>
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                class="px-0.5 text-xs-medium tabular-nums hover:text-ink-base"
+                :class="columns === n ? 'text-ink-base' : 'text-ink-gray-4'"
+                :aria-pressed="columns === n"
+              >
+                {{ n }}
+              </button>
+            </template>
+          </UiButton>
         </Tooltip>
       </div>
 
@@ -48,17 +58,23 @@
           :key="(img.attrs.uploadId ?? img.attrs.src) + '-' + idx"
           class="relative aspect-square w-full h-full overflow-hidden rounded-4 bg-surface-gray-1 group"
         >
-          <button
+          <UiButton
             v-if="isEditable && selected"
             type="button"
-            class="absolute top-1 end-1 z-10 rounded-4 bg-black/65 p-1 transition-opacity opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus:opacity-100"
             aria-label="Remove image"
             @click.stop="removeImage(idx)"
           >
-            <span
-              class="lucide-x size-4 text-ink-gray-4 hover:text-ink-base"
-            />
-          </button>
+            <template #render="{ props: part }">
+              <button
+                v-bind="part"
+                class="absolute top-1 end-1 z-10 rounded-4 bg-black/65 p-1 transition-opacity opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus:opacity-100"
+              >
+                <span
+                  class="lucide-x size-4 text-ink-gray-4 hover:text-ink-base"
+                />
+              </button>
+            </template>
+          </UiButton>
           <img
             v-if="!isEditable"
             :src="img.attrs.src"
@@ -108,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button as UiButton } from '@ui-sdk/vue/button'
 import { computed, ref, toRaw } from 'vue'
 import { NodeViewWrapper, type Editor } from '@tiptap/vue-3'
 import type { NodeViewProps } from '@tiptap/vue-3'
