@@ -72,10 +72,10 @@
   },
   {
     name: 'skipDelay',
-    description: 'Window in milliseconds during which moving to another trigger in this\ngroup opens its tooltip with no delay. Mirrors reka\'s\n`skipDelayDuration`.',
+    description: 'Has no effect. After a tooltip closes, the next one opens with no delay\nfor 400 milliseconds, on the whole page.',
     required: false,
     type: 'number',
-    default: '300'
+    deprecated: true
   },
   {
     name: 'disableHoverableContent',

@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     class="flex flex-col"
     :class="[containerClasses, attrs.class as any]"
     :style="attrs.style as any"
@@ -35,8 +36,8 @@
         </div>
       </div>
       <SwitchRoot
-        ref="switchRef"
         :id="inputId"
+        @keydown.enter.prevent="model = !model"
         v-model="model"
         :class="switchClasses"
         :disabled="props.disabled"
@@ -44,7 +45,6 @@
         :aria-invalid="hasError || undefined"
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
-        data-slot="control"
         v-bind="{ ...dataAttrs, ...controlAttrs }"
       >
         <SwitchThumb :class="switchCircleClasses" />
@@ -69,7 +69,7 @@
 
 <script lang="ts" setup>
 import { computed, ref, useAttrs } from 'vue'
-import { SwitchRoot, SwitchThumb } from 'reka-ui'
+import { Switch as SwitchRoot, SwitchThumb } from '@ui-sdk/vue/switch'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
@@ -90,9 +90,8 @@ const props = withDefaults(defineProps<SwitchProps>(), {
 
 const model = defineModel<boolean>({ default: false })
 const attrs = useAttrs()
-// reka-ui's SwitchRoot is a generic function component, so `InstanceType` does
-// not apply. The ref only needs `$el`, the rendered `<button>`.
-const switchRef = ref<{ $el: HTMLElement } | null>(null)
+// ui-sdk owns the switch's data-slot, so the focus target is found by its slot.
+const rootRef = ref<HTMLElement | null>(null)
 
 const controlAttrs = computed(() =>
   Object.fromEntries(
@@ -103,7 +102,7 @@ const controlAttrs = computed(() =>
 defineExpose<InputExposed>({
   /** Moves focus to the switch. */
   focus: (options?: FocusOptions) =>
-    switchRef.value?.$el?.focus(options),
+    rootRef.value?.querySelector<HTMLElement>('[data-slot="switch"]')?.focus(options),
 })
 const slots = useReactiveSlots<typeof declaredSlots>()
 
@@ -283,8 +282,8 @@ const containerClasses = computed(() => {
 const onContainerClick = (event: MouseEvent) => {
   if (!props.padded || props.disabled) return
   const target = event.target as HTMLElement
-  // The control toggles itself via reka-ui; ignore to avoid double toggling.
-  if (target.closest('[data-slot="control"]')) return
+  // The control toggles itself; ignore to avoid double toggling.
+  if (target.closest('[data-slot="switch"]')) return
   // The label activates the control via its `for` attribute; ignore to avoid double toggling.
   if (target.closest('[data-slot="label"]')) return
   model.value = !model.value

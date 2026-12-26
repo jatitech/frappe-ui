@@ -20,6 +20,8 @@ export interface TabsRootContext {
   /** Selection follows the router rather than the model. */
   routeMode: ComputedRef<boolean>
   orientation: ComputedRef<'horizontal' | 'vertical'>
+  /** Selects a value as a user would, and emits where a click does. */
+  select: (value: TabValue) => void
   /** Returns an unregister function. */
   register: (trigger: TabTriggerRegistration) => () => void
 }
@@ -34,6 +36,5 @@ export const tabsRootKey: InjectionKey<TabsRootContext> = Symbol(
   'frappe-ui-tabs-root',
 )
 
-export const tabListKey: InjectionKey<TabListContext> = Symbol(
-  'frappe-ui-tab-list',
-)
+export const tabListKey: InjectionKey<TabListContext> =
+  Symbol('frappe-ui-tab-list')

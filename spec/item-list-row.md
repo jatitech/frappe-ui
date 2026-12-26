@@ -119,7 +119,7 @@ container.
 identifies membership in a multi-selection, so both can be present at once.
 
 This contract is limited to `ListRowBase`. It does not change ItemListRow's
-runtime attributes or the reka-ui attributes rendered by the selection and menu
+runtime attributes or the ui-sdk attributes rendered by the selection and menu
 families.
 
 ## v1 stance

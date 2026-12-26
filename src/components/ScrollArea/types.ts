@@ -10,6 +10,12 @@ export interface ScrollAreaProps {
 export interface ScrollBarProps {
   /** Which axis this bar scrolls. */
   orientation?: 'vertical' | 'horizontal'
+  /** The scroll area's root, watched for pointer activity. */
+  scrollArea?: HTMLElement
+  /** The scrolling element, watched for scrolling. */
+  viewport?: HTMLElement
+  /** Idle delay (ms) before the thumb fades out. */
+  scrollHideDelay: number
 }
 
 export interface ScrollAreaExposed {

@@ -224,7 +224,8 @@ Four props place the popover:
 `start` and `end` are direction-aware and flip under `dir="rtl"`.
 
 `Select` is the exception. Its menu is item-aligned by default — anchored over
-the trigger so the selected row lands on the value, macOS-style. Setting `side`,
+the trigger so the selected row lands on the value, macOS-style. When nothing
+is selected, or the page has no room, it opens beside the trigger. Setting `side`,
 `align`, or `offset` switches it to ordinary placement below the trigger, and
 whichever of the three you left out falls back to the defaults above.
 `portalTo` applies in both modes. `'body'` is the fallback when neither the
@@ -249,15 +250,16 @@ without replacing anything:
 
 | Value | Element |
 | --- | --- |
-| `trigger` | the trigger |
+| `select-trigger` / `combobox-trigger` | the trigger |
 | `chevron` | the default trailing chevron |
-| `content` | the positioned popover |
+| `select-content` / `combobox-content` | the positioned popover |
+| `select-list` / `combobox-list` | the scrollable list |
 | `content-body` | the panel shell holding search, list, and footer |
 | `search` | the in-popover search row |
 | `input` | a search or trigger input |
 | `group` | a group of options |
 | `group-label` | a group's heading |
-| `item` | one option row |
+| `select-item` / `combobox-item` | one option row |
 | `item-list-row` | the row shell inside an option row |
 | `item-prefix` | the row's leading region |
 | `item-label` | the row's label region |
@@ -266,15 +268,18 @@ without replacing anything:
 | `empty` | the empty state |
 | `footer` | the pinned footer below the list |
 
+The `select-*` names are on `Select`, the `combobox-*` names on `Combobox` and
+`MultiSelect`. ui-sdk sets them, and they cannot be overridden.
+
 Not every component renders every part. `Select` has no search box, so it emits
 no `search`, `input`, `loading`, `group`, or `group-label`. `MultiSelect` emits
 `loading` only under `hideSearch`; its search-row spinner is inside `search`
 and carries no marker of its own. `item-list-row` and `item-prefix` come from
 `ItemListRow`, which the pickers render inside rather than own.
 
-`trigger` belongs to this family only (INP-Q10). `Select`, `Combobox` and
+The trigger names belong to this family only (INP-Q10). `Select`, `Combobox` and
 `MultiSelect` render a box that shows the selection and opens the popover, and
-that box is the `trigger`. Every other input, the date and time pickers
+that box is the trigger. Every other input, the date and time pickers
 included, marks its main interactive element `control` instead: a picker's
 `<input>` is something you type into, so it is a control that also opens a
 panel, not a trigger. The same rule keeps the two names from both meaning "the
@@ -284,9 +289,6 @@ thing you click".
 copied from its trigger onto the popover on each open, so one value caps
 Dropdown menus and Combobox lists alike. Its default is `none`: the list grows
 to fit its longest option.
-
-The scrollable list itself carries no marker on any of the three. To change its
-height or scrollbar you currently have to reach through `content-body`.
 
 State comes through separate attributes: `data-state` (`open`/`closed` on the
 popover, `checked`/`unchecked` on rows), `data-disabled` on rows, `data-motion`

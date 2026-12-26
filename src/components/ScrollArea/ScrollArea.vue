@@ -1,20 +1,37 @@
 <template>
   <ScrollAreaRoot
-    data-slot="scroll-area"
+    ref="root"
     :scroll-hide-delay="scrollHideDelay"
     class="relative overflow-hidden"
   >
     <ScrollAreaViewport
       ref="viewport"
-      data-slot="scroll-area-viewport"
-      :class="['h-full w-full', viewportClass]"
+      tabindex="0"
+      :class="[
+        'h-full w-full [&::-webkit-scrollbar]:hidden',
+        // UI SDK scrolls both axes; an axis without a scrollbar must not scroll.
+        orientation === 'vertical' && '!overflow-x-hidden',
+        orientation === 'horizontal' && '!overflow-y-hidden',
+        viewportClass,
+      ]"
     >
-      <slot />
+      <ScrollAreaContent>
+        <slot />
+      </ScrollAreaContent>
     </ScrollAreaViewport>
-    <ScrollBar v-if="orientation !== 'horizontal'" orientation="vertical" />
+    <ScrollBar
+      v-if="orientation !== 'horizontal'"
+      orientation="vertical"
+      :scroll-area="root?.$el"
+      :viewport="viewport?.$el"
+      :scroll-hide-delay="scrollHideDelay"
+    />
     <ScrollBar
       v-if="orientation === 'horizontal' || orientation === 'both'"
       orientation="horizontal"
+      :scroll-area="root?.$el"
+      :viewport="viewport?.$el"
+      :scroll-hide-delay="scrollHideDelay"
     />
     <ScrollAreaCorner />
   </ScrollAreaRoot>
@@ -22,7 +39,12 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ScrollAreaCorner, ScrollAreaRoot, ScrollAreaViewport } from 'reka-ui'
+import {
+  ScrollArea as ScrollAreaRoot,
+  ScrollAreaContent,
+  ScrollAreaCorner,
+  ScrollAreaViewport,
+} from '@ui-sdk/vue/scroll-area'
 import ScrollBar from './ScrollBar.vue'
 import type { ScrollAreaExposed, ScrollAreaProps } from './types'
 
@@ -36,6 +58,7 @@ defineSlots<{
   default?: () => any
 }>()
 
+const root = ref<InstanceType<typeof ScrollAreaRoot>>()
 const viewport = ref<InstanceType<typeof ScrollAreaViewport>>()
 
 // Expose the actual scrolling element so consumers can drive virtualization
@@ -44,7 +67,7 @@ const viewport = ref<InstanceType<typeof ScrollAreaViewport>>()
 // type is a plain, read-only `HTMLElement | null` (see imperative-api.md §2.3).
 defineExpose<ScrollAreaExposed>({
   get viewportElement() {
-    return viewport.value?.viewportElement ?? null
+    return viewport.value?.$el ?? null
   },
 })
 </script>

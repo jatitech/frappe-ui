@@ -15,12 +15,13 @@
     </InputLabel>
     <RadioGroupRoot
       ref="rootRef"
-      :model-value="model as AcceptableValue"
-      @update:model-value="model = $event as RadioValue"
+      :value="model === undefined ? null : String(model)"
+      @update:value="select"
       :name="groupName"
       :disabled="props.disabled"
       :required="props.required"
-      :orientation="props.orientation"
+      :aria-orientation="props.orientation"
+      :data-orientation="props.orientation"
       :loop="props.loop"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
@@ -47,10 +48,7 @@
 
 <script lang="ts" setup>
 import { computed, provide, ref, useAttrs } from 'vue'
-// reka-ui's AcceptableValue omits `boolean`, but the runtime never touches the
-// declared type — the prop is untyped and values are compared with ohash's
-// isEqual — so a yes/no radio works. Cast at the boundary to keep it.
-import { RadioGroupRoot, type AcceptableValue } from 'reka-ui'
+import { RadioGroup as RadioGroupRoot } from '@ui-sdk/vue/radio'
 import { useId } from '../../utils/useId'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
@@ -75,10 +73,14 @@ const props = withDefaults(defineProps<RadioGroupProps>(), {
 })
 
 const model = defineModel<RadioValue>()
+const values = new Map<string, RadioValue>()
+const select = (key: string | null) => {
+  model.value = key === null ? undefined : values.get(key)
+}
 const slots = useReactiveSlots<typeof declaredSlots>()
 const attrs = useAttrs()
 
-// reka-ui's RadioGroupRoot is a generic function component, so `InstanceType`
+// ui-sdk's RadioGroup is a generic component, so `InstanceType`
 // does not apply. The ref only needs `$el`, the rendered root element.
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 
@@ -100,7 +102,7 @@ defineExpose<InputExposed>({
     const root = rootRef.value?.$el
     if (!root) return
     const target =
-      root.querySelector<HTMLElement>('[role="radio"][data-state="checked"]') ??
+      root.querySelector<HTMLElement>('[role="radio"][data-checked]') ??
       root.querySelector<HTMLElement>('[role="radio"]:not([disabled])') ??
       root.querySelector<HTMLElement>('[role="radio"]')
     target?.focus(options)
@@ -155,8 +157,8 @@ const rootClasses = computed(() => {
 provide(RadioGroupContextKey, {
   size: computed(() => props.size),
   padded: computed(() => props.padded),
-  // reka-ui already merges this into the item's *behaviour*, but its styling
-  // reads the context — without this a disabled group would look enabled.
   disabled: computed(() => props.disabled),
+  orientation: computed(() => props.orientation),
+  values,
 })
 </script>

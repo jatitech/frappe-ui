@@ -158,7 +158,7 @@ async function openSheet(
   /*
    * Mounted the way the template compiler emits it - a block vnode with a patch
    * flag and a stable slot - rather than with a plain `h()`. An unoptimized
-   * vnode makes Vue re-patch the whole reka-ui subtree on every parent update,
+   * vnode makes Vue re-patch the whole dialog subtree on every parent update,
    * which re-runs refs that a real, compiled consumer runs only once. The drag
    * binding lives or dies on that difference, so the harness has to match what
    * a real app produces.
@@ -727,11 +727,11 @@ describe('BottomSheet accessibility wiring', () => {
   })
 
   /*
-   * A sheet is titled and carries no description. reka warns once per open
-   * DialogContent that has neither a Description nor an explicit opt-out, so
-   * an app with a few sheets logged a warning for every one of them.
+   * A sheet is titled and carries no description. A dialog
+   * library may warn about that, which would log once for every sheet an app
+   * opens.
    */
-  it('opens without reka warning about a missing description', async () => {
+  it('opens without a warning about a missing description', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { app } = await openSheet({}, { startClosed: true })
     await new Promise((resolve) => setTimeout(resolve, 0))

@@ -8,8 +8,7 @@ export type { PopoverAlign, PopoverSide }
 
 /**
  * Option values are `string | number` across the whole selection family.
- * `''` is a legitimate value (a "none" / reset row) and is round-tripped
- * through `useEmptyValueMapping`.
+ * `''` is a legitimate value (a "none" / reset row).
  */
 export type SelectOptionValue = string | number
 

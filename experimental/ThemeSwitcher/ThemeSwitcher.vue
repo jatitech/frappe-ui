@@ -19,24 +19,21 @@
       </span>
     </div>
 
-    <RadioGroupRoot
-      v-model="selected"
-      orientation="horizontal"
-      loop
-      data-slot="control"
+    <RadioGroup
+      v-model:value="selected"
       class="flex items-center gap-3"
       :aria-label="showLabel ? undefined : props.label || 'Theme'"
       :aria-labelledby="showLabel ? headingId : undefined"
     >
-      <RadioGroupItem
+      <Radio
         v-for="option in themeOptions"
         :key="option.value"
-        v-slot="{ checked }"
-        as="template"
         :value="option.value"
+        :data-state="selected === option.value ? 'checked' : 'unchecked'"
       >
+        <template #render="{ props: part, state: { checked } }">
         <div
-          data-slot="option"
+          v-bind="part"
           :data-theme-option="option.value"
           class="flex-1 max-w-[227px] min-h-[42px] cursor-pointer overflow-hidden rounded-6 border outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
           :class="checked ? 'border-outline-gray-5' : 'border-outline-gray-modals'"
@@ -63,14 +60,15 @@
             />
           </div>
         </div>
-      </RadioGroupItem>
-    </RadioGroupRoot>
+        </template>
+      </Radio>
+    </RadioGroup>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
+import { Radio, RadioGroup } from '@ui-sdk/vue/radio'
 import {
   useColorScheme,
   type ColorScheme,

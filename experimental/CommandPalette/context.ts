@@ -11,6 +11,12 @@ export interface CommandPaletteItemRegistration {
   groupId: symbol | null
   /** Whether the current query keeps the item on screen. */
   visible: ComputedRef<boolean>
+  /** The value the palette reports for the item. */
+  value: () => CommandPaletteValue
+  /** Whether the user can pick the item. */
+  disabled: () => boolean
+  /** The rendered row, or `null` while it is not on screen. */
+  element: () => HTMLElement | null
 }
 
 export interface CommandPaletteContext {
@@ -20,7 +26,9 @@ export interface CommandPaletteContext {
   title: ComputedRef<string>
   /** Whether the client filter runs (ADR-0009). */
   filterable: ComputedRef<boolean>
-  /** The value of the item the keyboard is on. */
+  /** The key of the item the keyboard or the pointer is on. */
+  activeKey: Ref<string | null>
+  /** The value of that item. */
   activeValue: Ref<CommandPaletteValue | undefined>
   /** True while no item is on screen, hidden by the query or never given. */
   empty: ComputedRef<boolean>
@@ -28,7 +36,7 @@ export interface CommandPaletteContext {
   matches: (text: string, keywords: string[]) => boolean
   /** Registers an item. Returns the unregister function. */
   registerItem: (
-    id: symbol,
+    key: string,
     registration: CommandPaletteItemRegistration,
   ) => () => void
   /** Whether any item of `groupId` is on screen. */
@@ -49,9 +57,9 @@ const commandPaletteGroupKey: InjectionKey<CommandPaletteGroupContext> = Symbol(
   'frappe-ui:command-palette-group',
 )
 
-// Marks the subtree reka renders as the listbox. It carries nothing: a part
-// only needs to know whether it is inside it, because outside it reka never
-// collects the row and the arrow keys have nothing to walk.
+// Marks the subtree that is the listbox. It carries nothing: a part only needs
+// to know whether it is inside it, because outside it a row belongs to no
+// listbox.
 const commandPaletteListKey: InjectionKey<true> = Symbol(
   'frappe-ui:command-palette-list',
 )

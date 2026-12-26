@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     name: No physical left/right sides
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Pinned, so a new Semgrep release cannot turn the check red on its own.
       - name: Install Semgrep

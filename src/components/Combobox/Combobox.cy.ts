@@ -11,7 +11,7 @@ describe('Combobox', () => {
         props: { options: fruits, placeholder: 'Pick fruit' },
       })
 
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'data-variant',
         'subtle',
@@ -69,8 +69,8 @@ describe('Combobox', () => {
       cy.mount(Combobox, {
         props: { options: fruits, size: 'lg', variant: 'outline' },
       })
-      cy.get('[data-slot="trigger"]').should('have.attr', 'data-size', 'lg')
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should('have.attr', 'data-size', 'lg')
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'data-variant',
         'outline',
@@ -80,19 +80,19 @@ describe('Combobox', () => {
     it('renders the chevron and rotates it when open', () => {
       cy.mount(Combobox, { props: { options: fruits } })
       cy.get('[data-slot="chevron"]').should('exist')
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'data-state',
         'closed',
       )
 
       cy.get('[data-slot="chevron"]').click()
-      cy.get('[data-slot="trigger"]').should('have.attr', 'data-state', 'open')
+      cy.get('[data-slot="combobox-trigger"]').should('have.attr', 'data-state', 'open')
     })
 
     it('applies `data-disabled` when disabled', () => {
       cy.mount(Combobox, { props: { options: fruits, disabled: true } })
-      cy.get('[data-slot="trigger"]').should('have.attr', 'data-disabled')
+      cy.get('[data-slot="combobox-trigger"]').should('have.attr', 'data-disabled')
       cy.get('[role="combobox"]').should('have.attr', 'disabled')
     })
 
@@ -332,7 +332,7 @@ describe('Combobox', () => {
     it('keeps a seeded v-model:query when the popover opens, and filters with it', () => {
       cy.mount(BoundQuery)
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
 
       cy.get('[data-slot="search"] [data-slot="input"]').should(
         'have.value',
@@ -347,12 +347,12 @@ describe('Combobox', () => {
     it('keeps a seeded v-model:query across close and reopen', () => {
       cy.mount(BoundQuery)
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="search"] [data-slot="input"]').type('{esc}')
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="combobox-content"]').should('not.exist')
       cy.get('[data-cy="query"]').should('have.text', 'ma')
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="search"] [data-slot="input"]').should(
         'have.value',
         'ma',
@@ -372,7 +372,7 @@ describe('Combobox', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[role="option"]').should('have.length', 1)
       cy.get('@onUpdateQuery').should('not.have.been.called')
     })
@@ -382,14 +382,14 @@ describe('Combobox', () => {
         props: { options: fruits, trigger: 'button' },
       })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="search"] [data-slot="input"]').type('ma')
       cy.get('[role="option"]').should('have.length', 1)
 
       cy.get('[data-slot="search"] [data-slot="input"]').type('{esc}')
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="combobox-content"]').should('not.exist')
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="search"] [data-slot="input"]').should(
         'have.value',
         '',
@@ -504,7 +504,7 @@ describe('Combobox', () => {
 
       cy.get('[data-cy="clear"]').click()
 
-      cy.get('[data-slot="trigger"]').should('contain.text', 'Select option')
+      cy.get('[data-slot="combobox-trigger"]').should('contain.text', 'Select option')
       cy.get('[data-slot="search"] [data-slot="input"]').should(
         'have.value',
         'ma',
@@ -660,7 +660,7 @@ describe('Combobox', () => {
       })
       cy.get('[role="combobox"]').type('Member')
       cy.get('[role="option"]').should('have.length', 20)
-      cy.get('[data-reka-combobox-viewport]')
+      cy.get('[data-slot="combobox-list"]')
         .scrollTo('bottom')
         .invoke('scrollTop')
         .then((top) => {
@@ -669,7 +669,7 @@ describe('Combobox', () => {
             vm.options.push(...page(20))
           })
           cy.get('[role="option"]').should('have.length', 40)
-          cy.get('[data-reka-combobox-viewport]')
+          cy.get('[data-slot="combobox-list"]')
             .invoke('scrollTop')
             .should('equal', top)
         })
@@ -1061,7 +1061,7 @@ describe('Combobox', () => {
         'FOOTER',
       )
       cy.get('[data-cy="footer"]').click()
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="combobox-content"]').should('not.exist')
     })
 
     it('control slot props expose `clear` (not `clearSelection`)', () => {
@@ -1097,12 +1097,12 @@ describe('Combobox', () => {
       cy.mount(Combobox, {
         props: { open: true, options: fruits },
       })
-      cy.get('[data-slot="content"]').should('have.attr', 'data-align', 'start')
+      cy.get('[data-slot="combobox-content"]').should('have.attr', 'data-align', 'start')
 
       cy.mount(Combobox, {
         props: { open: true, options: fruits, align: 'end' },
       })
-      cy.get('[data-slot="content"]').should('have.attr', 'data-align', 'end')
+      cy.get('[data-slot="combobox-content"]').should('have.attr', 'data-align', 'end')
     })
 
     it('forwards `side` to the popover', () => {
@@ -1111,7 +1111,7 @@ describe('Combobox', () => {
       })
       // Popper may flip on collision, so just assert the content renders and
       // exposes a resolved side attribute.
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="combobox-content"]')
         .should('exist')
         .and('have.attr', 'data-side')
         .and('match', /top|bottom/)
@@ -1167,9 +1167,9 @@ describe('Combobox', () => {
       })
 
       // Exactly one <button> renders for the trigger — no nested buttons.
-      cy.get('[data-slot="trigger"]').should('have.prop', 'tagName', 'BUTTON')
-      cy.get('[data-slot="trigger"] button').should('not.exist')
-      cy.get('[data-slot="trigger"]').should('contain.text', 'Mango')
+      cy.get('[data-slot="combobox-trigger"]').should('have.prop', 'tagName', 'BUTTON')
+      cy.get('[data-slot="combobox-trigger"] button').should('not.exist')
+      cy.get('[data-slot="combobox-trigger"]').should('contain.text', 'Mango')
     })
 
     it('renders an unmatched model value instead of the placeholder', () => {
@@ -1182,10 +1182,10 @@ describe('Combobox', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]')
+      cy.get('[data-slot="combobox-trigger"]')
         .should('contain.text', 'mango')
         .and('not.contain.text', 'Pick a fruit')
-      cy.contains('[data-slot="trigger"] span', 'mango').should(
+      cy.contains('[data-slot="combobox-trigger"] span', 'mango').should(
         'not.have.class',
         'text-ink-gray-4',
       )
@@ -1201,7 +1201,7 @@ describe('Combobox', () => {
         },
       })
 
-      cy.contains('[data-slot="trigger"] span', 'Pick a fruit').should(
+      cy.contains('[data-slot="combobox-trigger"] span', 'Pick a fruit').should(
         'have.class',
         'text-ink-gray-4',
       )
@@ -1220,8 +1220,8 @@ describe('Combobox', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]').should('not.contain.text', 'Pick a fruit')
-      cy.contains('[data-slot="trigger"] span', 'None').should(
+      cy.get('[data-slot="combobox-trigger"]').should('not.contain.text', 'Pick a fruit')
+      cy.contains('[data-slot="combobox-trigger"] span', 'None').should(
         'not.have.class',
         'text-ink-gray-4',
       )
@@ -1233,16 +1233,16 @@ describe('Combobox', () => {
       })
 
       // Native <button> without a negative tabindex — browser includes it
-      // in the default tab order. If reka's ComboboxTrigger ever creeps
-      // back into this path it will set tabindex=-1 and this will fail.
-      cy.get('[data-slot="trigger"]')
+      // in the default tab order. A combobox trigger part may set
+      // tabindex=-1, and then this fails.
+      cy.get('[data-slot="combobox-trigger"]')
         .should('have.prop', 'tagName', 'BUTTON')
         .should(($btn) => {
           const ti = $btn.attr('tabindex')
           expect(ti === undefined || parseInt(ti, 10) >= 0).to.be.true
         })
 
-      cy.get('[data-slot="trigger"]')
+      cy.get('[data-slot="combobox-trigger"]')
         .focus()
         .should('be.focused')
         .type('{enter}')
@@ -1326,7 +1326,7 @@ describe('Combobox', () => {
       cy.mount(Combobox, {
         props: { options: fruits, hideSearch: true, open: true },
       })
-      cy.get('[data-slot="trigger"] [role="combobox"]').should('exist')
+      cy.get('[data-slot="combobox-trigger"] [role="combobox"]').should('exist')
     })
   })
 
@@ -1374,7 +1374,7 @@ describe('Combobox', () => {
         vm?.focus?.()
       })
 
-      cy.get('[data-slot="trigger"]').should('be.focused')
+      cy.get('[data-slot="combobox-trigger"]').should('be.focused')
     })
   })
 
@@ -1428,8 +1428,7 @@ describe('Combobox', () => {
 
   // Regression: a Dialog's trapped FocusScope used to steal focus from the
   // portaled popover, so the in-popover search input couldn't be focused or
-  // typed into. The FocusScope inside ComboboxContent pushes onto reka's
-  // focus-scope stack on open and pauses the dialog's trap.
+  // typed into.
   describe('inside a Dialog', () => {
     it('focuses and accepts typing in the popover search input (button mode)', () => {
       const Wrapper = defineComponent({
@@ -1455,7 +1454,7 @@ describe('Combobox', () => {
       cy.mount(Wrapper)
 
       cy.get('[role=dialog]').should('exist')
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
 
       cy.get('[data-slot="search"] [role="combobox"]')
         .should('be.focused')
@@ -1527,7 +1526,7 @@ describe('Combobox', () => {
       cy.mount(Combobox, {
         props: { options: fruits, label: 'Fruit', error: 'Required' },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'data-invalid',
         'true',
@@ -1543,7 +1542,7 @@ describe('Combobox', () => {
           trigger: 'button',
         },
       })
-      cy.get('[data-slot="trigger"]')
+      cy.get('[data-slot="combobox-trigger"]')
         .should('have.attr', 'aria-invalid', 'true')
         .and('have.attr', 'data-invalid', 'true')
     })
@@ -1554,12 +1553,12 @@ describe('Combobox', () => {
   describe('styling hooks', () => {
     it('marks the panel shell with data-slot="content-body"', () => {
       cy.mount(Combobox, { props: { open: true, options: fruits } })
-      cy.get('[data-slot="content"] [data-slot="content-body"]').should('exist')
+      cy.get('[data-slot="combobox-content"] [data-slot="content-body"]').should('exist')
     })
 
     it('marks the content element with data-selection', () => {
       cy.mount(Combobox, { props: { open: true, options: fruits } })
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="combobox-content"]')
         .should('have.attr', 'data-selection')
         .and('eq', '')
     })
@@ -1569,12 +1568,12 @@ describe('Combobox', () => {
         props: { open: true, options: fruits, loading: true },
       })
       // Present-but-empty while loading — match on presence, not a value.
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="combobox-content"]')
         .should('have.attr', 'data-loading')
         .and('eq', '')
 
       cy.mount(Combobox, { props: { open: true, options: fruits } })
-      cy.get('[data-slot="content"]').should('not.have.attr', 'data-loading')
+      cy.get('[data-slot="combobox-content"]').should('not.have.attr', 'data-loading')
     })
   })
 })

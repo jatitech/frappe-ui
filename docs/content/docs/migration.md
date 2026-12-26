@@ -923,10 +923,10 @@ missed call site renders a popover with no trigger, or an empty one. Check every
 
 | Before                                            | After                                                                                                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `#target` slot                                    | `#trigger` — reka wires the click, so drop your own click handler                                                                          |
+| `#target` slot                                    | `#trigger` — the popover wires the click, so drop your own click handler                                                                          |
 | `#body` slot                                      | `#default` + `bare` prop (renders without the panel shell)                                                                                 |
 | `#body-main` slot                                 | `#default`                                                                                                                                 |
-| `togglePopover` / `updatePosition` slot props     | `setOpen` (`updatePosition` is gone — reka repositions on its own)                                                                         |
+| `togglePopover` / `updatePosition` slot props     | `setOpen` (`updatePosition` is gone — the panel repositions on its own)                                                                         |
 | `placement="bottom-start"`                        | `side="bottom"` + `align="start"` (a bare side like `placement="bottom"` maps to `align="center"`)                                         |
 | `show` / `v-model:show`                           | `open` / `v-model:open`                                                                                                                    |
 | `update:show` emit                                | `update:open`                                                                                                                              |
@@ -947,14 +947,14 @@ These two changes have no prop name you can search for:
   v1 does this only when `matchTriggerWidth` is set. A panel that depended on it
   now shrinks to its content.
 - **Portal target.** The panel no longer teleports into a
-  `#frappeui-popper-root` div. reka portals it to `body`, or to the host's portal
+  `#frappeui-popper-root` div. It opens on `body`, or in the host's portal
   target. Delete any CSS or `document.querySelector` that targets that id;
   nothing creates it now.
 
 ### Trigger and content slots
 
 `#target` did not wire anything; you called `togglePopover` yourself. `#trigger`
-renders through reka's `PopoverTrigger` as-child. That adds the click handler,
+becomes the popover's trigger, with no wrapper. That adds the click handler,
 keyboard support and `aria-expanded`.
 
 **Remove your own click handler.** If you keep it, the popover toggles twice and
@@ -1020,7 +1020,7 @@ cannot open the popover without your code knowing:
 | `isOpen`                  | `open`                                  |
 | `open` (a method to call) | `setOpen(true)`, or nothing — see below |
 | `togglePopover`           | `setOpen`                               |
-| `updatePosition`          | gone; reka repositions on its own       |
+| `updatePosition`          | gone; it repositions on its own         |
 
 `open` is now the boolean state. That is what it already meant on `Dropdown`,
 `Select`, `MultiSelect`, `HoverCard` and `Sidebar`. Only `Popover` used it for a
@@ -1066,9 +1066,9 @@ keeps its 300ms default.
 | Before              | After                                                      |
 | ------------------- | ---------------------------------------------------------- |
 | `hoverDelay="0.5"`  | `hoverDelay="500"` (milliseconds)                          |
-| `skipDelay="0.3"`   | `skipDelay="300"` on `TooltipProvider` (milliseconds)      |
+| `skipDelay`         | nothing — the next tooltip opens at once for 400 ms        |
 | `placement="right"` | `side="right"`                                             |
-| `arrowClass`        | `[data-slot="arrow"]` CSS, or `offset` to shift the bubble |
+| `arrowClass`        | `[data-slot="tooltip-arrow"]` CSS, or `offset` to shift the bubble |
 | `#body`             | `#content` (add `bare` if the content owns its surface)    |
 
 **Silent break.** The tooltip keeps working, but it points the wrong way, loses
@@ -1410,8 +1410,8 @@ const picker = useTemplateRef('picker')
 - The chevron carries `data-slot="chevron"`.
 - The `<input>` carries `role="combobox"`, `aria-haspopup` (`dialog` on the date
   pickers, `listbox` on `TimePicker`) and `aria-expanded`.
-- The `<input>` keeps `data-slot="control"`. `data-slot="trigger"` is used only
-  for the selection family's box.
+- The `<input>` keeps `data-slot="control"`. `data-slot="select-trigger"` and
+  `data-slot="combobox-trigger"` are used only for the selection family's box.
 
 ## MonthPicker
 

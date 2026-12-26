@@ -1,24 +1,31 @@
 <template>
-  <ListboxGroup
-    v-show="visible"
-    as="div"
-    data-slot="command-palette-group"
-    class="mb-2 mt-4.5 first:mt-3"
-  >
-    <ListboxGroupLabel
-      v-if="label"
-      as="div"
-      data-slot="command-palette-group-label"
-      class="mb-2.5 px-4.5 text-base leading-tighter text-ink-gray-5"
-    >
-      {{ label }}
-    </ListboxGroupLabel>
-    <slot />
-  </ListboxGroup>
+  <CommandGroup>
+    <template #render="{ props: group }">
+      <div
+        v-show="visible"
+        v-bind="group"
+        data-slot="command-palette-group"
+        class="mb-2 mt-4.5 first:mt-3"
+      >
+        <CommandGroupLabel v-if="label">
+          <template #render="{ props: groupLabel }">
+            <div
+              v-bind="groupLabel"
+              data-slot="command-palette-group-label"
+              class="mb-2.5 px-4.5 text-base leading-tighter text-ink-gray-5"
+            >
+              {{ label }}
+            </div>
+          </template>
+        </CommandGroupLabel>
+        <slot />
+      </div>
+    </template>
+  </CommandGroup>
 </template>
 
 <script setup lang="ts">
-import { ListboxGroup, ListboxGroupLabel } from 'reka-ui'
+import { CommandGroup, CommandGroupLabel } from '@ui-sdk/vue/command'
 import { computed } from 'vue'
 import {
   provideCommandPaletteGroupContext,
@@ -44,8 +51,7 @@ if (import.meta.env.DEV && !palette) {
     '[frappe-ui] CommandPaletteGroup has to render inside a CommandPalette.',
   )
 } else if (import.meta.env.DEV && !list) {
-  // Reka builds the listbox from `CommandPaletteList`. Outside it there is no
-  // listbox at all, so the palette renders and then does nothing.
+  // `CommandPaletteList` is the listbox. Outside it a group has none.
   console.warn(
     '[frappe-ui] CommandPaletteGroup has to render inside a CommandPaletteList.',
   )

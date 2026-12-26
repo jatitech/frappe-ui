@@ -1,112 +1,106 @@
 <template>
-  <PopoverRoot v-model:open="isOpen">
-    <PopoverAnchor :reference="anchorEl" as-child>
-      <div v-bind="$attrs">
-        <TextInput
-          ref="inputRef"
-          v-model="displayValue"
-          type="text"
-          class="w-full cursor-text text-sm"
-          :id="id"
-          :label="label"
-          :description="description"
-          :error="error"
-          :required="required"
-          :variant="variant"
-          :size="size"
-          :placeholder="placeholder"
-          :disabled="disabled"
-          :readonly="isReadonly"
-          role="combobox"
-          aria-haspopup="listbox"
-          :aria-expanded="isOpen"
-          :aria-controls="isOpen ? panelId : undefined"
-          :aria-activedescendant="isOpen ? activeDescendantId : undefined"
-          @focus="onFocus"
-          @click="onClickInput"
-          @blur="onBlur"
-          @keydown.enter.prevent="onEnter"
-          @keydown.down.prevent="onArrowDown"
-          @keydown.up.prevent="onArrowUp"
-          @keydown.esc="onEscape"
-        >
-          <template v-if="$slots.label" #label="slotProps">
-            <slot name="label" v-bind="slotProps" />
-          </template>
-          <template v-if="$slots.description" #description>
-            <slot name="description" />
-          </template>
-          <template v-if="$slots.prefix" #prefix>
-            <slot name="prefix" />
-          </template>
-          <template #suffix>
-            <slot
-              name="suffix"
-              v-bind="{ open: isOpen, disabled, setOpen, close }"
-            >
-              <span
-                data-slot="chevron"
-                class="lucide-chevron-down size-4 cursor-pointer"
-                aria-hidden="true"
-                @mousedown.prevent="setOpen(!isOpen)"
-              />
-            </slot>
-          </template>
-        </TextInput>
-      </div>
-    </PopoverAnchor>
-
-    <PopoverPortal :to="portalTarget">
-      <PopoverContent
-        data-slot="content"
-        data-selection
-        class="z-[100]"
-        :side="physicalSide(resolvedSide)"
-        :align="resolvedAlign"
-        :side-offset="resolvedOffset"
-        @open-auto-focus.prevent
-        @interact-outside="onInteractOutside"
+  <PopoverRoot :open="mounted && isOpen" @open-change="onOpenChange">
+    <div v-bind="$attrs">
+      <TextInput
+        ref="inputRef"
+        v-model="displayValue"
+        type="text"
+        class="w-full cursor-text text-sm"
+        :id="id"
+        :label="label"
+        :description="description"
+        :error="error"
+        :required="required"
+        :variant="variant"
+        :size="size"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        :readonly="isReadonly"
+        role="combobox"
+        aria-haspopup="listbox"
+        :aria-expanded="isOpen"
+        :aria-controls="isOpen ? panelId : undefined"
+        :aria-activedescendant="isOpen ? activeDescendantId : undefined"
+        @focus="onFocus"
+        @click="onClickInput"
+        @blur="onBlur"
+        @keydown.enter.prevent="onEnter"
+        @keydown.down.prevent="onArrowDown"
+        @keydown.up.prevent="onArrowUp"
+        @keydown.esc="onEscape"
       >
-        <div
-          ref="panelRef"
-          :id="panelId"
-          data-slot="content-body"
-          data-motion="instant"
-          class="time-picker-panel max-h-48 w-44 overflow-y-auto rounded-6 bg-surface-elevation-2 p-1 text-base shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none"
-          role="listbox"
-        >
-          <button
-            v-for="(opt, idx) in displayedOptions"
-            :key="opt.value"
-            :data-value="opt.value"
-            :id="optionId(idx)"
-            type="button"
-            role="option"
-            class="group flex h-7 w-full items-center rounded-4 px-2 text-start leading-tighter tabular-nums"
-            :class="rowClass(opt, idx)"
-            :aria-selected="canonicalValue === opt.value || undefined"
-            @click="selectOption(opt.value)"
-            @mouseenter="highlightIndex = idx"
+        <template v-if="$slots.label" #label="slotProps">
+          <slot name="label" v-bind="slotProps" />
+        </template>
+        <template v-if="$slots.description" #description>
+          <slot name="description" />
+        </template>
+        <template v-if="$slots.prefix" #prefix>
+          <slot name="prefix" />
+        </template>
+        <template #suffix>
+          <slot
+            name="suffix"
+            v-bind="{ open: isOpen, disabled, setOpen, close }"
           >
-            <span class="truncate">{{ opt.label }}</span>
-          </button>
-        </div>
-      </PopoverContent>
-    </PopoverPortal>
+            <span
+              data-slot="chevron"
+              class="lucide-chevron-down size-4 cursor-pointer"
+              aria-hidden="true"
+              @mousedown.prevent="setOpen(!isOpen)"
+            />
+          </slot>
+        </template>
+      </TextInput>
+    </div>
+
+    <PopoverContent
+      data-selection
+      class="z-[100] overflow-visible"
+      :data-state="isOpen ? 'open' : 'closed'"
+      :container="container"
+      :anchor="anchorEl"
+      initial-focus="none"
+      final-focus="none"
+      :side="physicalSide(resolvedSide)"
+      :align="resolvedAlign"
+      :side-offset="resolvedOffset"
+    >
+      <div
+        ref="panelRef"
+        :id="panelId"
+        data-slot="content-body"
+        data-motion="instant"
+        class="time-picker-panel max-h-48 w-44 overflow-y-auto rounded-6 bg-surface-elevation-2 p-1 text-base shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none"
+        role="listbox"
+      >
+        <button
+          v-for="(opt, idx) in displayedOptions"
+          :key="opt.value"
+          :data-value="opt.value"
+          :id="optionId(idx)"
+          type="button"
+          role="option"
+          class="group flex h-7 w-full items-center rounded-4 px-2 text-start leading-tighter tabular-nums"
+          :class="rowClass(opt, idx)"
+          :aria-selected="canonicalValue === opt.value || undefined"
+          @click="selectOption(opt.value)"
+          @mouseenter="highlightIndex = idx"
+        >
+          <span class="truncate">{{ opt.label }}</span>
+        </button>
+      </div>
+    </PopoverContent>
   </PopoverRoot>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import {
-  PopoverAnchor,
-  PopoverContent,
-  PopoverPortal,
-  PopoverRoot,
-} from 'reka-ui'
+import type { ChangeDetails } from '@ui-sdk/core'
+import { Popover as PopoverRoot, PopoverContent } from '@ui-sdk/vue/popover'
 import { physicalSide } from '../../utils/document'
 import { TextInput } from '../TextInput'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import '../shared/selection/popoverMotion.css'
 import {
   findNearestIndex,
@@ -141,7 +135,7 @@ const props = withDefaults(defineProps<TimePickerProps>(), {
 
 const emit = defineEmits<TimePickerEmits>()
 
-const portalTarget = usePortalTarget()
+const { container, mounted } = usePopupContainer()
 
 defineSlots<{
   /** Overrides the rendered label content. Receives `{ required }`. */
@@ -182,18 +176,24 @@ const inputRef = ref<InstanceType<typeof TextInput> | null>(null)
 const anchorEl = computed(() => inputRef.value?.inputElement ?? undefined)
 const panelRef = ref<HTMLElement | null>(null)
 
-// Reka treats anything outside `PopoverContent` as "outside" — including our
-// own trigger — so a click on the input fires interact-outside and closes the
-// popover, then the click handler reopens it. Suppress the close when the
-// pointerdown originated inside the input's row (which holds the input and
-// any suffix like the chevron); those elements have their own click logic.
-function onInteractOutside(event: Event) {
-  const target = event.target as Node | null
+// To ui-sdk a press on our own input is a press outside: it would close the
+// list, and the click handler would open it again. The input's row (the input
+// and any suffix, like the chevron) has its own click logic.
+function onOpenChange(value: boolean, details: ChangeDetails) {
+  const target = details.event?.target
   const triggerRow = inputRef.value?.inputElement?.parentElement
-  if (target && triggerRow?.contains(target)) {
-    event.preventDefault()
+  if (
+    details.reason === 'outside-press' &&
+    target instanceof Node &&
+    triggerRow?.contains(target)
+  ) {
+    details.cancel()
+    return
   }
+  isOpen.value = value
+  if (details.reason === 'escape-key') blurInput()
 }
+
 const uid = Math.random().toString(36).slice(2, 9)
 
 // Seeded from the prop, so a parent that mounts the picker with `open` already

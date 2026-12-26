@@ -93,14 +93,17 @@ export interface SelectionExposed extends InputExposed {
  *
  * `data-slot` values, and which components render them:
  *
- *   trigger        Select  MultiSelect  Combobox   the control element
+ *   select-trigger    Select                        the control element
+ *   combobox-trigger          MultiSelect  Combobox   the control element
  *   chevron        Select  MultiSelect  Combobox   the open/close indicator
- *   content        Select  MultiSelect  Combobox   portaled reka content root
+ *   select-content    Select                        portaled popup root
+ *   combobox-content          MultiSelect  Combobox   portaled popup root
  *   content-body   Select  MultiSelect  Combobox   floating panel shell
  *                                                  (Select/Combobox get it
  *                                                  from PopoverPanel;
  *                                                  MultiSelect renders its own)
- *   item           Select  MultiSelect  Combobox   one option row
+ *   select-item       Select                        one option row
+ *   combobox-item             MultiSelect  Combobox   one option row
  *   empty          Select  MultiSelect  Combobox   no-results message
  *   footer         Select  MultiSelect  Combobox   below the option list
  *   search                 MultiSelect  Combobox   in-popover search row
@@ -114,10 +117,10 @@ export interface SelectionExposed extends InputExposed {
  * Select renders no `search` / `input` / `loading` / `group` / `group-label`
  * because it has no in-popover search, no async loading and no grouping.
  *
- * Each `item` additionally contains `item-list-row` and `item-prefix`, which
+ * Each option row additionally contains `item-list-row` and `item-prefix`, which
  * are published by the shared `ItemListRow` component, not by this family.
  *
- * State attributes, both on the `content` element:
+ * State attributes, both on the `combobox-content` element:
  *
  *   data-selection   MultiSelect  Combobox   always present and always empty.
  *                    Marks the popover as belonging to this family; gates
@@ -131,6 +134,6 @@ export interface SelectionExposed extends InputExposed {
  * Select carries neither: it has no loading state, and its motion comes from
  * `PopoverPanel` rather than `popoverMotion.css`.
  *
- * `content`, `trigger` and `input` also mirror the `variant` and `size` props
+ * The popup root, the control and `input` also mirror the `variant` and `size` props
  * as `data-variant` / `data-size`.
  */

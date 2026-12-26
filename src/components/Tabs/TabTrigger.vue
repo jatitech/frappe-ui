@@ -7,13 +7,14 @@ import {
   watchEffect,
   type ComponentPublicInstance,
 } from 'vue'
-import { TabsTrigger } from 'reka-ui'
+import { TabsTab } from '@ui-sdk/vue/tabs'
 import { RouterLink, useLink } from 'vue-router'
 import Pill from '../shared/tabs/Pill.vue'
 import { NativeButton } from '../shared/nativeElements'
 import { tabRadiusClasses, tabShellClasses } from '../shared/tabs/styles'
 import { warnUnsupportedIconString } from '../../utils/iconString'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
+import { DisabledTab } from './DisabledTab'
 import { tabListKey, tabsRootKey } from './context'
 import type { BrowserTabBase } from '../shared/tabs/pillTypes'
 import type { TabTriggerProps, TabTriggerSlotProps } from './types'
@@ -96,10 +97,24 @@ const elementIs = computed(() =>
   props.route && !props.disabled ? RouterLink : NativeButton,
 )
 
-const elementProps = computed(() => {
-  if (props.route && !props.disabled) return { to: props.route }
-  return { type: 'button' as const }
-})
+function elementProps({ onClick, ...tabProps }: Record<string, any>) {
+  if (!props.route || props.disabled) return { ...tabProps, onClick }
+  return {
+    ...tabProps,
+    to: props.route,
+    type: undefined,
+    // RouterLink prevents the click's default, and ui-sdk ignores a prevented
+    // click, so ui-sdk has to see it first.
+    onClickCapture: onClick,
+  }
+}
+
+// ui-sdk follows a link on Space. A route trigger navigates on Enter only.
+function selectOnSpace(event: KeyboardEvent) {
+  if (event.key !== ' ' || !props.route || props.disabled) return
+  event.preventDefault()
+  root?.select(props.value)
+}
 
 const shellClasses = computed(() => [
   tabShellClasses,
@@ -109,37 +124,45 @@ const shellClasses = computed(() => [
 </script>
 
 <template>
-  <TabsTrigger as="template" :value="props.value" :disabled="props.disabled">
-    <component
-      :is="elementIs"
-      v-bind="elementProps"
-      data-slot="tab-trigger"
-      :class="shellClasses"
-      :aria-label="isIconOnly && props.label ? props.label : undefined"
-      :title="isIconOnly && props.label ? props.label : undefined"
-    >
-      <Pill
-        ref="pillRef"
-        :class="orientation === 'vertical' ? 'w-full !justify-start' : ''"
-        :label="props.label"
-        :icon="props.icon"
-        :icon-left="props.iconLeft"
-        :active="selected"
-        :variant="variant"
-        :size="size"
-        :browser-tab-base="browserTabBase"
-        :orientation="orientation"
+  <component
+    :is="props.disabled ? DisabledTab : TabsTab"
+    :value="props.disabled ? undefined : String(props.value)"
+    :data-state="selected ? 'active' : 'inactive'"
+    :data-orientation="orientation"
+    :class="shellClasses"
+    :aria-label="isIconOnly && props.label ? props.label : undefined"
+    :title="isIconOnly && props.label ? props.label : undefined"
+    @keydown="selectOnSpace"
+  >
+    <template #render="{ props: tabProps }">
+      <component
+        :is="elementIs"
+        v-bind="elementProps(tabProps)"
+        data-slot="tab-trigger"
       >
-        <template v-if="slots.prefix" #prefix>
-          <slot name="prefix" v-bind="slotProps" />
-        </template>
-        <template v-if="slots.default" #default>
-          <slot v-bind="slotProps" />
-        </template>
-        <template v-if="slots.suffix" #suffix>
-          <slot name="suffix" v-bind="slotProps" />
-        </template>
-      </Pill>
-    </component>
-  </TabsTrigger>
+        <Pill
+          ref="pillRef"
+          :class="orientation === 'vertical' ? 'w-full !justify-start' : ''"
+          :label="props.label"
+          :icon="props.icon"
+          :icon-left="props.iconLeft"
+          :active="selected"
+          :variant="variant"
+          :size="size"
+          :browser-tab-base="browserTabBase"
+          :orientation="orientation"
+        >
+          <template v-if="slots.prefix" #prefix>
+            <slot name="prefix" v-bind="slotProps" />
+          </template>
+          <template v-if="slots.default" #default>
+            <slot v-bind="slotProps" />
+          </template>
+          <template v-if="slots.suffix" #suffix>
+            <slot name="suffix" v-bind="slotProps" />
+          </template>
+        </Pill>
+      </component>
+    </template>
+  </component>
 </template>

@@ -2,7 +2,7 @@
 
 > Vue 3 component library and data-fetching utilities for building UIs on the Frappe Framework. Used by Frappe Cloud, Gameplan, Desk, Drive, and Insights. Components ship with TypeScript, dark mode via `[data-theme="dark"]`, and a semantic Tailwind preset (`ink-*` / `surface-*` / `outline-*` tokens).
 
-Built on Vue 3, TailwindCSS, Headless UI, reka-ui, TipTap, echarts, and lucide icons. Distributed as the `frappe-ui` npm package.
+Built on Vue 3, TailwindCSS, ui-sdk, TipTap, echarts, and lucide icons. Distributed as the `frappe-ui` npm package.
 
 Three cross-cutting conventions to know before reading anything else:
 

@@ -2,6 +2,7 @@ import {
   matchesByLabelOrValue,
   readGroupOptions,
   resolveItemSlots,
+  valueKey,
 } from '../shared/selection/utils'
 import type {
   ComboboxCustomOption,
@@ -25,9 +26,6 @@ export {
 } from '../shared/selection/utils'
 
 export { triggerBaseClassesFocusWithin as triggerBaseClasses } from '../shared/selection/utils'
-
-/** Sentinel value used internally — never exposed to consumers. */
-export const EMPTY_SELECTABLE_VALUE_PREFIX = '__frappe_ui_combobox_empty__:'
 
 export type ResolvedItemSlots = ComboboxItemSlots<ComboboxItemSlotProps>
 
@@ -63,6 +61,11 @@ export function isSelectableOption(
   item: NormalizedItem,
 ): item is NormalizedSelectableOption {
   return item.type === 'option'
+}
+
+/** The string ui-sdk tells rows apart by. */
+export function itemKey(item: NormalizedItem): string {
+  return isCustomOption(item) ? `custom:${item.key}` : valueKey(item.value)
 }
 
 export function normalizeSimpleOption(

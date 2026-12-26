@@ -132,7 +132,7 @@ const textInputRef = ref<InstanceType<typeof TextInput> | null>(null)
 const triggerWrapperRef = ref<HTMLElement | null>(null)
 const popoverRef = ref<PopoverExposed | null>(null)
 
-// `aria-controls` on the combobox has to name the panel. reka already puts an
+// `aria-controls` on the combobox has to name the panel. ui-sdk already puts an
 // id on the `role="dialog"` element it renders, so read that one instead of
 // wrapping the caller's content in a node of our own.
 const panelId = ref<string>()
@@ -245,7 +245,7 @@ watch(open, (val, prev) => {
 // the open-time work — the panel id behind `aria-controls`, the parent's draft
 // initialization — runs here instead. No `update:open`: the parent is the one
 // that asked for an open panel. Focus stays put: the default trigger does not
-// take focus at mount either, because `:auto-focus="false"` cancels reka's
+// take focus at mount either, because `:auto-focus="false"` cancels the
 // mount autofocus, and a page has no way to know the panel was coming.
 onMounted(() => {
   if (open.value) onOpened(false)

@@ -6,9 +6,9 @@ import Button from '../Button/Button.vue'
 // file covers the component contract: rendering, the open model, the dismiss
 // channels, focus, and the slot.
 //
-// The sheet is modal, so reka puts `pointer-events: none` on <body> while it is
-// open. That is the behaviour we want and it makes clicking the page behind the
-// sheet impossible — including from a test. So the open state is driven through
+// The sheet is modal, so the page behind it is inert while it is open. That is
+// the behaviour we want and it makes clicking the page behind the sheet
+// impossible — including from a test. So the open state is driven through
 // the model ref, and the dismiss channels are exercised on the sheet itself.
 
 const Body = () => h('div', { 'data-cy': 'body' }, 'Sheet body')
@@ -92,7 +92,15 @@ describe('BottomSheet', () => {
     cy.then(() => (open.value = true))
     cy.get('[data-cy="body"]').should('exist')
 
-    cy.get('[data-cy="behind"]').focus({ force: true })
+    // Cypress blurs the sheet before it focuses anything, also when the browser
+    // then refuses because the page is inert. Use the browser's own `focus`.
+    cy.get('[data-cy="behind"]').then(([behind]) => {
+      const frame = document.createElement('iframe')
+      document.head.appendChild(frame)
+      const { HTMLElement: Native } = frame.contentWindow as typeof window
+      Native.prototype.focus.call(behind)
+      frame.remove()
+    })
     cy.focused().then(($focused) => {
       cy.get('[role="dialog"]').then(($sheet) => {
         expect(

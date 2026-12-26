@@ -1,21 +1,20 @@
 import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
 
 /**
- * Defers an overlay's popup machinery (reka root, trigger, portal) until its
+ * Defers an overlay's popup machinery (ui-sdk root, trigger, content) until its
  * trigger is first hovered or focused.
  *
- * Until then the overlay renders its trigger alone through reka's `Slot`,
- * with the data attributes reka's closed trigger carries, so the DOM is the
- * same and nothing shifts. On the first hover or focus the overlay mounts in
- * full and the event is sent again to the new trigger, so reka opens the
- * popup with its usual delay, as if it had been mounted all along.
+ * Until then the overlay renders its trigger alone through `AsChild`, with the
+ * data attributes the closed trigger carries, so the DOM is the same and
+ * nothing shifts. On the first hover or focus the overlay mounts in full and
+ * the event is sent again to the new trigger, so ui-sdk opens the popup with
+ * its usual delay, as if it had been mounted all along.
  *
- * The shell listens for what the reka trigger of that `kind` opens on, so it
- * mounts in the same cases. Touch screens do not hover: there a tooltip never
+ * Touch screens do not hover: there a tooltip never
  * mounts, and a hover card mounts only when a tap focuses its trigger.
  *
  * Mounting replaces the trigger element, because its ancestors change from
- * `Slot` to reka's root and trigger. Focus and text selection inside the
+ * `AsChild` to the overlay's root and trigger. Focus and text selection inside the
  * trigger move to the new element. Fields that cannot report their
  * selection, such as `type="number"`, would lose it. When Tab brought focus to
  * one, the browser had selected its whole value, so the new field selects it
@@ -29,13 +28,13 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   trackTabKey()
   const instance = getCurrentInstance()!
   const mounted = ref(false)
+  const slot = kind === 'tooltip' ? 'tooltip-trigger' : 'hover-card-trigger'
   let unmounting = false
   onBeforeUnmount(() => {
     unmounting = true
   })
-  // Reka's tooltip ignores focus that comes from a press (a click or a tap),
-  // so a pressed tooltip trigger does not mount either. Its hover card opens
-  // on any focus.
+  // A tooltip ignores focus that comes from a press (a click or a tap), so a
+  // pressed tooltip trigger does not mount either.
   let pressed = false
   let stopPointerHandoff: (() => void) | undefined
   let mountOnBlur = false
@@ -54,15 +53,16 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
       shell.parentElement ??
       (shell.parentNode instanceof ShadowRoot ? shell.parentNode.host : null)
 
-    // Render now rather than on the next tick, so reka starts its hover-delay
+    // Render now rather than on the next tick, so ui-sdk starts its hover-delay
     // timer in the same task as the real event, as it did when it was mounted
     // from the start. Tests that hover and then advance a fake clock rely on it.
     instance.update()
     const root = firstElement(instance.subTree.el)
     if (!root) return
-    const trigger = root.matches('[data-slot="trigger"]')
+    const part = `[data-slot="${slot}"]`
+    const trigger = root.matches(part)
       ? root
-      : (root.querySelector('[data-slot="trigger"]') ?? root)
+      : (root.querySelector(part) ?? root)
     const gotFocus = receivesEvent(trigger, 'focus', () =>
       focus?.restore(trigger),
     )
@@ -105,12 +105,12 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
     )
   }
 
-  /** Props for the `Slot` that renders the trigger before mounting. */
+  /** Props for the `AsChild` that renders the trigger before mounting. */
   const shellProps = {
-    'data-slot': 'trigger',
+    'data-slot': slot,
     'data-state': 'closed',
-    'data-grace-area-trigger': '',
-    // Reka's tooltip opens on pointermove, its hover card on pointerenter.
+    // Moving from a pressed trigger does not enter it again, so a tooltip
+    // listens for moves.
     [kind === 'tooltip' ? 'onPointermove' : 'onPointerenter']: onPointer,
     // `focus` covers the trigger itself, `focusin` its descendants.
     onFocus,
@@ -127,7 +127,7 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   return { mounted, mount, shellProps, stopHandoff }
 }
 
-// Replaying a move starts Reka's timer without making the browser enter the
+// Replaying a move starts the hover timer without making the browser enter the
 // new trigger. If the next native move lands elsewhere, the browser may never
 // send the trigger the leave event that clears the timer and resets hover.
 function trackPointerHandoff(
@@ -177,17 +177,16 @@ function trackPointerHandoff(
   return stop
 }
 
-// Sends the event that mounted the overlay to the new trigger, so reka runs
-// its own open logic: hover delay, skip delay, touch filtering.
+// Sends the event that mounted the overlay to the new trigger, so it opens with
+// its hover delay and touch filtering.
 function replay(event: Event, trigger: Element, gotFocus: boolean) {
   if (event.type === 'pointermove' || event.type === 'pointerenter') {
-    dispatchPointerEvent(trigger, event.type, event)
+    dispatchPointerEvent(trigger, 'pointerenter', event)
     return
   }
-  // Reka opens on a `focus` event that reaches the trigger. A descendant's
-  // focus only arrives as `focusin`, so it is not sent again. Restoring focus
-  // already sends `focus`, unless the window does not have focus. Reka must
-  // see it exactly once: a hover card starts an open timer for each one.
+  // A focused trigger opens on `focus`. A descendant's focus only arrives as
+  // `focusin`, so it is not sent again. Restoring focus already sends `focus`,
+  // unless the window does not have focus.
   if (event.type === 'focus' && !gotFocus) {
     trigger.dispatchEvent(new FocusEvent('focus'))
   }
@@ -201,7 +200,7 @@ function readPointerType(event: Event) {
 
 function dispatchPointerEvent(
   trigger: Element,
-  type: 'pointermove' | 'pointerenter' | 'pointerleave',
+  type: 'pointerenter' | 'pointerleave',
   source: Event,
   relatedTarget?: EventTarget | null,
 ) {
@@ -239,7 +238,7 @@ function dispatchPointerEvent(
   )
 }
 
-// The first element a rendered tree starts with. Reka's root renders a
+// The first element a rendered tree starts with. ui-sdk's root renders a
 // fragment, whose node is an empty text anchor placed before the trigger.
 // Vue types a rendered node loosely, as any renderer's node.
 function firstElement(node: unknown): Element | null {

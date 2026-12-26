@@ -96,7 +96,7 @@ describe('Select', () => {
 
   it('renders a data-slot="chevron" indicator by default', () => {
     cy.mount(Select, { props: { options } })
-    cy.get('[data-slot="trigger"] [data-slot="chevron"]').should('exist')
+    cy.get('[data-slot="select-trigger"] [data-slot="chevron"]').should('exist')
   })
 
   it('#item replaces the entire option row', () => {
@@ -205,7 +205,7 @@ describe('Select', () => {
     cy.get('[data-cy="footer-clear"]').click()
     cy.get('[data-cy="footer-label"]').should('have.text', '')
     cy.get('[data-cy="footer-close"]').click()
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="select-content"]').should('not.exist')
   })
 
   it('switches to popper placement when a positioning prop is set', () => {
@@ -214,7 +214,11 @@ describe('Select', () => {
     })
 
     cy.get('[role=combobox]').click()
-    cy.get('[data-slot="content"]').should('have.attr', 'data-side', 'bottom')
+    cy.get('[data-slot="select-content"]').should(
+      'have.attr',
+      'data-side',
+      'bottom',
+    )
   })
 
   it('normalizes mixed string and object options', () => {
@@ -347,33 +351,39 @@ describe('Select', () => {
   })
 
   it('keeps item-aligned positioning when using a custom trigger slot', () => {
-    cy.mount(Select, {
-      props: {
-        options,
-        modelValue: 'def',
-      },
-      slots: {
-        trigger: ({ selectedOption }: any) =>
-          h(
-            'div',
-            { 'data-cy': 'trigger-content' },
-            selectedOption?.label || 'Pick one',
-          ),
-      },
-    })
+    // Room above the trigger for the rows before the selected one.
+    cy.mount(() =>
+      h('div', { style: { padding: '150px' } }, [
+        h(
+          Select,
+          { options, modelValue: 'def' },
+          {
+            trigger: ({ selectedOption }: any) =>
+              h(
+                'div',
+                { 'data-cy': 'trigger-content' },
+                selectedOption?.label || 'Pick one',
+              ),
+          },
+        ),
+      ]),
+    )
 
     cy.get('[data-cy="trigger-content"]').should('have.text', 'def')
     cy.get('[role=combobox]').click()
-    cy.get('[data-slot="content"]')
-      .parent()
-      .should('have.attr', 'style')
-      .and('include', 'min-width')
+    cy.contains('[role=option]', 'def').should(($row) => {
+      const row = $row[0].getBoundingClientRect()
+      const box = Cypress.$('[role=combobox]')[0].getBoundingClientRect()
+      expect(row.top + row.height / 2).to.be.closeTo(
+        box.top + box.height / 2,
+        1,
+      )
+    })
   })
 
   it('publishes no data-slot for the custom-trigger measurement overlay', () => {
-    // The invisible SelectValue overlay is internal plumbing for reka's
-    // item-aligned measurement. It must stay in the DOM but must not carry a
-    // public marker — see src/components/shared/selection/types.ts.
+    // The invisible value overlay is internal. It must stay in the DOM but must
+    // not carry a public marker — see src/components/shared/selection/types.ts.
     cy.mount(Select, {
       props: { options, modelValue: 'def' },
       slots: {
@@ -383,7 +393,7 @@ describe('Select', () => {
 
     cy.get('[data-slot="trigger-value"]').should('not.exist')
     // The overlay element itself is still there, doing its job.
-    cy.get('[data-slot="trigger"] [aria-hidden="true"]').should('exist')
+    cy.get('[data-slot="select-trigger"] [aria-hidden="true"]').should('exist')
   })
 
   it('opens without an enter/exit animation (instant motion)', () => {
@@ -444,7 +454,7 @@ describe('Select', () => {
     cy.get('select').should('have.attr', 'autocomplete', 'organization-title')
 
     cy.get('[role="combobox"]').type('{esc}', { force: true })
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="select-content"]').should('not.exist')
     cy.contains('button', 'Submit').click()
 
     cy.get('@onSubmit').should('have.been.calledWithMatch', {
@@ -528,7 +538,7 @@ describe('Select', () => {
       cy.mount(Select, {
         props: { options, label: 'Fruit' },
       })
-      cy.get('[data-slot="trigger"]').then(($trigger) => {
+      cy.get('[data-slot="select-trigger"]').then(($trigger) => {
         const id = $trigger.attr('id')!
         cy.get(`label[for="${id}"]`).should('contain.text', 'Fruit')
       })
@@ -542,7 +552,7 @@ describe('Select', () => {
           description: 'Pick one fruit.',
         },
       })
-      cy.get('[data-slot="trigger"]').then(($trigger) => {
+      cy.get('[data-slot="select-trigger"]').then(($trigger) => {
         const id = $trigger.attr('id')!
         const describedBy = $trigger.attr('aria-describedby')!
         expect(describedBy).to.equal(`${id}-description`)
@@ -559,7 +569,7 @@ describe('Select', () => {
           error: 'Required',
         },
       })
-      cy.get('[data-slot="trigger"]')
+      cy.get('[data-slot="select-trigger"]')
         .should('have.attr', 'aria-invalid', 'true')
         .then(($trigger) => {
           const id = $trigger.attr('id')!
@@ -573,7 +583,7 @@ describe('Select', () => {
       cy.mount(Select, {
         props: { options, label: 'Fruit', required: true },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="select-trigger"]').should(
         'have.attr',
         'aria-required',
         'true',
@@ -587,7 +597,11 @@ describe('Select', () => {
       cy.mount(Select, {
         props: { options, id: 'my-select-id', label: 'Fruit' },
       })
-      cy.get('[data-slot="trigger"]').should('have.attr', 'id', 'my-select-id')
+      cy.get('[data-slot="select-trigger"]').should(
+        'have.attr',
+        'id',
+        'my-select-id',
+      )
       cy.get('label[for="my-select-id"]').should('exist')
     })
 
@@ -595,7 +609,7 @@ describe('Select', () => {
       cy.mount(Select, {
         props: { options, label: 'Fruit', error: 'Required' },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="select-trigger"]').should(
         'have.attr',
         'data-invalid',
         'true',
@@ -604,7 +618,7 @@ describe('Select', () => {
 
     it('renders without a labeling wrapper when no labeling props are set', () => {
       cy.mount(Select, { props: { options } })
-      cy.get('[data-slot="trigger"]').should('exist')
+      cy.get('[data-slot="select-trigger"]').should('exist')
       cy.get('label').should('not.exist')
     })
   })
@@ -706,14 +720,13 @@ describe('Select', () => {
 })
 
 describe('Select in popper mode', () => {
-  // `side`/`align`/`offset` switch Select to popper positioning, which reka
-  // doesn't size to the viewport. A long list must still fit on screen.
+  // `side`/`align`/`offset` switch Select to placement beside the trigger. A long list must still fit on screen.
   it('keeps a long list inside the viewport', () => {
     cy.viewport(800, 400)
     const long = Array.from({ length: 60 }, (_, i) => `Option ${i + 1}`)
     cy.mount(Select, { props: { options: long, side: 'bottom' } })
     cy.get('button').first().click()
-    cy.get('[data-slot=content]').should(($content) => {
+    cy.get('[data-slot=select-content]').should(($content) => {
       const r = $content[0].getBoundingClientRect()
       expect(r.bottom).to.be.at.most(400)
     })

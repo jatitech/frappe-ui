@@ -1,5 +1,4 @@
 import { h } from 'vue'
-import { ConfigProvider } from 'reka-ui'
 import Slider from './Slider.vue'
 
 describe('Slider', () => {
@@ -12,9 +11,9 @@ describe('Slider', () => {
       },
     })
 
-    cy.get('[role="slider"]').focus().trigger('keydown', { key: 'ArrowRight' })
+    cy.get('[role="slider"]').focus().type('{rightarrow}')
     cy.get('@onUpdate').should('have.been.calledWith', [60])
-    cy.get('[role="slider"]').trigger('keydown', { key: 'Home' })
+    cy.get('[role="slider"]').should('be.focused').type('{home}')
     cy.get('@onUpdate').should('have.been.calledWith', [0])
   })
 
@@ -47,7 +46,7 @@ describe('Slider', () => {
   })
 
   it('names and describes the control from the slots alone', () => {
-    // reka renders a div for the root, so a native `label for=` never names it.
+    // The root is a div, so a native `label for=` never names it.
     // Without the slot getters the slots left it anonymous.
     cy.mount(Slider, {
       props: { modelValue: [25] },
@@ -221,7 +220,7 @@ describe('Slider', () => {
       .should('have.attr', 'aria-label', 'Budget maximum')
   })
 
-  it('leaves an unnamed range to reka own qualifiers', () => {
+  it('names an unnamed range Minimum and Maximum', () => {
     cy.mount(Slider, { props: { modelValue: [20, 80] } })
     cy.get('[role="slider"]').should('have.length', 2)
     cy.get('[role="slider"]')
@@ -272,7 +271,7 @@ describe('Slider', () => {
     })
     cy.get('#sl-hidden').should('have.attr', 'aria-hidden', 'true')
     cy.get('[role="slider"]').should('not.have.attr', 'aria-hidden')
-    // reka keeps `tabindex="0"` on every thumb, so hiding the root alone would
+    // Every thumb holds a focusable range input, so hiding the root alone would
     // leave focus landing inside a subtree screen readers cannot see.
     cy.get('#sl-hidden').should('have.attr', 'inert')
     cy.get('[role="slider"]').then(($thumb) => {
@@ -323,7 +322,7 @@ describe('Slider', () => {
     cy.get('.w-64').should('not.have.class', 'w-full')
     // The control still fills that wrapper. Without the `hasLabeling` half of
     // the guard it falls back to `width: auto`, which is zero in a flex parent.
-    cy.get('.w-64 [data-slot="control"]').should('have.class', 'w-full')
+    cy.get('.w-64 [data-slot="slider"]').should('have.class', 'w-full')
 
     cy.mount(Slider, {
       props: { id: 'sl-bare-w', modelValue: [25] },
@@ -407,7 +406,7 @@ describe('Slider', () => {
     })
     cy.get('#sl-disabled').should('have.attr', 'aria-disabled', 'true')
     cy.get('#sl-disabled').should('have.attr', 'data-disabled', '')
-    // reka leaves the thumb without one, and the thumb is the control.
+    // ui-sdk sets only `disabled` on the range input, and that is the control.
     cy.get('[role="slider"]').should('have.attr', 'aria-disabled', 'true')
   })
 
@@ -504,7 +503,7 @@ describe('Slider', () => {
           modelValue: [25],
         },
       })
-      cy.get('#sl-data').should('have.attr', 'data-slot', 'control')
+      cy.get('#sl-data').should('have.attr', 'data-slot', 'slider')
       cy.get('#sl-data').should('have.attr', 'data-size', 'md')
       cy.get('#sl-data').should('have.attr', 'data-state', 'valid')
       cy.get('#sl-data').should('have.attr', 'data-required', 'true')
@@ -526,7 +525,7 @@ describe('Slider', () => {
     /** The fill's left and right edges, as percentages of the track from its left. */
     function fillEdges() {
       // The range is the only absolutely-positioned element inside the control.
-      return cy.get('[data-slot="control"] .absolute').then(($fill) => {
+      return cy.get('[data-slot="slider"] .absolute').then(($fill) => {
         const fill = $fill[0].getBoundingClientRect()
         const track = $fill[0].parentElement!.getBoundingClientRect()
         const percent = (x: number) =>
@@ -537,7 +536,7 @@ describe('Slider', () => {
 
     function mountSlider(modelValue: number, dir: 'ltr' | 'rtl' = 'ltr') {
       const props = { modelValue: [modelValue], min: -100, max: 100 }
-      cy.mount(() => h(ConfigProvider, { dir }, () => h(Slider, props)))
+      cy.mount(() => h('div', { dir }, h(Slider, props)))
     }
 
     it('fills from zero-crossing to a positive value', () => {

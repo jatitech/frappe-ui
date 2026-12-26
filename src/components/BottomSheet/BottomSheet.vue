@@ -1,52 +1,53 @@
 <template>
-  <DialogRoot v-model:open="isOpen">
-    <DialogPortal :to="portalTarget">
-      <DialogOverlay
-        class="fixed inset-0 z-50 bg-black-overlay-200 dark:bg-black-overlay-700 bottom-sheet-overlay outline-none"
-        @after-leave="emit('after-leave')"
-      />
+  <DialogRoot
+    :open="mounted && isOpen"
+    :dismissible="dismissible"
+    :container="container"
+    @open-change="isOpen = $event"
+    @open-change-complete="$event || emit('after-leave')"
+  >
+    <DialogBackdrop
+      class="fixed inset-0 z-50 bg-black-overlay-200 dark:bg-black-overlay-700 bottom-sheet-overlay outline-none"
+      :data-state="state"
+    />
+    <!--
+      The 90dvh cap belongs on the sheet, not on the scroll region inside it.
+      With it on the region, the grab bar and the title stacked on top of the
+      cap, so the sheet itself had no limit at all and a long list pushed it
+      towards the top of the screen. The sheet stays content-sized below the
+      cap, so a short sheet still hugs its content, and `dvh` keeps the cap
+      honest when a mobile URL bar collapses.
+    -->
+    <!--
+      Focus goes to the sheet itself on open, not to the first field in it — on
+      a phone that pops the keyboard for a sheet the user has not typed into yet.
+    -->
+    <DialogContent
+      initial-focus="content"
+      class="fixed inset-x-0 bottom-0 top-auto z-50 mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-visible rounded-t-[36px] bg-surface-base shadow-lg [corner-shape:squircle] bottom-sheet-content focus:outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface-base"
+      :aria-label="accessibleName()"
+      :data-state="state"
+    >
       <!--
-        The 90dvh cap belongs on the sheet, not on the scroll region inside it.
-        With it on the region, the grab bar and the title stacked on top of the
-        cap, so the sheet itself had no limit at all and a long list pushed it
-        towards the top of the screen. The sheet stays content-sized below the
-        cap, so a short sheet still hugs its content, and `dvh` keeps the cap
-        honest when a mobile URL bar collapses.
-      -->
-      <!--
-        A sheet has a title and no description. reka warns for every open
-        DialogContent without one; an explicit undefined `aria-describedby`
-        is its documented way to say there is none.
-      -->
-      <DialogContent
-        data-slot="content"
-        :aria-describedby="undefined"
-        class="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[36px] bg-surface-base shadow-lg [corner-shape:squircle] bottom-sheet-content focus:outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-screen after:bg-surface-base"
-        :aria-label="accessibleName()"
-        @escape-key-down="onDismissAttempt"
-        @interact-outside="onDismissAttempt"
-        @open-auto-focus="onOpenAutoFocus"
-      >
-        <!--
           `shrink-0` so the grab bar and the title keep their full height once
           the sheet is at the cap. Everything that has to give is the scroll
           region below.
         -->
-        <div
-          ref="handleRef"
-          class="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
-        >
-          <div class="flex justify-center pb-2 pt-3">
-            <div class="h-1.5 w-10 rounded-full bg-surface-gray-3" />
-          </div>
-          <DialogTitle
-            v-if="title"
-            class="px-2 pb-3 pt-2 text-center text-3xl-semibold text-ink-gray-9"
-          >
-            {{ title }}
-          </DialogTitle>
+      <div
+        ref="handleRef"
+        class="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+      >
+        <div class="flex justify-center pb-2 pt-3">
+          <div class="h-1.5 w-10 rounded-full bg-surface-gray-3" />
         </div>
-        <!--
+        <DialogTitle
+          v-if="title"
+          class="px-2 pb-3 pt-2 text-center text-3xl-semibold text-ink-gray-9"
+        >
+          {{ title }}
+        </DialogTitle>
+      </div>
+      <!--
           `min-h-0` is what lets this region shrink under the sheet's cap rather
           than pushing the sheet past it. `pan-y` lets the body scroll natively;
           the drag gesture reclaims it on the first move when the body is already
@@ -54,27 +55,25 @@
           scroll rather than a dismiss. `overscroll-contain` stops a scroll that
           runs out of content from chaining to the page behind the sheet.
         -->
-        <div class="min-h-0 touch-pan-y overflow-y-auto overscroll-contain">
-          <slot />
-        </div>
-      </DialogContent>
-    </DialogPortal>
+      <div class="min-h-0 touch-pan-y overflow-y-auto overscroll-contain">
+        <slot />
+      </div>
+    </DialogContent>
   </DialogRoot>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import {
-  DialogRoot,
-  DialogPortal,
-  DialogOverlay,
+  Dialog as DialogRoot,
+  DialogBackdrop,
   DialogContent,
   DialogTitle,
-} from 'reka-ui'
+} from '@ui-sdk/vue/dialog'
 import { useSheetDrag } from '../../composables/useSheetDrag'
 import { useDismissOnBack } from '../../composables/useDismissOnBack'
 import type { BottomSheetProps, BottomSheetEmits } from './types'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 
 // The root is DialogRoot, which renders no element, so attributes would land
 // nowhere. Read `aria-label` ourselves to name a sheet that has no title.
@@ -93,7 +92,7 @@ function accessibleName() {
 }
 const emit = defineEmits<BottomSheetEmits>()
 
-const portalTarget = usePortalTarget()
+const { container, mounted } = usePopupContainer()
 
 const isOpen = computed({
   get: () => props.open || false,
@@ -102,9 +101,7 @@ const isOpen = computed({
   },
 })
 
-function onDismissAttempt(event: Event) {
-  if (!props.dismissible) event.preventDefault()
-}
+const state = computed(() => (isOpen.value ? 'open' : 'closed'))
 
 // Back closes the sheet rather than leaving the page.
 useDismissOnBack(isOpen, () => {
@@ -119,36 +116,15 @@ useDismissOnBack(isOpen, () => {
 const handleRef = ref<HTMLElement | null>(null)
 
 /*
- * Found from the handle rather than from a ref on `DialogContent`. That
- * component's `$el` only becomes the sheet once the content is present, and
- * reka mounts it while the sheet is still closed, when `$el` is the placeholder
- * comment. A compiled consumer never patches that vnode again, so a ref on it
- * fires exactly once, with the comment, and the gesture is bound to nothing.
- * `handleRef` is a plain element ref, which Vue re-runs every time the content
- * mounts and unmounts, so this re-resolves on every open.
- *
- * The query reads the sheet's own `data-slot` hook, the same attribute an app
- * styles it with. `closest` stops at the nearest match, which is this sheet.
+ * Found from the handle, whose element ref Vue runs each time the content
+ * mounts and unmounts, so this resolves again on every open. The query reads
+ * the sheet's own `data-slot` hook, the same attribute an app styles it with.
  */
 const sheetEl = computed(
-  () => handleRef.value?.closest<HTMLElement>('[data-slot="content"]') ?? null,
+  () =>
+    handleRef.value?.closest<HTMLElement>('[data-slot="dialog-content"]') ??
+    null,
 )
-
-/*
- * Focus the sheet itself on open, rather than letting the browser autofocus the
- * first field inside it — on a phone that pops the keyboard for a sheet the user
- * has not typed into yet.
- *
- * The sheet still has to *take* focus, though. reka only pulls escaping focus
- * back to the last element focused inside the sheet, so leaving focus on the
- * trigger behind the overlay leaves it with nothing to pull back to, and Tab
- * walks the page behind an open modal. The sheet carries `tabindex="-1"`, and
- * focusing a container does not open the keyboard.
- */
-function onOpenAutoFocus(event: Event) {
-  event.preventDefault()
-  sheetEl.value?.focus()
-}
 
 useSheetDrag({
   target: sheetEl,

@@ -402,10 +402,12 @@ Notes:
 
 Stable hooks for `Dropdown` should include:
 
-- `data-slot="content"`
+- `data-slot="menu-content"`
+- `data-slot="menu-trigger"`, or `menu-context-trigger` on `ContextMenu`, on the
+  trigger element unless it already has a `data-slot` of its own
 - `data-slot="group"`
 - `data-slot="group-label"`
-- `data-slot="item"`
+- `data-slot="menu-item"`
 - `data-slot="empty"`
 
 Standard rows inside `Dropdown` should use `ItemListRow`, which provides:

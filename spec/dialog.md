@@ -89,7 +89,7 @@ interface DialogProps {
 - **`bare`** — when `true`, drops the chrome: no padded card, no auto-header, no auto-actions container. `#default` fills the modal shell directly. `title`/`actions` props become no-ops with a dev warning; `#title`/`#actions` slots are not rendered. Used for command palettes, full-screen settings, etc.
 - **`showCloseButton`** — controls the absolute-positioned top-right close button. Independent of the auto-header. Default `true`.
 - **`icon` / `theme`** — two independent props. `icon` takes a `lucide-*` class name or a Vue component; `theme` colors the badge behind it and defaults to the neutral gray one. The structured `DialogIcon` object is gone: it carried the tone inside the icon, which no other component does, and it could not hold a component.
-- **`message`** — the short paragraph below the title, rendered through reka's `DialogDescription` so it is announced with the dialog. It stays: it is the whole body of a confirm-shaped dialog. Longer content goes in `#default`, which replaces it.
+- **`message`** — the short paragraph below the title, rendered through ui-sdk's `DialogDescription` so it is announced with the dialog. It stays: it is the whole body of a confirm-shaped dialog. Longer content goes in `#default`, which replaces it.
 - **`paddingTop`** — overrides the position-based top padding (escape hatch; kept for the single in-the-wild use case). A number is pixels; a string is used as given.
 
 ### Slots
@@ -137,16 +137,25 @@ Every slot receives `close`. The scoped payloads are `DialogSlotProps` and `Dial
 
 ### Parts
 
-`Dialog.Title`, `Dialog.Description` and `Dialog.Close` are reka's own parts,
-re-exported on the component. They are public, and documented: a `bare` dialog
+`Dialog.Title`, `Dialog.Description` and `Dialog.Close` wrap ui-sdk's parts and
+take `as` and `as-child`. They are public, and documented: a `bare` dialog
 has no auto-header, so it needs `Dialog.Title` to carry its accessible name.
+
+### Layering and focus
+
+- The dialog opens in the browser's top layer and the page behind it is inert.
+  `z-index` on the page cannot lift anything above it.
+- `Escape` closes only the top layer, so a `Select` or `Dropdown` open inside the
+  dialog closes first.
+- Closing returns focus to what had it before, unless the action that closed the
+  dialog already moved focus somewhere else.
 
 ### Styling hooks
 
-- `data-state="open" | "closed"` on overlay and content (already provided by reka-ui).
+- `data-state="open" | "closed"` on overlay and content.
 - `data-dialog="{title}"` on overlay (kept from current API for test selection).
 - `data-position="center" | "top"` on the centering wrapper.
-- `data-slot="content"` on the dialog card, `data-slot="icon"` on the header icon badge, `data-slot="actions"` on the footer action row.
+- `data-slot="dialog-content"` on the dialog card, `data-slot="icon"` on the header icon badge, `data-slot="actions"` on the footer action row.
 
 ## Imperative API
 

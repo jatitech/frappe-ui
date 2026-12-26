@@ -47,8 +47,8 @@
           v-if="dialog.images.value.length"
           class="text-p-xs text-ink-gray-4"
         >
-          Drag images to reorder · hover an image to caption or remove it ·
-          drop files anywhere to add more
+          Drag images to reorder · hover an image to caption or remove it · drop
+          files anywhere to add more
         </div>
         <div
           v-else
@@ -123,24 +123,24 @@
     </template>
   </Dialog>
   <Teleport :to="portalTarget ?? 'body'">
-    <Transition
-      name="fade"
-      enter-active-class="transition-opacity duration-200"
-      leave-active-class="transition-opacity duration-200"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="isFileDragging"
-        class="fixed inset-0 z-50 bg-gray-900/60 pointer-events-none flex items-center justify-center"
+    <div v-above-dialogs="isFileDragging">
+      <Transition
+        name="fade"
+        enter-active-class="transition-opacity duration-200"
+        leave-active-class="transition-opacity duration-200"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
       >
-        <div class="text-ink-gray-1 text-base-medium">
-          Drop images here
+        <div
+          v-if="isFileDragging"
+          class="fixed inset-0 z-50 bg-gray-900/60 pointer-events-none flex items-center justify-center"
+        >
+          <div class="text-ink-gray-1 text-base-medium">Drop images here</div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </div>
   </Teleport>
 </template>
 
@@ -151,6 +151,7 @@ import Button from '#components/Button/Button.vue'
 import Select from '#components/Select/Select.vue'
 import { ErrorMessage } from '#components/ErrorMessage'
 import { usePortalTarget } from '#composables/usePortalTarget'
+import { vAboveDialogs } from '#utils/topLayer'
 import type { Editor } from '@tiptap/core'
 import { useScopedFileDrop } from '#molecules/editor/composables/useScopedFileDrop'
 import {

@@ -22,8 +22,8 @@ interface FakeRenderer {
 const instances = vi.hoisted(() => [] as FakeRenderer[])
 
 // Fake VueRenderer that reproduces the regression this file fixes: `element`
-// (the firstElementChild) is null — as it is for the reka `FocusScope`-based
-// popup — while `el` (the wrapper div tiptap always creates) is present. Defined
+// (the firstElementChild) is null — as it can be for a popup whose
+// root is a comment — while `el` (the wrapper div tiptap always creates) is present. Defined
 // inside the factory because `vi.mock` is hoisted above the module body.
 vi.mock('@tiptap/vue-3', () => {
   class FakeVueRenderer {

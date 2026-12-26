@@ -1,4 +1,4 @@
-import { h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import Switch from './Switch.vue'
 
 describe('Switch', () => {
@@ -79,7 +79,7 @@ describe('Switch', () => {
       },
     })
 
-    // Enter is handled by reka's own keydown listener.
+    // Enter is handled by Switch's own keydown listener.
     cy.get('[role="switch"]').focus().trigger('keydown', { key: 'Enter' })
     cy.get('@onUpdate').should('have.been.calledWith', true)
 
@@ -125,7 +125,7 @@ describe('Switch', () => {
       cy.mount(Switch, {
         props: { label: 'abc', size: 'md', required: true, modelValue: true },
       })
-      cy.get('[role="switch"]').should('have.attr', 'data-slot', 'control')
+      cy.get('[role="switch"]').should('have.attr', 'data-slot', 'switch')
       cy.get('[role="switch"]').should('have.attr', 'data-size', 'md')
       cy.get('[role="switch"]').should('have.attr', 'data-state', 'checked')
       cy.get('[role="switch"]').should('have.attr', 'data-required', 'true')
@@ -133,7 +133,7 @@ describe('Switch', () => {
 
     it('exposes data-disabled when disabled', () => {
       cy.mount(Switch, { props: { disabled: true } })
-      cy.get('[role="switch"]').should('have.attr', 'data-disabled', 'true')
+      cy.get('[role="switch"]').should('have.attr', 'data-disabled')
     })
   })
 
@@ -148,7 +148,7 @@ describe('Switch', () => {
       })
 
       // Click the outer container — not the control or label directly.
-      cy.get('[data-slot="control"]').parent().click('left')
+      cy.get('[data-slot="switch"]').parent().click('left')
       cy.get('@onUpdate').should('have.been.calledWith', true)
     })
 
@@ -175,7 +175,7 @@ describe('Switch', () => {
         },
       })
 
-      cy.get('[data-slot="control"]').parent().click('left')
+      cy.get('[data-slot="switch"]').parent().click('left')
       cy.get('@onUpdate').should('not.have.been.called')
     })
 
@@ -183,8 +183,8 @@ describe('Switch', () => {
       // The row must span its container for `justify-between` to have any
       // width to work with — `w-fit` would silently collapse it to the label.
       cy.mount(Switch, { props: { label: 'abc', padded: true } })
-      cy.get('[data-slot="control"]').then(($switch) => {
-        cy.get('[data-slot="control"]')
+      cy.get('[data-slot="switch"]').then(($switch) => {
+        cy.get('[data-slot="switch"]')
           .parent()
           .parent()
           .then(($row) => {
@@ -200,7 +200,7 @@ describe('Switch', () => {
 
     it('keeps a fixed compact height for a label-only row', () => {
       cy.mount(Switch, { props: { label: 'abc', padded: true } })
-      cy.get('[data-slot="control"]')
+      cy.get('[data-slot="switch"]')
         .parent()
         .parent()
         .should('have.class', 'h-7')
@@ -210,7 +210,7 @@ describe('Switch', () => {
       cy.mount(Switch, {
         props: { label: 'abc', description: 'helper', padded: true },
       })
-      cy.get('[data-slot="control"]')
+      cy.get('[data-slot="switch"]')
         .parent()
         .parent()
         .should('not.have.class', 'h-7')
@@ -228,7 +228,7 @@ describe('Switch', () => {
   describe('controlPosition', () => {
     /** Asserts the control sits after (or before) the label on the inline axis. */
     function expectSwitchAfterLabel(after: boolean) {
-      cy.get('[data-slot="control"]').then(($switch) => {
+      cy.get('[data-slot="switch"]').then(($switch) => {
         cy.get('[data-slot="label"]').then(($label) => {
           const switchLeft = $switch[0].getBoundingClientRect().left
           const labelLeft = $label[0].getBoundingClientRect().left
@@ -259,12 +259,20 @@ describe('Switch', () => {
   // INP-Q5 / INP-Q6.
   describe('template ref and attribute routing', () => {
     it('exposes focus() which focuses the switch', () => {
-      cy.mount(Switch, { props: { label: 'abc' } }).then((mounted: any) => {
-        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
-        vm?.focus?.()
+      const Harness = defineComponent({
+        setup() {
+          const switchRef = ref<InstanceType<typeof Switch> | null>(null)
+          return () =>
+            h('div', [
+              h(Switch, { ref: switchRef, label: 'abc' }),
+              h('button', { 'data-cy': 'focus', onClick: () => switchRef.value?.focus() }, 'Focus'),
+            ])
+        },
       })
-
-      cy.get('[data-slot="control"]').should('be.focused')
+      cy.mount(Harness)
+      cy.get('[data-slot="switch"]').should('not.be.focused')
+      cy.get('[data-cy="focus"]').click()
+      cy.get('[data-slot="switch"]').should('be.focused')
     })
 
     it('puts aria-label and data-* on the control, and only once', () => {
@@ -273,7 +281,7 @@ describe('Switch', () => {
         attrs: { 'aria-label': 'Notifications', 'data-test': 'notify' },
       })
 
-      cy.get('[data-slot="control"]')
+      cy.get('[data-slot="switch"]')
         .should('have.attr', 'aria-label', 'Notifications')
         .and('have.attr', 'data-test', 'notify')
       cy.get('[data-test="notify"]').should('have.length', 1)
@@ -288,7 +296,7 @@ describe('Switch', () => {
       cy.get('.my-wrapper')
         .should('have.length', 1)
         .and('have.css', 'margin-top', '12px')
-      cy.get('[data-slot="control"]').should('not.have.class', 'my-wrapper')
+      cy.get('[data-slot="switch"]').should('not.have.class', 'my-wrapper')
     })
   })
 })

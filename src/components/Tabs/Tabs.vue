@@ -9,7 +9,7 @@ import {
   shallowRef,
   watch,
 } from 'vue'
-import { TabsRoot, injectConfigProviderContext } from 'reka-ui'
+import { Tabs as TabsRoot } from '@ui-sdk/vue/tabs'
 import { documentDir } from '../../utils/document'
 import { routerKey } from 'vue-router'
 import TabList from './TabList.vue'
@@ -68,14 +68,10 @@ if (import.meta.env.DEV) {
 // while only a click changes the URL. The ARIA APG asks for manual
 // activation whenever activation has a significant side effect.
 //
-// This has to be decided before the first render: reka reads
-// `activationMode` once in its own setup and keeps the value. The trigger
-// registry is too late — triggers register after the root renders — and
-// re-keying the root to force a re-read would tear down every panel with it.
-//
-// So look at what the caller passed instead. Shorthand mode reads `tabs`.
-// Composed mode reads the default slot's vnodes, which exist before they
-// mount.
+// This is decided once, before the first render, from what the caller passed.
+// The trigger registry is too late: triggers register after the root renders.
+// Shorthand mode reads `tabs`. Composed mode reads the default slot's vnodes,
+// which exist before they mount.
 //
 // The walk is deliberately narrow. It enters fragments (`v-for`, `v-if`) and
 // `TabList`, and reads `route` off `TabTrigger` — nothing else. It must never
@@ -142,7 +138,7 @@ const routeOverride = shallowRef<TabTriggerRegistration | null>(null)
 function register(trigger: TabTriggerRegistration) {
   if (import.meta.env.DEV && trigger.hasRoute() && activationMode === 'automatic') {
     console.warn(
-      '[frappe-ui] Tabs: a trigger has a `route`, but the root could not see it before its first render, so arrow-key activation stayed on. Arrow keys will select without navigating while a click does both. Either the trigger sits inside your own wrapper component (put `TabTrigger` directly in `TabList`), or the routed items arrived after mount — from a resource, or through `tabs`. For late items, render `Tabs` once they are known, with `v-if` or a `:key`.',
+      '[frappe-ui] Tabs: a trigger has a `route`, but the root could not see it before its first render, so arrow-key activation stayed on. Arrow keys will navigate as they move instead of waiting for Enter. Either the trigger sits inside your own wrapper component (put `TabTrigger` directly in `TabList`), or the routed items arrived after mount — from a resource, or through `tabs`. For late items, render `Tabs` once they are known, with `v-if` or a `:key`.',
     )
   }
   triggers.value = [...triggers.value, trigger]
@@ -333,17 +329,21 @@ provide(tabsRootKey, {
   routeMode,
   orientation,
   register,
+  select,
 })
 
-// Handed to `TabsRoot` when nothing is selected. An undefined model reads as
-// "uncontrolled" to reka, which then drives its own selection: arrow keys
-// would flip `aria-selected` on a trigger whose `Pill` stays inactive,
-// because every part of this component reads `selected` instead. A value no
-// trigger carries keeps the root controlled and selects nothing.
-const NO_SELECTION = '__frappe-ui-tabs-none__'
+// ui-sdk takes string values only. `null` keeps the root controlled with
+// nothing selected; `undefined` would let ui-sdk select on its own.
+const rootValue = computed(() =>
+  selected.value === undefined ? null : String(selected.value),
+)
 
+function selectKey(key: string | null) {
+  const trigger = triggers.value.find((t) => String(t.value()) === key)
+  if (trigger) select(trigger.value())
+}
 
-function onRekaUpdate(value: TabValue) {
+function select(value: TabValue) {
   if (routeMode.value) {
     // Clicking a route trigger navigates; the route drives selection from
     // here and no model update is emitted. Hand selection back to it.
@@ -360,14 +360,8 @@ function onRekaUpdate(value: TabValue) {
   emit('update:modelValue', value)
 }
 
-// The prop wins, then an RTL Reka ConfigProvider, then the page. A provider's
-// `ltr` is not trusted, because Reka defaults `dir` to `ltr` when the app
-// never set it (e.g. a provider added only for `nonce`). `documentDir`
-// re-reads when the page's `dir` changes after mount.
-const config = injectConfigProviderContext(null)
-const dir = computed<'ltr' | 'rtl'>(
-  () => props.dir ?? (config?.dir?.value === 'rtl' ? 'rtl' : documentDir()),
-)
+// `documentDir` re-reads when the page's `dir` changes after mount.
+const dir = computed(() => props.dir ?? documentDir())
 
 const visibleTabs = computed(() =>
   (props.tabs ?? []).filter((tab) => !tab.condition || tab.condition()),
@@ -376,14 +370,14 @@ const visibleTabs = computed(() =>
 
 <template>
   <TabsRoot
-    :model-value="selected ?? NO_SELECTION"
-    :activation-mode="activationMode"
+    :value="rootValue"
+    :activation="activationMode"
     :orientation="orientation"
     :dir="dir"
     :class="
       props.tabs ? 'flex flex-col data-[orientation=vertical]:flex-row' : undefined
     "
-    @update:model-value="onRekaUpdate($event as TabValue)"
+    @update:value="selectKey"
   >
     <template v-if="props.tabs">
       <TabList

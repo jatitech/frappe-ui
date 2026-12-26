@@ -28,7 +28,7 @@
 
 - **50+ components.** Buttons, form controls, dialogs, popovers, tabs, sidebars,
   app shells and more. Built with [Vue 3](https://vuejs.org),
-  [Tailwind CSS](https://tailwindcss.com) and [Reka UI](https://reka-ui.com)
+  [Tailwind CSS](https://tailwindcss.com) and [ui-sdk](https://ui-sdk.dev)
   primitives.
 - **Design tokens with dark mode built in.** Semantic `surface`, `ink` and
   `outline` color tokens, plus radius, typography and elevation scales. Tokens

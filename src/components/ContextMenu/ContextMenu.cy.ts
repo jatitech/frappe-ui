@@ -203,7 +203,7 @@ describe('ContextMenu', () => {
     })
 
     cy.get('[data-cy=trigger]').rightclick()
-    cy.get('#context-menu-target [data-slot="content"]')
+    cy.get('#context-menu-target [data-slot="menu-content"]')
       .should('exist')
       .and('not.have.attr', 'data-consumer-attr')
     cy.then(() => target.remove())
@@ -218,7 +218,7 @@ describe('ContextMenu', () => {
     })
 
     cy.get('[data-cy=trigger]').rightclick()
-    cy.get('[data-slot="content"]').should(
+    cy.get('[data-slot="menu-content"]').should(
       'have.attr',
       'data-motion',
       'instant',
@@ -391,7 +391,7 @@ describe('ContextMenu', () => {
     })
 
     cy.get('[data-cy=trigger]').rightclick()
-    cy.get('[data-slot=content]').should(($el) => {
+    cy.get('[data-slot=menu-content]').should(($el) => {
       expect($el[0].getBoundingClientRect().bottom).to.be.at.most(300)
       expect($el[0].scrollHeight).to.be.greaterThan($el[0].clientHeight)
     })

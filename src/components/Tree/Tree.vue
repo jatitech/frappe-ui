@@ -34,15 +34,17 @@
 
   <!-- Floating drag indicator -->
   <Teleport :to="portalTarget ?? 'body'">
-    <div
-      v-if="dragLabel"
-      class="frappe-tree-drag-label pointer-events-none fixed z-[1000] rounded-5 bg-surface-gray-7 px-2 py-1 text-xs text-ink-white shadow-lg"
-      :style="{
-        top: `${dragDrop.state.y + 18}px`,
-        left: `${dragDrop.state.x + 12}px`,
-      }"
-    >
-      {{ dragLabel }}
+    <div v-above-dialogs="!!dragLabel">
+      <div
+        v-if="dragLabel"
+        class="frappe-tree-drag-label pointer-events-none fixed z-[1000] rounded-5 bg-surface-gray-7 px-2 py-1 text-xs text-ink-white shadow-lg"
+        :style="{
+          top: `${dragDrop.state.y + 18}px`,
+          left: `${dragDrop.state.x + 12}px`,
+        }"
+      >
+        {{ dragLabel }}
+      </div>
     </div>
   </Teleport>
 
@@ -56,6 +58,7 @@ import TreeItem from './TreeItem.vue'
 import { useTreeDragDrop } from './useTreeDragDrop'
 import { useWarnLegacyExpanded } from './useWarnLegacyExpanded'
 import { usePortalTarget } from '../../composables/usePortalTarget'
+import { vAboveDialogs } from '../../utils/topLayer'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { warnRemoved } from '../../utils/warnDeprecated'
 import { useTreeKeyboard, type FlatNode } from './useTreeKeyboard'

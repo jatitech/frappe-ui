@@ -61,9 +61,9 @@ tooltip opens, in milliseconds. It defaults to `500`.
 
 ### Groups
 
-Wrap a row of triggers in a `TooltipProvider`. Once one tooltip in the group is
-open, moving the pointer to another trigger within `skipDelay` opens its
-tooltip with no delay. `Tooltip` and a `Button` with a `tooltip` prop use the
+Wrap a row of triggers in a `TooltipProvider` to give them one `hoverDelay`.
+Once a tooltip has opened, the next one on the page opens with no delay for 400
+milliseconds after the first closes. `Tooltip` and a `Button` with a `tooltip` prop use the
 surrounding provider instead of creating their own. Inside a provider, the
 provider's `hoverDelay` applies, not the tooltip's.
 

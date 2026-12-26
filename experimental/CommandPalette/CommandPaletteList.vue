@@ -1,16 +1,20 @@
 <template>
-  <ListboxContent
-    as="div"
-    data-slot="command-palette-list"
-    :aria-label="palette?.title.value"
-    class="min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-none"
-  >
-    <slot />
-  </ListboxContent>
+  <CommandList :aria-label="palette?.title.value">
+    <template #render="{ props: list }">
+      <div
+        ref="listEl"
+        v-bind="list"
+        data-slot="command-palette-list"
+        class="min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-none"
+      >
+        <slot />
+      </div>
+    </template>
+  </CommandList>
 </template>
 
 <script setup lang="ts">
-import { ListboxContent } from 'reka-ui'
+import { CommandList } from '@ui-sdk/vue/command'
 import {
   provideCommandPaletteListContext,
   useCommandPaletteContext,

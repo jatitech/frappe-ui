@@ -131,7 +131,7 @@ describe('Calendar', () => {
     // wait for it — the shortcut is armed by the popover actually opening, not
     // by the click — then delete it with the keyboard shortcut.
     cy.contains('Design review').click()
-    cy.get('[data-slot=content]').should('exist')
+    cy.get('[data-slot=popover-content]').should('exist')
     cy.get('body').type('{del}')
     cy.get('@onDelete').should('have.been.calledWith', 'EV-001')
     cy.contains('Design review').should('not.exist')
@@ -179,7 +179,7 @@ describe('Calendar', () => {
 
     cy.contains('Design review').click()
     cy.get('@onClick').should('have.been.called')
-    cy.get('[data-slot=content]').should('not.exist')
+    cy.get('[data-slot=popover-content]').should('not.exist')
 
     cy.get('body').type('{del}')
     cy.get('@onDelete').should('not.have.been.called')
@@ -502,7 +502,7 @@ describe('Calendar', () => {
   it('renders the default popover content when the slot is not filled', () => {
     cy.mount(Calendar, { props: { events } })
     cy.contains('Design review').click()
-    cy.get('[data-slot=content]').should('contain.text', 'Jane Doe')
+    cy.get('[data-slot=popover-content]').should('contain.text', 'Jane Doe')
   })
 
   it('renders the #event-popover-content slot inside the event popover', () => {
@@ -685,7 +685,7 @@ describe('Calendar', () => {
         .filter(':contains("Review")')
         .then(($event) => {
           const event = $event[0].getBoundingClientRect()
-          cy.get('[data-reka-popper-content-wrapper]').should(($popover) => {
+          cy.get('[data-slot=popover-content]').should(($popover) => {
             expect($popover[0].getBoundingClientRect().left).to.be.at.least(
               event.right - 1,
             )

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { MenuSub, MenuSubContent } from '@ui-sdk/vue/menu'
 import MenuItemContent from './MenuItemContent.vue'
 import MenuRenderContent from './MenuRenderContent.vue'
 import MenuRenderContentAsChild from './MenuRenderContentAsChild.vue'
+import MenuRow from './MenuRow.vue'
 import type { MenuOption, MenuProps } from './types'
-import { usePortalTarget } from '../../composables/usePortalTarget'
+import { usePopupContainer } from '../../composables/usePopupContainer'
 import {
   menuClasses,
   getMenuBackgroundColor,
@@ -23,13 +25,18 @@ const props = withDefaults(defineProps<MenuProps>(), {
   groups: () => [],
 })
 
-const portalTarget = usePortalTarget(() => props.portalTo)
+const { container } = usePopupContainer(() => props.portalTo)
 
 const router = useRouter()
 
 const hasVisibleItems = computed(() => {
   return props.groups.some((group) => group.options.length)
 })
+
+// Returns nothing: ui-sdk keeps a menu open until a promise settles.
+function onItemSelect(item: MenuOption, event: Event) {
+  void handleItemSelect(item, event)
+}
 
 async function handleItemSelect(item: MenuOption, event: Event) {
   if (item.route && router) {
@@ -50,8 +57,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
       data-slot="group"
       :class="menuClasses.group"
     >
-      <component
-        :is="primitives.Label"
+      <div
         v-if="group.group && !group.hideLabel"
         data-slot="group-label"
         :class="menuClasses.groupLabel"
@@ -63,17 +69,15 @@ async function handleItemSelect(item: MenuOption, event: Event) {
         <template v-else>
           {{ group.group }}
         </template>
-      </component>
+      </div>
 
       <template
         v-for="(item, itemIndex) in group.options"
         :key="item.value ?? item.label ?? itemIndex"
       >
-        <component :is="primitives.Sub" v-if="isMenuSubmenuOption(item)">
-          <component
-            :is="primitives.SubTrigger"
-            data-slot="item"
-            :data-disabled="item.disabled ? '' : undefined"
+        <MenuSub v-if="isMenuSubmenuOption(item)">
+          <MenuRow
+            submenu
             :disabled="item.disabled"
             :class="[
               menuClasses.menuItem,
@@ -88,31 +92,27 @@ async function handleItemSelect(item: MenuOption, event: Event) {
               :slot-fns="slotFns"
               trailing="submenu"
             />
-          </component>
+          </MenuRow>
 
-          <component :is="primitives.Portal" :to="portalTarget">
-            <component
-              :is="primitives.SubContent"
-              data-slot="content"
-              :class="menuClasses.content"
-              :style="{ '--menu-max-width': maxWidth }"
-              :side-offset="4"
-            >
-              <Menu
-                :groups="normalizeMenuOptions(item.submenu)"
-                :close="close"
-                :slot-fns="slotFns"
-                :portal-to="portalTo"
-                :max-width="maxWidth"
-                :primitives="primitives"
-              />
-            </component>
-          </component>
-        </component>
+          <MenuSubContent
+            :class="menuClasses.content"
+            :style="{ '--menu-max-width': maxWidth }"
+            :container="container"
+            :side-offset="4"
+          >
+            <Menu
+              :groups="normalizeMenuOptions(item.submenu)"
+              :close="close"
+              :slot-fns="slotFns"
+              :portal-to="portalTo"
+              :max-width="maxWidth"
+            />
+          </MenuSubContent>
+        </MenuSub>
 
         <div
           v-else-if="isMenuSwitchOption(item)"
-          data-slot="item"
+          data-slot="menu-item"
           :data-disabled="item.disabled ? '' : undefined"
           class="rounded-4"
         >
@@ -125,50 +125,41 @@ async function handleItemSelect(item: MenuOption, event: Event) {
           />
         </div>
 
-        <component
-          :is="primitives.Item"
+        <MenuRow
           v-else-if="slotFns?.item"
           as-child
-          data-slot="item"
-          :data-disabled="item.disabled ? '' : undefined"
           :disabled="item.disabled"
           class="data-[disabled]:cursor-not-allowed"
-          @select="handleItemSelect(item, $event)"
+          :on-select="(event: Event) => onItemSelect(item, event)"
         >
           <MenuRenderContentAsChild
             :content="
               slotFns.item?.({ item, close, selected: !!item.selected })
             "
           />
-        </component>
+        </MenuRow>
 
-        <component
-          :is="primitives.Item"
+        <MenuRow
           v-else-if="item.slots?.item"
           as-child
-          data-slot="item"
-          :data-disabled="item.disabled ? '' : undefined"
           :disabled="item.disabled"
           class="data-[disabled]:cursor-not-allowed"
-          @select="handleItemSelect(item, $event)"
+          :on-select="(event: Event) => onItemSelect(item, event)"
         >
           <MenuRenderContentAsChild
             :content="
               item.slots.item({ item, close, selected: !!item.selected })
             "
           />
-        </component>
+        </MenuRow>
 
-        <component
-          :is="primitives.Item"
+        <MenuRow
           v-else
-          data-slot="item"
-          :data-disabled="item.disabled ? '' : undefined"
           :data-state="item.selected ? 'checked' : undefined"
           :disabled="item.disabled"
           class="data-[disabled]:cursor-not-allowed"
           :class="[menuClasses.menuItem, getMenuBackgroundColor(item)]"
-          @select="handleItemSelect(item, $event)"
+          :on-select="(event: Event) => onItemSelect(item, event)"
         >
           <MenuItemContent
             :item="item"
@@ -176,7 +167,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
             :reserve-icon-space="groupHasIcons(group)"
             :slot-fns="slotFns"
           />
-        </component>
+        </MenuRow>
       </template>
     </div>
   </template>
@@ -198,7 +189,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
  * or at the cursor — with no transform-origin tying it to that point, so the
  * entrance grew it from its own middle and only added latency between the
  * press and the content. The ~80ms fade that remains masks the 1-frame
- * position-settle reka performs after mount.
+ * position-settle ui-sdk performs after mount.
  */
 :global(.menu-content[data-motion='instant'][data-state='open']) {
   animation: menu-instant-fade 80ms linear;

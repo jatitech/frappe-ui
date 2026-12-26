@@ -64,8 +64,8 @@ describe('Radio', () => {
   })
 
   it('draws the selected ring on the checked option only', () => {
-    // `data-state` lives on the RadioGroupItem button, so the circle styles it
-    // through `group-data-[state=checked]:`. Assert the painted result, not the
+    // `data-checked` lives on the radio button, so the circle styles it
+    // through `group-data-[checked]:`. Assert the painted result, not the
     // class, or a wrong selector would still read as passing.
     mountGroup({ modelValue: 'a' })
 
@@ -80,6 +80,25 @@ describe('Radio', () => {
       .first()
       .should('have.css', 'border-top-width', '1px')
   })
+
+  for (const [from, to] of [
+    [1, 2],
+    [true, false],
+  ]) {
+    it(`emits ${typeof to} values with their own type`, () => {
+      mountGroup(
+        { modelValue: from, 'onUpdate:modelValue': cy.spy().as('onUpdate') },
+        [
+          { value: from, label: 'From' },
+          { value: to, label: 'To' },
+        ],
+      )
+
+      cy.get('[role="radio"]').eq(0).should('have.attr', 'aria-checked', 'true')
+      cy.get('[role="radio"]').eq(1).click()
+      cy.get('@onUpdate').should('have.been.calledWith', to)
+    })
+  }
 
   it('selects only one option at a time', () => {
     mountGroup({ modelValue: 'a' })
@@ -102,7 +121,7 @@ describe('Radio', () => {
     })
 
     it('looks disabled, not just behaves disabled, when the group is', () => {
-      // reka-ui merges the group's `disabled` into the item's behaviour on its
+      // ui-sdk merges the group's `disabled` into the item's behaviour on its
       // own, so a styling-only regression here is invisible to click tests.
       mountGroup({ modelValue: 'a', disabled: true })
 
@@ -131,12 +150,14 @@ describe('Radio', () => {
   })
 
   describe('keyboard', () => {
-    it('moves selection with arrow keys', () => {
+    it('moves focus and selection with arrow keys', () => {
       mountGroup({ modelValue: 'a' })
 
-      cy.get('[role="radio"]').first().focus()
-      cy.focused().trigger('keydown', { key: 'ArrowDown' })
-      cy.get('[role="radio"]').eq(1).should('have.attr', 'aria-checked', 'true')
+      cy.get('[role="radio"]').first().focus().type('{downarrow}')
+      cy.get('[role="radio"]')
+        .eq(1)
+        .should('be.focused')
+        .and('have.attr', 'aria-checked', 'true')
     })
 
     it('loops from the last option back to the first', () => {
@@ -145,6 +166,43 @@ describe('Radio', () => {
       cy.get('[role="radio"]').eq(1).focus()
       cy.focused().trigger('keydown', { key: 'ArrowDown' })
       cy.get('[role="radio"]').eq(0).should('have.attr', 'aria-checked', 'true')
+    })
+  })
+
+  describe('unused keys', () => {
+    for (const [orientation, key] of [
+      ['vertical', 'ArrowRight'],
+      ['horizontal', 'ArrowDown'],
+    ]) {
+      it(`ignores ${key} when ${orientation}`, () => {
+        mountGroup({
+          modelValue: 'a',
+          orientation,
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        })
+
+        cy.get('[role="radio"]').first().focus()
+        cy.focused().trigger('keydown', { key })
+        cy.wait(50)
+        cy.get('@onUpdate').should('not.have.been.called')
+        cy.get('[role="radio"]').first().should('be.focused')
+      })
+    }
+
+    it('does not submit the form on Enter', () => {
+      cy.mount({
+        render: () =>
+          h('form', { onSubmit: cy.spy().as('onSubmit') }, [
+            h(RadioGroup, { modelValue: 'a' }, () =>
+              h(Radio, { value: 'a', label: 'Option A' }),
+            ),
+          ]),
+      })
+
+      cy.get('[role="radio"]').focus()
+      cy.focused().trigger('keydown', { key: 'Enter' })
+      cy.wait(50)
+      cy.get('@onSubmit').should('not.have.been.called')
     })
   })
 

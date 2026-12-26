@@ -21,7 +21,7 @@ async function openDialog(
   await nextTick()
   await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  const content = document.querySelector('[data-slot="content"]')
+  const content = document.querySelector('[data-slot="dialog-content"]')
   return { app, content }
 }
 
@@ -32,8 +32,8 @@ describe('Dialog description', () => {
   })
 
   // Most custom dialogs have no `message`. Pointing aria-describedby at a
-  // description that never renders is a dangling reference, and reka warns
-  // about it every time such a dialog opens.
+  // description that never renders is a dangling reference, and a dialog
+  // library may warn about it on every open.
   it('has no dangling description without a message', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { app, content } = await openDialog({ title: 'Rename' })

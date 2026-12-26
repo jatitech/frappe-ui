@@ -26,7 +26,7 @@ export function documentDir(): 'ltr' | 'rtl' {
 /** Popup sides that follow the reading direction. */
 export type InlineSide = 'inline-start' | 'inline-end'
 
-/** The physical side to hand Reka: `inline-start` is the left in LTR and the right in RTL. */
+/** The physical side to hand ui-sdk: `inline-start` is the left in LTR and the right in RTL. */
 export function physicalSide<Side extends string>(
   side: Side,
 ): Exclude<Side, InlineSide> | 'left' | 'right' {

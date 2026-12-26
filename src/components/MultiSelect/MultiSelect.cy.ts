@@ -12,9 +12,9 @@ describe('MultiSelect', () => {
   it('renders', () => {
     cy.mount(MultiSelect, { props: { options } })
 
-    cy.get('[data-slot="content"]').should('not.exist')
-    cy.get('[data-slot="trigger"]').click()
-    cy.get('[data-slot="content"]').should('exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
+    cy.get('[data-slot="combobox-trigger"]').click()
+    cy.get('[data-slot="combobox-content"]').should('exist')
 
     cy.get('[role=option]').should('have.length', 3)
   })
@@ -22,19 +22,25 @@ describe('MultiSelect', () => {
   it('option click', () => {
     cy.mount(MultiSelect, { props: { options } })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
 
     cy.get('[role=option]').eq(0).click()
-    cy.get('[data-slot="trigger"]').should('contain.text', options[0].label)
+    cy.get('[data-slot="combobox-trigger"]').should(
+      'contain.text',
+      options[0].label,
+    )
 
     cy.get('[role=option]').eq(1).click()
-    cy.get('[data-slot="trigger"]').should('contain.text', '2 selected')
+    cy.get('[data-slot="combobox-trigger"]').should(
+      'contain.text',
+      '2 selected',
+    )
   })
 
   it('filters on search input', () => {
     cy.mount(MultiSelect, { props: { options } })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="input"]').type(options[1].label.slice(0, 2))
 
     cy.get('[role=option]').should('have.text', options[1].label)
@@ -45,7 +51,7 @@ describe('MultiSelect', () => {
       props: { options, 'onUpdate:modelValue': cy.spy().as('onUpdate') },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[role=option]').click({ multiple: true })
 
     const expectedVal = options.map((option) => option.value)
@@ -62,12 +68,12 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
 
     cy.get('[data-cy="footer"]').should('exist')
     cy.get('[data-cy="item-label"]').should('exist')
     cy.get('[data-cy="footer"]').click()
-    cy.get('[data-slot="content"]').should('not.exist')
+    cy.get('[data-slot="combobox-content"]').should('not.exist')
   })
 
   it('emits update:selectedOptions with the original option objects', () => {
@@ -83,7 +89,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[role=option]').eq(1).click()
 
     cy.get('@onSelectedOptions').should('have.been.calledWith', [
@@ -96,7 +102,7 @@ describe('MultiSelect', () => {
       props: { options, modelValue: ['apple', 'banana'] },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get(
       '[role=option][data-state="checked"]:not([data-highlighted])',
     ).should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
@@ -115,7 +121,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="input"]').type('{downarrow}{downarrow}')
     cy.get('@onHighlight').should('have.been.calledWith', richOptions[1])
 
@@ -125,7 +131,7 @@ describe('MultiSelect', () => {
 
   it('names the list by its label, else by aria-label', () => {
     cy.mount(MultiSelect, { props: { options, label: 'Fruits' } })
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[role=listbox]')
       .invoke('attr', 'aria-labelledby')
       .then((id) => cy.get(`#${id}`).should('contain.text', 'Fruits'))
@@ -134,7 +140,7 @@ describe('MultiSelect', () => {
       props: { options },
       attrs: { 'aria-label': 'Fruits' },
     })
-    cy.get('[data-slot="trigger"]')
+    cy.get('[data-slot="combobox-trigger"]')
       .should('have.attr', 'aria-label', 'Fruits')
       .click()
     cy.get('[role=listbox]').should('have.attr', 'aria-label', 'Fruits')
@@ -152,7 +158,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     // numeric values stay searchable — the filter coerces with String()
     cy.get('[data-slot="input"]').type('2')
     cy.get('[role=option]').should('have.length', 2)
@@ -166,7 +172,7 @@ describe('MultiSelect', () => {
       props: { options, filterable: false },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="input"]').type('zzz')
     cy.get('[role=option]').should('have.length', 3)
   })
@@ -176,7 +182,7 @@ describe('MultiSelect', () => {
       props: { options, 'onUpdate:query': cy.spy().as('onQuery') },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="input"]').type('app')
 
     cy.get('@onQuery').should('have.been.calledWith', 'app')
@@ -220,12 +226,14 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]')
+    cy.get('[data-slot="combobox-trigger"]')
       .find('[data-cy="search-prefix"]')
       .should('not.exist')
-    cy.get('[data-slot="trigger"] [data-slot="chevron"]').should('exist')
+    cy.get('[data-slot="combobox-trigger"] [data-slot="chevron"]').should(
+      'exist',
+    )
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="search"] [data-cy="search-prefix"]').should(
       'contain.text',
       'Search',
@@ -254,7 +262,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="search"]').should('not.exist')
     cy.get('[data-cy="search-prefix"]').should('not.exist')
     cy.get('[data-cy="search-suffix"]').should('not.exist')
@@ -294,7 +302,7 @@ describe('MultiSelect', () => {
     it('keeps a seeded v-model:query when the popover opens, and filters with it', () => {
       cy.mount(BoundQuery)
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
 
       cy.get('[data-slot="input"]').should('have.value', 'ba')
       cy.get('[data-cy="query"]').should('have.text', 'ba')
@@ -304,12 +312,12 @@ describe('MultiSelect', () => {
     it('keeps a seeded v-model:query across close and reopen', () => {
       cy.mount(BoundQuery)
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="input"]').type('{esc}')
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="combobox-content"]').should('not.exist')
       cy.get('[data-cy="query"]').should('have.text', 'ba')
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="input"]').should('have.value', 'ba')
       cy.get('[role=option]').should('have.length', 1).and('contain', 'Banana')
     })
@@ -323,7 +331,7 @@ describe('MultiSelect', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[role=option]').should('have.length', 1)
       cy.get('@onQuery').should('not.have.been.called')
     })
@@ -331,14 +339,14 @@ describe('MultiSelect', () => {
     it('still resets the query on open when it is not bound', () => {
       cy.mount(MultiSelect, { props: { options } })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="input"]').type('ba')
       cy.get('[role=option]').should('have.length', 1)
 
       cy.get('[data-slot="input"]').type('{esc}')
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="combobox-content"]').should('not.exist')
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[data-slot="input"]').should('have.value', '')
       cy.get('[role=option]').should('have.length', 3)
     })
@@ -353,7 +361,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="footer"] button').contains('Select All').click()
     cy.get('@onUpdate').should('have.been.calledWith', [
       'apple',
@@ -424,9 +432,12 @@ describe('MultiSelect', () => {
 
     cy.mount(Wrapper)
 
-    cy.get('[data-slot="trigger"]').should('contain.text', '2 selected')
+    cy.get('[data-slot="combobox-trigger"]').should(
+      'contain.text',
+      '2 selected',
+    )
     cy.get('[data-cy="clear"]').click()
-    cy.get('[data-slot="trigger"]')
+    cy.get('[data-slot="combobox-trigger"]')
       .should('contain.text', 'Select option')
       .and('be.focused')
   })
@@ -450,7 +461,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[data-slot="group-label"]').should('have.length', 2)
     cy.get('[data-slot="group-label"]').eq(0).should('have.text', 'Fruits')
   })
@@ -466,7 +477,7 @@ describe('MultiSelect', () => {
       },
     })
 
-    cy.get('[data-slot="trigger"]').click()
+    cy.get('[data-slot="combobox-trigger"]').click()
     cy.get('[role=option]').eq(0).click({ force: true })
     cy.get('@onUpdate').should('not.have.been.called')
   })
@@ -480,7 +491,7 @@ describe('MultiSelect', () => {
     it('renders the prefix container with only the checkbox when no icon and no #item-prefix slot', () => {
       cy.mount(MultiSelect, { props: { options } })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[role=option]')
         .first()
         .find('[data-slot="item-prefix"]')
@@ -498,7 +509,7 @@ describe('MultiSelect', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[role=option]')
         .first()
         .find('[data-slot="item-prefix"]')
@@ -514,7 +525,7 @@ describe('MultiSelect', () => {
         },
       })
 
-      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="combobox-trigger"]').click()
       cy.get('[role=option]')
         .first()
         .find('[data-slot="item-prefix"]')
@@ -528,8 +539,6 @@ describe('MultiSelect', () => {
 
   // Regression: a Dialog's trapped FocusScope used to steal focus from the
   // portaled popover, so the search input couldn't be focused or typed into.
-  // The fix wraps the popover body in its own FocusScope so it pushes onto
-  // reka's focus-scope stack and pauses the dialog's trap.
   describe('inside a Dialog', () => {
     it('focuses and accepts typing in the popover search input', () => {
       const Wrapper = defineComponent({
@@ -548,8 +557,8 @@ describe('MultiSelect', () => {
       cy.mount(Wrapper)
 
       cy.get('[role=dialog]').should('exist')
-      cy.get('[data-slot="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="combobox-trigger"]').click()
+      cy.get('[data-slot="combobox-content"]').should('exist')
 
       cy.get('[data-slot="search"] [data-slot="input"]')
         .should('be.focused')
@@ -566,7 +575,7 @@ describe('MultiSelect', () => {
       cy.mount(MultiSelect, {
         props: { options, label: 'Fruits' },
       })
-      cy.get('[data-slot="trigger"]').then(($trigger) => {
+      cy.get('[data-slot="combobox-trigger"]').then(($trigger) => {
         const id = $trigger.attr('id')!
         cy.get(`label[for="${id}"]`).should('contain.text', 'Fruits')
       })
@@ -580,7 +589,7 @@ describe('MultiSelect', () => {
           description: 'Pick as many as you like.',
         },
       })
-      cy.get('[data-slot="trigger"]').then(($trigger) => {
+      cy.get('[data-slot="combobox-trigger"]').then(($trigger) => {
         const id = $trigger.attr('id')!
         const describedBy = $trigger.attr('aria-describedby')!
         expect(describedBy).to.equal(`${id}-description`)
@@ -600,7 +609,7 @@ describe('MultiSelect', () => {
           error: 'Pick at least one.',
         },
       })
-      cy.get('[data-slot="trigger"]')
+      cy.get('[data-slot="combobox-trigger"]')
         .should('have.attr', 'aria-invalid', 'true')
         .then(($trigger) => {
           const id = $trigger.attr('id')!
@@ -614,7 +623,7 @@ describe('MultiSelect', () => {
       cy.mount(MultiSelect, {
         props: { options, label: 'Fruits', required: true },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'aria-required',
         'true',
@@ -628,7 +637,7 @@ describe('MultiSelect', () => {
       cy.mount(MultiSelect, {
         props: { options, label: 'Fruits', error: 'Required' },
       })
-      cy.get('[data-slot="trigger"]').should(
+      cy.get('[data-slot="combobox-trigger"]').should(
         'have.attr',
         'data-invalid',
         'true',

@@ -761,7 +761,7 @@ describe('DatePicker', () => {
 
     // Mounting open follows no gesture, so it must not take focus from the
     // page. The default `TextInput` trigger already behaves this way — the
-    // shell passes `:auto-focus="false"` to the popover, so reka's mount
+    // shell passes `:auto-focus="false"` to the popover, so its mount
     // autofocus is cancelled — and a custom `#trigger` now matches it.
     it('leaves focus alone when mounting open with a custom #trigger', () => {
       // The picker renders behind a flag the outside input flips, so focus is

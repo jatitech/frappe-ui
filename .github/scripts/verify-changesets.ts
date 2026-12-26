@@ -6,7 +6,7 @@ import path from 'node:path'
 //   - it changes a shipped file and adds no changeset,
 //   - a changeset names a package other than frappe-ui,
 //   - a changeset asks for `minor` without the `release:minor` label,
-//   - a changeset asks for `major`. v1 takes no major release from a PR.
+//   - a changeset asks for `major` without the `release:major` label.
 //
 // Shipped files are the `files` lists of frappe-ui and create-frappe-ui, plus
 // the package.json of each. Markdown files are docs, so they do not count.
@@ -20,6 +20,7 @@ import path from 'node:path'
 
 const PACKAGE = 'frappe-ui'
 const MINOR_LABEL = 'release:minor'
+const MAJOR_LABEL = 'release:major'
 // The `files` list of each package, split into included and excluded entries.
 const ROOTS = ['.', 'packages/create-frappe-ui'].map((dir) => {
   const files: string[] = JSON.parse(
@@ -78,10 +79,12 @@ for (const { file } of changesets) {
       errors.push(
         `${file}: asks for a minor release. Add the "${MINOR_LABEL}" label, or use patch.`,
       )
-    } else if (bump !== 'patch' && bump !== 'minor') {
+    } else if (bump === 'major' && !labels.includes(MAJOR_LABEL)) {
       errors.push(
-        `${file}: asks for "${bump}". Use patch, or minor with the "${MINOR_LABEL}" label. v1 takes no major release from a PR.`,
+        `${file}: asks for a major release. Add the "${MAJOR_LABEL}" label if the change must break apps.`,
       )
+    } else if (!['patch', 'minor', 'major'].includes(bump)) {
+      errors.push(`${file}: asks for "${bump}". Use patch, minor or major.`)
     }
   }
 }

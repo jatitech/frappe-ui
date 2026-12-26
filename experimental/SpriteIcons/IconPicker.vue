@@ -1,16 +1,15 @@
 <script setup lang="ts">
+import type { ChangeDetails } from '@ui-sdk/core'
 import {
-  ComboboxAnchor,
+  Combobox as ComboboxRoot,
   ComboboxContent,
-  ComboboxEmpty,
   ComboboxInput,
-  ComboboxPortal,
-  ComboboxRoot,
+  ComboboxItem,
+  ComboboxList,
   ComboboxTrigger,
-  ComboboxViewport,
-} from 'reka-ui'
-import { computed, onMounted, ref, watch } from 'vue'
-import { usePortalTarget } from '#composables/usePortalTarget'
+} from '@ui-sdk/vue/combobox'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { usePopupContainer } from '#composables/usePopupContainer'
 import Icon from './Icon.vue'
 
 export interface IconPickerProps {
@@ -33,7 +32,8 @@ const props = withDefaults(defineProps<IconPickerProps>(), {
 
 const emit = defineEmits(['update:modelValue', 'focus', 'blur', 'input'])
 
-const portalTarget = usePortalTarget()
+const { container, mounted } = usePopupContainer()
+const anchorRef = useTemplateRef<HTMLElement>('anchorRef')
 
 const searchTerm = ref(getLabel(props.modelValue || ''))
 const internalModelValue = ref(props.modelValue)
@@ -83,18 +83,31 @@ const onUpdateModelValue = (value: string | null) => {
   isOpen.value = false
 }
 
-const handleInputChange = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  searchTerm.value = target.value
+const handleQueryChange = (value: string, details: ChangeDetails) => {
+  if (details.reason !== 'input-change') return details.cancel()
+  searchTerm.value = value
 
-  if (searchTerm.value === '') {
+  if (value === '') {
     internalModelValue.value = null
     emit('update:modelValue', null)
   }
-  emit('input', searchTerm.value)
+  emit('input', value)
 }
 
-const handleOpenChange = (open: boolean) => {
+const handleValueChange = (value: string | null, details: ChangeDetails) => {
+  // Emptying the field is handled with the query above.
+  if (value === null) return details.cancel()
+  onUpdateModelValue(value)
+}
+
+const handleOpenChange = (open: boolean, details: ChangeDetails) => {
+  const target = details.event?.target
+  const pressedAnchor =
+    details.reason === 'outside-press' &&
+    target instanceof Node &&
+    anchorRef.value?.contains(target)
+  if (pressedAnchor) return details.cancel()
+
   isOpen.value = open
   if (!open) {
     searchTerm.value = internalModelValue.value
@@ -104,7 +117,9 @@ const handleOpenChange = (open: boolean) => {
 }
 
 const handleClick = (event: MouseEvent) => {
-  if (props.openOnClick) {
+  // The chevron toggles the list itself.
+  const onChevron = (event.target as Element).closest('button')
+  if (props.openOnClick && !onChevron) {
     isOpen.value = true
   }
 }
@@ -118,10 +133,6 @@ const handleFocus = (event: FocusEvent) => {
 
 const handleBlur = (event: FocusEvent) => {
   emit('blur', event)
-}
-
-const handleIconClick = (iconName: string) => {
-  onUpdateModelValue(iconName)
 }
 
 const reset = () => {
@@ -149,13 +160,19 @@ defineExpose({
 <template>
   <div class="relative">
     <ComboboxRoot
-      :model-value="internalModelValue"
-      @update:modelValue="onUpdateModelValue"
-      @update:open="handleOpenChange"
-      :ignore-filter="true"
-      :open="isOpen"
+      :value="internalModelValue"
+      :query="searchTerm"
+      :open="mounted && isOpen"
+      :disabled="disabled"
+      :filter="false"
+      auto-highlight="always"
+      :item-to-label="getLabel"
+      @value-change="handleValueChange"
+      @query-change="handleQueryChange"
+      @open-change="handleOpenChange"
     >
-      <ComboboxAnchor
+      <div
+        ref="anchorRef"
         class="flex h-7 w-full items-center justify-between gap-2 rounded-4 px-2 py-1 transition-colors"
         :class="{
           'opacity-50 pointer-events-none': disabled,
@@ -170,56 +187,50 @@ defineExpose({
             :class="internalModelValue ? 'text-ink-gray-8' : 'text-ink-gray-4'"
           />
           <ComboboxInput
-            :value="searchTerm"
-            @input="handleInputChange"
             @focus="handleFocus"
             @blur="handleBlur"
             class="bg-transparent p-0 focus:outline-0 border-0 focus:border-0 focus:ring-0 text-base text-ink-gray-8 h-full placeholder:text-ink-gray-4 w-full"
             :placeholder="placeholder || 'Select an icon...'"
-            :disabled="disabled"
-            autocomplete="off"
           />
         </div>
-        <ComboboxTrigger :disabled="disabled">
+        <ComboboxTrigger aria-label="Show popup">
           <Icon name="chevron-down" class="h-4 w-4 text-ink-gray-5" />
         </ComboboxTrigger>
-      </ComboboxAnchor>
-      <ComboboxPortal :to="portalTarget">
-        <ComboboxContent
-          class="z-[100] w-60 mt-1 bg-surface-elevation-2 overflow-hidden rounded-6 shadow-2xl"
-          position="popper"
-          @openAutoFocus.prevent
-          @closeAutoFocus.prevent
-          :align="props.placement || 'start'"
-        >
-          <ComboboxViewport class="max-h-60 overflow-auto p-2">
-            <ComboboxEmpty
-              v-if="filteredIcons.length === 0"
-              class="text-ink-gray-5 text-base text-center py-1.5 px-2.5"
+      </div>
+      <ComboboxContent
+        class="z-[100] w-60 mt-1 bg-surface-elevation-2 overflow-hidden rounded-6 shadow-2xl"
+        :container="container"
+        :anchor="anchorRef"
+        :align="props.placement || 'start'"
+      >
+        <ComboboxList class="max-h-60 overflow-auto p-2">
+          <div
+            v-if="filteredIcons.length === 0"
+            class="text-ink-gray-5 text-base text-center py-1.5 px-2.5"
+          >
+            <template v-if="searchTerm">
+              No icons found for "{{ searchTerm }}"
+            </template>
+            <template v-else> No icons available. </template>
+          </div>
+          <div v-else class="flex flex-wrap">
+            <ComboboxItem
+              v-for="iconName in filteredIcons.slice(0, props.maxIcons)"
+              :key="iconName"
+              :value="iconName"
+              :label="getLabel(iconName)"
+              :aria-label="getLabel(iconName)"
+              class="w-8 h-8 flex items-center justify-center rounded-4 text-ink-gray-7 data-[highlighted]:bg-surface-gray-3 transition-colors"
+              :class="{
+                'bg-surface-gray-3': internalModelValue === iconName,
+              }"
+              :title="getLabel(iconName)"
             >
-              <template v-if="searchTerm">
-                No icons found for "{{ searchTerm }}"
-              </template>
-              <template v-else> No icons available. </template>
-            </ComboboxEmpty>
-            <div v-if="filteredIcons.length > 0" class="flex flex-wrap">
-              <button
-                v-for="iconName in filteredIcons.slice(0, props.maxIcons)"
-                :key="iconName"
-                @click="handleIconClick(iconName)"
-                type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-4 text-ink-gray-7 hover:bg-surface-gray-3 transition-colors"
-                :class="{
-                  'bg-surface-gray-3': internalModelValue === iconName,
-                }"
-                :title="getLabel(iconName)"
-              >
-                <Icon :name="iconName" class="w-4 h-4" />
-              </button>
-            </div>
-          </ComboboxViewport>
-        </ComboboxContent>
-      </ComboboxPortal>
+              <Icon :name="iconName" class="w-4 h-4" />
+            </ComboboxItem>
+          </div>
+        </ComboboxList>
+      </ComboboxContent>
     </ComboboxRoot>
   </div>
 </template>

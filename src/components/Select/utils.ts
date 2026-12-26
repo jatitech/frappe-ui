@@ -10,13 +10,9 @@ export {
   triggerSizeClasses,
 } from '../shared/selection/utils'
 
-/** Sentinel used to disambiguate options whose value is an empty string. */
-export const EMPTY_VALUE_PREFIX = '__frappe_ui_select_empty__'
-
 /**
- * Inner padding for the trigger's value area. Mirrors the px portion of
- * `triggerSizeClasses` and is used to align the absolutely-positioned
- * `SelectValue` measurement overlay with the rest of the trigger content.
+ * Inner padding for the invisible value text behind a custom trigger. Mirrors
+ * the px portion of `triggerSizeClasses`.
  */
 const triggerContentPaddingMap: Record<SelectionSize, string> = {
   xs: 'px-1.5',
@@ -38,7 +34,7 @@ export function triggerContentPaddingClasses(size: SelectionSize) {
  * Differs from the shared helper in two ways:
  *   - The disabled branch omits `text-ink-gray-4`; Select handles disabled
  *     text color via `data-[disabled]:text-ink-gray-4` on the base classes
- *     (reka's `SelectTrigger` emits `data-disabled` when disabled).
+ *     (ui-sdk's trigger gets `data-disabled` when disabled).
  *   - The ghost variant uses `focus:` rather than `focus-within:` because
  *     the Select trigger is a single button with no focusable descendants.
  */
@@ -66,7 +62,7 @@ export function triggerVariantClasses(
 
 /**
  * Base trigger classes for Select. Includes `data-[placeholder]:` and
- * `data-[disabled]:` text-color rules driven by reka's `SelectTrigger`,
+ * `data-[disabled]:` text-color rules driven by ui-sdk's trigger,
  * which is why Select doesn't reuse the shared base string.
  */
 export const triggerBaseClasses =

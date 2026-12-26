@@ -709,8 +709,9 @@ components spread onto their root element so the vocabulary stays
 consistent.
 
 **`control` versus `trigger` (INP-Q10).** Every input marks its main
-interactive element `data-slot="control"`. `trigger` is reserved for the
-selection family — `Select`, `Combobox` and `MultiSelect` — whose box shows the
+interactive element `data-slot="control"`, except Switch, Radio and Slider,
+whose parts are named by @ui-sdk/vue (`switch`, `radio`, `slider`). `trigger` is
+reserved for the selection family — `Select`, `Combobox` and `MultiSelect` — whose box shows the
 selection and opens the popover. The date and time pickers use `control`: their
 `<input>` is something you type into, so it is a control that also opens a
 panel. Both names would otherwise mean "the thing you click", and an app

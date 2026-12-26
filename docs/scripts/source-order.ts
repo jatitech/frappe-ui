@@ -151,7 +151,7 @@ export function createSourceOrder(program: ts.Program) {
   /**
    * The nodes a union's members are written as, in the order they are written.
    * Two shapes declare one: a union type, and an index into a `const` array —
-   * reka-ui writes its sides as `(typeof SIDE_OPTIONS)[number]`.
+   * for example `(typeof SIDE_OPTIONS)[number]`.
    */
   function unionMemberNodes(
     node: ts.TypeNode | undefined,

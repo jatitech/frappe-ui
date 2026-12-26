@@ -2,7 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import Popover from './Popover.vue'
 import Button from '../Button/Button.vue'
 
-// New-contract slots: #trigger is rendered via reka PopoverTrigger as-child, so
+// New-contract slots: #trigger is rendered via the trigger part with no wrapper, so
 // click/keyboard/aria wiring is automatic — the trigger must NOT bind onClick.
 const NewSlots = {
   trigger: () => h(Button, { 'data-cy': 'trigger' }, () => 'Click me'),
@@ -29,7 +29,7 @@ describe('Popover', () => {
         ),
       )
       cy.get('[data-cy="trigger"]').click()
-      return cy.get('[data-slot="content"]')
+      return cy.get('[data-slot="popover-content"]')
     }
 
     it('opens inline-start on the left in LTR', () => {
@@ -51,9 +51,9 @@ describe('Popover', () => {
     it('auto-wires #trigger to open on click (no manual onClick)', () => {
       cy.mount(Popover, { slots: NewSlots })
 
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.get('[data-cy="content"]').should('have.text', 'Popover content')
     })
 
@@ -62,16 +62,16 @@ describe('Popover', () => {
 
       // Open, then click the trigger again. The trigger click must END closed.
       // Regression: a trigger pointerdown looks "outside" the content, so the
-      // dismissable layer would close it and reka's onOpenToggle would reopen
+      // outside press would close it and the trigger's own click would reopen
       // it — leaving it stuck open (close-then-reopen flicker).
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
     })
 
     it('exposes reactive open state and setOpen to the #trigger slot', () => {
-      // The #trigger click is auto-wired by reka, so the slot must NOT bind its
+      // The #trigger click is auto-wired, so the slot must NOT bind its
       // own onClick (that would double-toggle). It can still read `open` to
       // reflect state — e.g. flip a label or a chevron.
       let setOpen: ((value: boolean) => void) | undefined
@@ -89,7 +89,7 @@ describe('Popover', () => {
 
       cy.get('[data-cy="trigger"]').should('have.text', 'Open')
       cy.then(() => setOpen?.(true))
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.get('[data-cy="trigger"]').should('have.text', 'Close')
     })
 
@@ -107,16 +107,16 @@ describe('Popover', () => {
       })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.get('[data-cy="dismiss"]').click()
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
     })
 
     it('renders #default inside the shared PopoverPanel shell', () => {
       cy.mount(Popover, { slots: NewSlots })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="popover-content"]')
         .find('[data-slot="content-body"]')
         .should('exist')
         .find('[data-cy="content"]')
@@ -127,7 +127,7 @@ describe('Popover', () => {
       cy.mount(Popover, { props: { bare: true }, slots: NewSlots })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="popover-content"]')
         .find('[data-cy="content"]')
         .should('exist')
       cy.get('[data-slot="content-body"]').should('not.exist')
@@ -137,8 +137,8 @@ describe('Popover', () => {
       cy.mount(Popover, { props: { arrow: true }, slots: NewSlots })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]')
-        .find('[data-slot="arrow"]')
+      cy.get('[data-slot="popover-content"]')
+        .find('[data-slot="popover-arrow"]')
         .should('exist')
     })
 
@@ -182,10 +182,10 @@ describe('Popover', () => {
 
       cy.mount(Harness)
 
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
       // Open from an external control, proving the parent owns the state.
       cy.get('[data-cy="external"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
     })
 
     it('emits update:open (and behavior-named open/close)', () => {
@@ -237,7 +237,7 @@ describe('Popover', () => {
       cy.mount(Harness)
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
       cy.get('@onOpen').should('not.have.been.called')
       cy.get('@onClose').should('not.have.been.called')
     })
@@ -246,9 +246,9 @@ describe('Popover', () => {
       cy.mount(Popover, { slots: NewSlots })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.get('body').type('{esc}')
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
     })
 
     it('positions content via side + align', () => {
@@ -258,7 +258,7 @@ describe('Popover', () => {
       })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="popover-content"]')
         .should('have.attr', 'data-side', 'right')
         .and('have.attr', 'data-align', 'end')
     })
@@ -270,7 +270,7 @@ describe('Popover', () => {
       })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]')
+      cy.get('[data-slot="popover-content"]')
         .should('have.attr', 'style')
         .and('include', 'min-width')
     })
@@ -304,9 +304,9 @@ describe('Popover', () => {
         cy.mount(Popover, { slots: NewSlots })
 
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
         cy.get('body').click(0, 0)
-        cy.get('[data-slot="content"]').should('not.exist')
+        cy.get('[data-slot="popover-content"]').should('not.exist')
       })
 
       it('stays open on outside click when dismissible=false', () => {
@@ -316,18 +316,20 @@ describe('Popover', () => {
         })
 
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
         cy.get('body').click(0, 0)
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
       })
 
       it('closes on Escape when dismissible (default)', () => {
         cy.mount(Popover, { slots: NewSlots })
 
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('exist')
-        cy.get('[data-slot="content"]').trigger('keydown', { key: 'Escape' })
-        cy.get('[data-slot="content"]').should('not.exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').trigger('keydown', {
+          key: 'Escape',
+        })
+        cy.get('[data-slot="popover-content"]').should('not.exist')
       })
 
       it('stays open on Escape when dismissible=false', () => {
@@ -337,9 +339,11 @@ describe('Popover', () => {
         })
 
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('exist')
-        cy.get('[data-slot="content"]').trigger('keydown', { key: 'Escape' })
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').trigger('keydown', {
+          key: 'Escape',
+        })
+        cy.get('[data-slot="popover-content"]').should('exist')
       })
     })
 
@@ -348,7 +352,7 @@ describe('Popover', () => {
         cy.mount(Popover, { slots: NewSlots, props: { trigger: 'manual' } })
 
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('not.exist')
+        cy.get('[data-slot="popover-content"]').should('not.exist')
       })
 
       it('stays open when the trigger is clicked while open', () => {
@@ -372,9 +376,9 @@ describe('Popover', () => {
         })
 
         cy.mount(Harness)
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
         cy.get('[data-cy="trigger"]').click()
-        cy.get('[data-slot="content"]').should('exist')
+        cy.get('[data-slot="popover-content"]').should('exist')
       })
     })
 
@@ -382,7 +386,7 @@ describe('Popover', () => {
       cy.mount(Popover, { slots: NewSlots, props: { autoFocus: false } })
 
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.focused().should('have.attr', 'data-cy', 'trigger')
     })
 
@@ -403,11 +407,11 @@ describe('Popover', () => {
       })
 
       cy.mount(Harness)
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
       cy.then(() => popoverRef.value.open())
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
       cy.then(() => popoverRef.value.close())
-      cy.get('[data-slot="content"]').should('not.exist')
+      cy.get('[data-slot="popover-content"]').should('not.exist')
     })
 
     it('exposes contentEl, null while closed', () => {
@@ -429,8 +433,8 @@ describe('Popover', () => {
       cy.mount(Harness)
       cy.then(() => expect(popoverRef.value.contentEl).to.equal(null))
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
-      cy.get('[data-slot="content"]').then(($content) => {
+      cy.get('[data-slot="popover-content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').then(($content) => {
         expect(popoverRef.value.contentEl).to.equal($content[0])
       })
     })
@@ -461,13 +465,13 @@ describe('Popover', () => {
 
       cy.mount(Harness)
       cy.get('[data-cy="trigger"]').click()
-      cy.get('[data-slot="content"]').should('exist')
+      cy.get('[data-slot="popover-content"]').should('exist')
 
       cy.get('[data-cy="reference"]').then(($reference) => {
         const reference = $reference[0].getBoundingClientRect()
         cy.get('[data-cy="trigger"]').then(($trigger) => {
           const trigger = $trigger[0].getBoundingClientRect()
-          cy.get('[data-slot="content"]').then(($content) => {
+          cy.get('[data-slot="popover-content"]').then(($content) => {
             const content = $content[0].getBoundingClientRect()
             expect(content.left).to.be.closeTo(reference.left, 2)
             expect(content.top).to.be.closeTo(reference.bottom + 4, 2)

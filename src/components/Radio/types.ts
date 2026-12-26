@@ -58,6 +58,9 @@ export interface RadioGroupContext {
   size: ComputedRef<ToggleSize>
   padded: ComputedRef<boolean>
   disabled: ComputedRef<boolean>
+  orientation: ComputedRef<'vertical' | 'horizontal'>
+  /** Each option's value by its string form, which is all ui-sdk's radio takes. */
+  values: Map<string, RadioValue>
 }
 
 export const RadioGroupContextKey: InjectionKey<RadioGroupContext> =

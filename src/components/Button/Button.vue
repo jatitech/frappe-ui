@@ -9,15 +9,9 @@ import {
   type SlotsType,
   type VNode,
 } from 'vue'
-import {
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-  injectTooltipProviderContext,
-} from 'reka-ui'
 import { RouterLink } from 'vue-router'
 import Spinner from '../Spinner/Spinner.vue'
-import TooltipBubble from '../Tooltip/TooltipBubble.vue'
+import TooltipRoot from '../Tooltip/TooltipRoot.vue'
 import { warnUnsupportedIconString } from '../../utils/iconString'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { buttonProps, type ThemeVariant } from './types'
@@ -59,10 +53,6 @@ export default defineComponent({
 
     const isDisabled = computed(() => props.disabled || props.loading)
     const hasTooltip = computed(() => Boolean(props.tooltip?.length))
-
-    // Reuse a surrounding <TooltipProvider> (button group) when present so the
-    // group's skip-delay applies to this button instead of a private provider.
-    const parentTooltipProvider = injectTooltipProviderContext(null)
 
     // Re-reads the slots on every update, but its value is the slot function
     // itself, so it only propagates when the slot actually changes. Without
@@ -125,7 +115,7 @@ export default defineComponent({
 
     /**
      * The pressed look is driven by `data-state`, not a prop. A menu primitive
-     * using this Button as its `as-child` trigger already stamps
+     * using this Button as its trigger already stamps
      * `data-state="open"` on it, so a Dropdown/Popover/Select trigger holds the
      * pressed look for free; a standalone toggle sets `data-state="active"`
      * itself.
@@ -391,19 +381,8 @@ export default defineComponent({
       if (!hasTooltip.value) return button
 
       // Tooltip scaffolding renders only when a tooltip is set, so a bare button
-      // ships without any tooltip context, listeners, or pointerdown-to-close.
-      const tooltipRoot = h(TooltipRoot, null, {
-        default: () => [
-          h(TooltipTrigger, { asChild: true }, { default: () => button }),
-          h(TooltipBubble, { text: props.tooltip }),
-        ],
-      })
-
-      // Inside a button group, the provider already exists upstream — mounting
-      // our own here would isolate this button from the shared skip-delay.
-      return parentTooltipProvider
-        ? tooltipRoot
-        : h(TooltipProvider, null, { default: () => tooltipRoot })
+      // ships without any tooltip listeners.
+      return h(TooltipRoot, { text: props.tooltip }, () => button)
     }
   },
 })

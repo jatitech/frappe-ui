@@ -33,8 +33,8 @@ const todos = useList({
 ## What's included
 
 - **[Components](./components/button.md):** buttons, inputs, dialogs, menus,
-  tables and more, built on [Reka UI](https://reka-ui.com) for keyboard and
-  screen reader support.
+  tables and more, built on [ui-sdk](https://ui-sdk.dev) for keyboard and screen
+  reader support.
 - **[Foundations](./foundations/colors.md):** the colors, type scale, radius and
   shadows, as Tailwind classes that switch with dark mode.
 - **[Data fetching](./data-fetching/use-list.md):** `useList`, `useDoc`,
@@ -44,13 +44,12 @@ const todos = useList({
   **[Editor](./molecules/editor.md):** larger pieces for dashboards and rich
   text.
 
-It also works without a Frappe server. The components and styles don't need
-one.
+It also works without a Frappe server. The components and styles don't need one.
 
 ## Built on
 
 [Vue 3](https://vuejs.org), [Tailwind CSS](https://tailwindcss.com),
-[Reka UI](https://reka-ui.com), [TipTap](https://tiptap.dev) and
+[ui-sdk](https://ui-sdk.dev), [TipTap](https://tiptap.dev) and
 [Lucide](https://lucide.dev) icons.
 
 ## Used in

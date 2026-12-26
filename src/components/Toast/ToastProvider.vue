@@ -2,6 +2,7 @@
   <!-- `--toast-offset-bottom` lifts the stack above app chrome at the bottom,
        such as a tab bar. MobileShell sets it to its nav height. -->
   <Toaster
+    ref="toaster"
     :position="documentDir() === 'rtl' ? 'bottom-left' : 'bottom-right'"
     :offset="{ bottom: 'calc(24px + var(--toast-offset-bottom, 0px))' }"
     :mobile-offset="{ bottom: 'calc(16px + var(--toast-offset-bottom, 0px))' }"
@@ -31,12 +32,23 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Toaster } from 'vue-sonner'
 import { documentDir } from '../../utils/document'
+import { keepAboveDialogs } from '../../utils/topLayer'
+import { refElement } from '../shared/AsChild'
 import { showEarlyToasts } from './toast'
 
-onMounted(showEarlyToasts)
+// The toaster's own <section> joins the top layer, so toasts show above an open
+// dialog and their buttons work.
+const toaster = ref()
+let release: (() => void) | undefined
+onMounted(() => {
+  const section = refElement(toaster.value)
+  if (section) release = keepAboveDialogs(section)
+  showEarlyToasts()
+})
+onBeforeUnmount(() => release?.())
 </script>
 
 <style>

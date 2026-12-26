@@ -3,6 +3,7 @@
     <div
       v-if="open && items.length"
       ref="tooltipEl"
+      v-above-dialogs.styled="true"
       data-slot="chart-tooltip"
       class="pointer-events-none fixed z-[100] max-w-xs rounded-6 bg-surface-elevation-2 px-3 py-2 shadow-lg"
       :style="style"
@@ -68,6 +69,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type CSSProperties } from 'vue'
 import { usePortalTarget } from '../../composables/usePortalTarget'
+import { vAboveDialogs } from '../../utils/topLayer'
 import { formatPercent } from '../format'
 import type { ChartTooltipProps, ChartTooltipSlots } from '../types'
 

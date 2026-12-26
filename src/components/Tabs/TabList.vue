@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, provide } from 'vue'
-import { TabsIndicator, TabsList } from 'reka-ui'
+import { TabsIndicator, TabsList } from '@ui-sdk/vue/tabs'
 import {
   browserTabCardClasses,
   tabIndicatorClipClasses,
@@ -58,12 +58,17 @@ const listClasses = computed(() => {
   ]
 })
 
+// `data-visible` arrives with the first measurement. Staying out of the page
+// until then keeps the indicator from sliding in on mount.
+const indicatorBaseClasses =
+  'absolute motion-reduce:transition-none [&:not([data-visible])]:hidden'
+
 // The animated underline indicator sits on the rail: 1px thick, shifted
 // one pixel outward so it overlays the track border.
 const indicatorClasses = computed(() =>
   orientation.value === 'vertical'
-    ? 'end-0 top-0 w-px h-[--reka-tabs-indicator-size] translate-y-[--reka-tabs-indicator-position] translate-x-px rtl:-translate-x-px transition-[height,transform]'
-    : 'left-0 bottom-0 h-px w-[--reka-tabs-indicator-size] translate-x-[--reka-tabs-indicator-position] translate-y-px transition-[width,transform]',
+    ? 'end-0 top-0 w-px h-[--active-tab-height] translate-y-[--active-tab-top] translate-x-px rtl:-translate-x-px transition-[height,transform]'
+    : 'left-0 bottom-0 h-px w-[--active-tab-width] translate-x-[--active-tab-left] translate-y-px transition-[width,transform]',
 )
 
 // Layer that clips the pill indicator's shadow to the track's rounded box.
@@ -82,8 +87,8 @@ const pillIndicatorClasses = computed(() => [
     orientation: orientation.value,
   }),
   orientation.value === 'vertical'
-    ? 'top-0 h-[--reka-tabs-indicator-size] translate-y-[--reka-tabs-indicator-position] transition-[height,transform]'
-    : 'left-0 w-[--reka-tabs-indicator-size] translate-x-[--reka-tabs-indicator-position] transition-[width,transform]',
+    ? 'top-0 h-[--active-tab-height] translate-y-[--active-tab-top] transition-[height,transform]'
+    : 'left-0 w-[--active-tab-width] translate-x-[--active-tab-left] transition-[width,transform]',
 ])
 
 // Sliding card for browser-tab: the indicator IS the active card (opaque
@@ -97,8 +102,8 @@ const browserIndicatorClasses = computed(() => {
     tabRadiusClasses('browser-tab', props.size, base),
     browserTabCardClasses(base),
     vertical
-      ? 'inset-x-0 top-0 h-[--reka-tabs-indicator-size] translate-y-[--reka-tabs-indicator-position] transition-[height,transform]'
-      : 'inset-y-0 left-0 w-[--reka-tabs-indicator-size] translate-x-[--reka-tabs-indicator-position] transition-[width,transform]',
+      ? 'inset-x-0 top-0 h-[--active-tab-height] translate-y-[--active-tab-top] transition-[height,transform]'
+      : 'inset-y-0 left-0 w-[--active-tab-width] translate-x-[--active-tab-left] transition-[width,transform]',
   ]
 })
 
@@ -109,40 +114,64 @@ defineSlots<{
 
 <template>
   <TabsList
-    data-slot="tab-list"
     :data-variant="props.variant"
     :data-size="props.size"
+    :aria-orientation="orientation"
     :class="listClasses"
   >
-    <TabsIndicator
-      v-if="props.variant === 'underline'"
-      aria-hidden="true"
-      data-slot="tab-indicator"
-      class="absolute motion-reduce:transition-none"
-      :class="[indicatorClasses, tabIndicatorMotionClasses]"
-    >
-      <div class="size-full bg-[var(--outline-gray-8)]" />
-    </TabsIndicator>
+    <template #render="{ props: listProps }">
+      <div v-bind="listProps" data-slot="tab-list">
+        <TabsIndicator
+          v-if="props.variant === 'underline'"
+          aria-hidden="true"
+          :class="[
+            indicatorBaseClasses,
+            indicatorClasses,
+            tabIndicatorMotionClasses,
+          ]"
+        >
+          <template #render="{ props: indicatorProps }">
+            <div v-bind="indicatorProps" data-slot="tab-indicator">
+              <div class="size-full bg-[var(--outline-gray-8)]" />
+            </div>
+          </template>
+        </TabsIndicator>
 
-    <!-- Presentational clip layer, deliberately without a `data-slot`: it
-         carries no contract, it only stops the indicator's shadow at the
-         track edge. -->
-    <div v-if="pillTrack" aria-hidden="true" :class="indicatorClipClasses">
-      <TabsIndicator
-        data-slot="tab-indicator"
-        class="pointer-events-none absolute -z-10 motion-reduce:transition-none"
-        :class="[pillIndicatorClasses, tabIndicatorMotionClasses]"
-      />
-    </div>
+        <!-- Presentational clip layer, deliberately without a `data-slot`: it
+             carries no contract, it only stops the indicator's shadow at the
+             track edge. -->
+        <div v-if="pillTrack" aria-hidden="true" :class="indicatorClipClasses">
+          <TabsIndicator
+            class="pointer-events-none -z-10"
+            :class="[
+              indicatorBaseClasses,
+              pillIndicatorClasses,
+              tabIndicatorMotionClasses,
+            ]"
+          >
+            <template #render="{ props: indicatorProps }">
+              <div v-bind="indicatorProps" data-slot="tab-indicator" />
+            </template>
+          </TabsIndicator>
+        </div>
 
-    <TabsIndicator
-      v-if="browserTrack"
-      aria-hidden="true"
-      data-slot="tab-indicator"
-      class="pointer-events-none absolute -z-10 motion-reduce:transition-none"
-      :class="[browserIndicatorClasses, tabIndicatorMotionClasses]"
-    />
+        <TabsIndicator
+          v-if="browserTrack"
+          aria-hidden="true"
+          class="pointer-events-none -z-10"
+          :class="[
+            indicatorBaseClasses,
+            browserIndicatorClasses,
+            tabIndicatorMotionClasses,
+          ]"
+        >
+          <template #render="{ props: indicatorProps }">
+            <div v-bind="indicatorProps" data-slot="tab-indicator" />
+          </template>
+        </TabsIndicator>
 
-    <slot />
+        <slot />
+      </div>
+    </template>
   </TabsList>
 </template>

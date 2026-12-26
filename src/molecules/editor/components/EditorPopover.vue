@@ -1,27 +1,25 @@
 <template>
-  <FocusScope
+  <div
+    ref="panelRef"
     role="dialog"
     :aria-label="dialogLabel"
     tabindex="-1"
-    :loop="loop"
-    :trapped="trapped"
     class="editor-popover border border-outline-gray-2 bg-surface-elevation-2 shadow-2xl outline-none"
     :class="contentClass"
-    @mount-auto-focus="onMountAutoFocus"
-    @unmount-auto-focus="onUnmountAutoFocus"
   >
     <slot />
-  </FocusScope>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { FocusScope } from 'reka-ui'
+import { ref } from 'vue'
+import { useFocusTrap } from '../composables/useFocusTrap'
 
 /**
  * Shared chrome for editor popups mounted via `useFloatingPopup`
  * (link editor, font-color picker, …). It owns the cross-cutting concerns a
  * floating panel needs — border/background/shadow, `role="dialog"` + label, an
- * enter animation, and a looping focus trap (reka-ui `FocusScope`) — so each
+ * enter animation, and a looping focus trap — so each
  * feature only renders its own contents. The corner radius is intentionally NOT
  * owned here: each popup sets its own via `content-class` (e.g. `rounded-5`).
  *
@@ -32,8 +30,7 @@ import { FocusScope } from 'reka-ui'
  * Focus trapping is on by default (standalone dialogs like the link/color
  * editors that own focus), but can be turned off for popups that must leave
  * focus in the editor — e.g. suggestion lists, where the user keeps typing to
- * filter. Trapping those would let FocusScope's MutationObserver steal focus on
- * every keystroke-driven re-render.
+ * filter. Trapping those would take focus from the editor.
  */
 const props = withDefaults(
   defineProps<{
@@ -41,7 +38,7 @@ const props = withDefaults(
     dialogLabel: string
     /** Layout/spacing classes for the panel body (width, padding, flex, …). */
     contentClass?: string | string[]
-    /** Let FocusScope move focus to the first tabbable on open. Defaults `true`. */
+    /** Move focus to the first tabbable on open. Defaults `true`. */
     autofocus?: boolean
     /** Keep focus inside the panel (focus trap). Defaults `true`. */
     trapped?: boolean
@@ -51,17 +48,10 @@ const props = withDefaults(
   { autofocus: true, trapped: true, loop: true },
 )
 
-function onMountAutoFocus(event: Event) {
-  // When the content focuses itself (e.g. the link input autofocuses on its own
-  // nextTick), don't let FocusScope steal focus to the first tabbable on open.
-  if (!props.autofocus) event.preventDefault()
-}
-
-function onUnmountAutoFocus(event: Event) {
-  // Don't restore focus on close: the popup owner returns focus on Escape, and
-  // a deliberate click-outside should keep focus where the user clicked.
-  event.preventDefault()
-}
+const panelRef = ref<HTMLElement | null>(null)
+// Focus is not restored on close: the popup owner returns it on Escape, and a
+// deliberate click outside should keep focus where the user clicked.
+useFocusTrap(panelRef, props)
 </script>
 
 <style scoped>

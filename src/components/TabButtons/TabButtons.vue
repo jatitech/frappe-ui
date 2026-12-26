@@ -8,7 +8,7 @@ import {
   watch,
   watchEffect,
 } from 'vue'
-import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
+import { Radio, RadioGroup } from '@ui-sdk/vue/radio'
 import { RouterLink } from 'vue-router'
 import Pill from '../shared/tabs/Pill.vue'
 import { NativeAnchor, NativeButton } from '../shared/nativeElements'
@@ -76,29 +76,43 @@ const resolvedButtons = computed(() => {
 })
 
 // Selection state. A bound `modelValue` wins; otherwise the component holds
-// its own, so `RadioGroupRoot` is always controlled. Handing it `undefined`
-// would let reka fall back to its own uncontrolled state: the checked pill
-// would change text color while `props.modelValue` stayed `undefined`, so the
-// re-measure watcher below would never fire and the sliding indicator would
-// stay parked — or stay hidden, when nothing was checked at mount.
+// its own, so the indicator below can follow it either way.
 const internalValue = ref<TabButtonValue | undefined>(props.modelValue)
 
-// Handed to `RadioGroupRoot` when nothing is selected, for the same reason
-// `Tabs` does it: an undefined model reads as uncontrolled, and reka would
-// then track the checked item privately where nothing here can see it.
-const NO_SELECTION = '__frappe-ui-tab-buttons-none__'
+const model = computed(() =>
+  props.modelValue !== undefined ? props.modelValue : internalValue.value,
+)
 
-const model = computed({
-  get: () =>
-    props.modelValue !== undefined
-      ? props.modelValue
-      : (internalValue.value ?? NO_SELECTION),
-  set: (value) => {
-    if (value === undefined || value === NO_SELECTION) return
-    internalValue.value = value
-    emit('update:modelValue', value)
-  },
+// ui-sdk takes string values only. `null` keeps the group controlled with
+// nothing checked, and a value no option has counts as nothing checked, so the
+// first enabled option stays reachable with Tab.
+const checkedKey = computed(() => {
+  const option = options.value.find(({ value }) => value === model.value)
+  return option ? String(option.value) : null
 })
+
+function select(value: TabButtonValue) {
+  internalValue.value = value
+  emit('update:modelValue', value)
+}
+
+// Only the keyboard gets here, since each option handles its own click. A key
+// press clicks the option, so a `route` navigates and `onClick` runs the same
+// as for the mouse. The click then selects it.
+function clickOption(key: string | null) {
+  Array.from(trackRef.value?.querySelectorAll<HTMLElement>(TAB_BUTTON) ?? [])
+    .find((el) => el.dataset.value === key)
+    ?.click()
+}
+
+// ui-sdk moves on all four arrows and submits the form on Enter. The group
+// moves along its orientation only, and Enter does nothing.
+function skipUnusedKeys(event: KeyboardEvent) {
+  const unused = props.vertical
+    ? ['Enter', 'ArrowLeft', 'ArrowRight']
+    : ['Enter', 'ArrowUp', 'ArrowDown']
+  if (unused.includes(event.key)) event.preventDefault()
+}
 
 const rootClasses = computed(() => [
   props.fluid ? 'flex w-full' : 'inline-flex shrink-0',
@@ -117,7 +131,7 @@ const rootClasses = computed(() => [
 ])
 
 // Sliding active-pill surface for subtle/ghost, equivalent to TabList's
-// reka TabsIndicator (RadioGroup has no indicator primitive, so the checked
+// TabsIndicator (RadioGroup has no indicator primitive, so the checked
 // item is measured directly). Pills never paint an active background
 // themselves; this layer carries it between selections.
 const pillTrack = computed(
@@ -298,18 +312,26 @@ function tabElement(button: (typeof resolvedButtons.value)[number]) {
   return NativeButton
 }
 
-function tabElementProps(button: (typeof resolvedButtons.value)[number]) {
-  if (!button.disabled && button.route) {
-    return { to: button.route }
+function tabElementProps(
+  button: (typeof resolvedButtons.value)[number],
+  part: Record<string, any>,
+) {
+  if (button.disabled) return part
+  // ui-sdk's own click prevents the default, which would stop a link, and stays
+  // silent on the option that is already selected.
+  const props = { ...part, onClick: () => select(button.value) }
+  if (!button.route && !button.href) return props
+  return {
+    ...props,
+    type: undefined,
+    ...(button.route
+      ? { to: button.route }
+      : {
+          href: button.href,
+          target: '_blank',
+          rel: 'noreferrer noopener',
+        }),
   }
-  if (!button.disabled && button.href) {
-    return {
-      href: button.href,
-      target: '_blank',
-      rel: 'noreferrer noopener',
-    }
-  }
-  return { type: 'button' as const, disabled: button.disabled }
 }
 
 // INP-Q5: the group is one tabstop, so focus goes to the selected option, or
@@ -338,10 +360,11 @@ defineExpose<TabButtonsExposed>({
 </script>
 
 <template>
-  <RadioGroupRoot
-    v-model="model"
-    :orientation="vertical ? 'vertical' : 'horizontal'"
+  <RadioGroup
+    :value="checkedKey"
+    :aria-orientation="vertical ? 'vertical' : 'horizontal'"
     v-bind="$attrs"
+    @value-change="clickOption"
   >
     <div ref="trackRef" data-slot="tab-buttons" :class="rootClasses">
       <!-- Presentational clip layer, deliberately without a `data-slot`: it
@@ -361,72 +384,72 @@ defineExpose<TabButtonsExposed>({
         :class="indicatorClasses"
         :style="indicatorStyle"
       />
-      <RadioGroupItem
+      <Radio
         v-for="button in resolvedButtons"
         :key="button.value"
-        v-slot="{ checked, disabled }"
-        as="template"
         :disabled="button.disabled"
-        :value="button.value"
+        :value="String(button.value)"
+        @keydown="skipUnusedKeys"
       >
-        <component
-          :is="tabElement(button)"
-          v-bind="tabElementProps(button)"
-          data-slot="tab-button"
-          :data-value="button.value"
-          :data-state="checked ? 'active' : 'inactive'"
-          :data-disabled="disabled ? '' : undefined"
-          :aria-label="
-            button.accessibleLabel && !button.visibleLabel
-              ? button.accessibleLabel
-              : undefined
-          "
-          :title="
-            button.accessibleLabel && !button.visibleLabel
-              ? button.accessibleLabel
-              : undefined
-          "
-          :class="[
-            tabShellClasses,
-            tabRadiusClasses(variant, size, browserTabBase(checked)),
-            vertical && 'w-full',
-            fluid && 'flex-1 min-w-0',
-          ]"
-          @click="button.onClick?.($event)"
-        >
-          <Pill
+        <template #render="{ props: part, state: { checked, disabled } }">
+          <component
+            :is="tabElement(button)"
+            v-bind="tabElementProps(button, part)"
+            data-slot="tab-button"
+            :data-value="button.value"
+            :data-state="checked ? 'active' : 'inactive'"
+            :aria-label="
+              button.accessibleLabel && !button.visibleLabel
+                ? button.accessibleLabel
+                : undefined
+            "
+            :title="
+              button.accessibleLabel && !button.visibleLabel
+                ? button.accessibleLabel
+                : undefined
+            "
             :class="[
-              vertical ? 'w-full !justify-start' : '',
-              fluid ? 'w-full' : '',
+              tabShellClasses,
+              tabRadiusClasses(variant, size, browserTabBase(checked)),
+              vertical && 'w-full',
+              fluid && 'flex-1 min-w-0',
             ]"
-            :label="button.label"
-            :icon="button.icon"
-            :icon-left="button.iconLeft"
-            :active="checked"
-            :size="size"
-            :variant="variant"
-            :browser-tab-base="browserTabBase(checked)"
-            :orientation="vertical ? 'vertical' : 'horizontal'"
+            @click="button.onClick?.($event)"
           >
-            <template v-if="$slots.prefix" #prefix>
-              <slot
-                name="prefix"
-                :button="button"
-                :active="checked"
-                :disabled="disabled"
-              />
-            </template>
-            <template v-if="$slots.suffix" #suffix>
-              <slot
-                name="suffix"
-                :button="button"
-                :active="checked"
-                :disabled="disabled"
-              />
-            </template>
-          </Pill>
-        </component>
-      </RadioGroupItem>
+            <Pill
+              :class="[
+                vertical ? 'w-full !justify-start' : '',
+                fluid ? 'w-full' : '',
+              ]"
+              :label="button.label"
+              :icon="button.icon"
+              :icon-left="button.iconLeft"
+              :active="checked"
+              :size="size"
+              :variant="variant"
+              :browser-tab-base="browserTabBase(checked)"
+              :orientation="vertical ? 'vertical' : 'horizontal'"
+            >
+              <template v-if="$slots.prefix" #prefix>
+                <slot
+                  name="prefix"
+                  :button="button"
+                  :active="checked"
+                  :disabled="disabled"
+                />
+              </template>
+              <template v-if="$slots.suffix" #suffix>
+                <slot
+                  name="suffix"
+                  :button="button"
+                  :active="checked"
+                  :disabled="disabled"
+                />
+              </template>
+            </Pill>
+          </component>
+        </template>
+      </Radio>
     </div>
-  </RadioGroupRoot>
+  </RadioGroup>
 </template>

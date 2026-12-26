@@ -48,7 +48,7 @@ runs:
   steps:
     - name: Run Barista
       id: run
-      uses: anthropics/claude-code-action@v1
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
         GH_TOKEN: ${{ inputs.github-token }}

@@ -46,8 +46,10 @@ between the two handles as usual.
 ### Committed values
 
 `update:modelValue` fires on every step of a drag. `value-commit` fires with
-the final value once the drag ends. Each key press also changes the value in
-one step, so it fires both events.
+the final value once the drag ends. A key press changes the value on each step
+too, and `value-commit` fires when the key is released.
+
+In a range, a handle stops at its neighbour. Handles never cross.
 
 ### Width
 
@@ -81,7 +83,7 @@ Each handle has `role="slider"` and is in the tab order.
 | ------------------------------------ | ------------------------------- |
 | `ArrowLeft` `ArrowDown` / `ArrowRight` `ArrowUp`                    | Decrease / increase by `step`   |
 | `Shift` + arrow, `PageDown` / `PageUp` | Decrease / increase by 10 steps |
-| `Home` / `End`                       | Set the first handle to `min` / the last handle to `max` |
+| `Home` / `End`                       | Set the focused handle to `min` / `max`, or to its neighbour's value in a range |
 
 ### Names
 

@@ -7,6 +7,7 @@
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { usePortalTarget } from '#composables/usePortalTarget'
+import { vAboveDialogs } from '#utils/topLayer'
 import type { ResizeGuide } from '#molecules/editor/composables/useNodeViewResize'
 import { MEDIA_CORNER_GRIP_INSET } from './media-node-view-utils'
 
@@ -51,14 +52,16 @@ const portalTarget = usePortalTarget()
 <template>
   <template v-if="current">
     <Teleport v-if="current.snap" :to="portalTarget ?? 'body'">
-      <div
-        class="pointer-events-none fixed z-50 w-px -translate-x-1/2 bg-surface-gray-7"
-        :style="{
-          left: `${current.snap.line.x}px`,
-          top: `${current.snap.line.top}px`,
-          height: `${current.snap.line.height}px`,
-        }"
-      />
+      <div v-above-dialogs="true">
+        <div
+          class="pointer-events-none fixed z-50 w-px -translate-x-1/2 bg-surface-gray-7"
+          :style="{
+            left: `${current.snap.line.x}px`,
+            top: `${current.snap.line.top}px`,
+            height: `${current.snap.line.height}px`,
+          }"
+        />
+      </div>
     </Teleport>
     <div
       ref="labelEl"

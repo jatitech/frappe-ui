@@ -1,9 +1,6 @@
-import type { Component, InjectionKey, Ref } from 'vue'
+import type { Component } from 'vue'
 import type { ButtonProps } from '../Button'
 import type { Action } from '../shared/action'
-
-export const dialogDescriptionKey: InjectionKey<Ref<number>> =
-  Symbol('dialog-description')
 
 export type DialogSize =
   | 'xs'

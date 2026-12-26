@@ -22,8 +22,10 @@ import CommandPaletteInput from './CommandPaletteInput.vue'
 import CommandPaletteItem from './CommandPaletteItem.vue'
 import CommandPaletteList from './CommandPaletteList.vue'
 
-// jsdom has no layout, so reka's scroll-the-highlight-into-view call throws.
+// jsdom has no layout, so ui-sdk's scroll-the-highlight-into-view call throws.
 Element.prototype.scrollIntoView = vi.fn()
+// Nor does it know what is visible, which ui-sdk asks before it focuses a field.
+Element.prototype.checkVisibility = () => true
 
 let app: App | null = null
 
@@ -109,14 +111,14 @@ function input() {
   ) as HTMLInputElement
 }
 
-/** Reka defers its highlight work by a tick of its own. */
+/** The highlight follows a render by a tick of its own. */
 async function flush() {
   await nextTick()
   await nextTick()
   await nextTick()
 }
 
-/** Reka listens for the navigation keys on the filter field. */
+/** ui-sdk listens for the navigation keys on the filter field. */
 function press(key: string) {
   input().dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
@@ -266,9 +268,9 @@ describe('CommandPalette', () => {
   })
 
   it('lets go of the highlight when the filter empties the list', async () => {
-    // Reka keeps the highlight on a row the filter has unmounted, so the field
-    // goes on pointing `aria-activedescendant` at an id that has left the
-    // document. axe grades that critical, and the empty state is announcing at
+    // A highlight left on a row the filter has unmounted would point the field's
+    // `aria-activedescendant` at an id that has left the document. axe grades
+    // that critical, and the empty state is announcing at
     // the same time.
     const { query } = mount()
     await flush()
@@ -316,7 +318,7 @@ describe('CommandPalette', () => {
     await flush()
     const item = items()[1]
 
-    // `pointermove` and nothing else. Reka binds no mouse event, so the wrong
+    // `pointermove` and nothing else. ui-sdk binds no mouse event, so the wrong
     // name is a silent no-op: the row never moves and an assertion about the
     // highlight reads the row that was already there.
     item.dispatchEvent(new Event('mouseover', { bubbles: true }))
@@ -328,7 +330,7 @@ describe('CommandPalette', () => {
     await flush()
     expect(item.getAttribute('data-state')).toBe('active')
     expect(items()[0].getAttribute('data-state')).toBeNull()
-    // Reka highlights on hover with focus off, so the caret stays where the
+    // ui-sdk highlights on hover with focus off, so the caret stays where the
     // user is typing while the pointer roams.
     expect(document.activeElement).toBe(input())
   })
@@ -548,7 +550,7 @@ describe('CommandPalette', () => {
 
   it('warns about an item the filter can never narrow away', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    // Reka warns about the dialog description here too, so read ours only.
+    // Other warnings can land here too, so read ours only.
     const ours = () =>
       warn.mock.calls
         .flat()
@@ -640,10 +642,9 @@ describe('CommandPalette', () => {
     warn.mockRestore()
   })
 
-  it('leaves no row marked selected when the handler keeps it open', async () => {
-    // `preventDefault` is how a handler keeps the palette open, and it is also
-    // how reka is told not to record the pick, so no row can end up selected
-    // while the palette is on screen. `active` is the only row state there is.
+  it('marks only the highlighted row when the handler keeps it open', async () => {
+    // `preventDefault` is how a handler keeps the palette open, and a palette
+    // records no pick, so no row can end up selected while the palette is on screen. `active` is the only row state there is.
     const rows = [{ title: 'One' }, { title: 'Two' }]
     const Harness = defineComponent({
       setup() {
@@ -673,13 +674,77 @@ describe('CommandPalette', () => {
     items()[1].click()
     await flush()
     expect(items().map((item) => item.getAttribute('aria-selected'))).toEqual([
-      'false',
+      'true',
       'false',
     ])
     expect(items().map((item) => item.getAttribute('data-state'))).toEqual([
       'active',
       null,
     ])
+  })
+
+  it('marks only the highlighted row aria-selected as the highlight moves', async () => {
+    mount()
+    await flush()
+    const selected = () =>
+      document.querySelectorAll('[role="option"][aria-selected="true"]').length
+    expect(selected()).toBe(1)
+    press('ArrowDown')
+    await flush()
+    expect(items()[1].getAttribute('data-state')).toBe('active')
+    expect(items()[1].getAttribute('aria-selected')).toBe('true')
+    expect(selected()).toBe(1)
+  })
+
+  it('stops at both ends of the list', async () => {
+    mount()
+    await flush()
+    press('ArrowUp')
+    await flush()
+    expect(items()[0].getAttribute('data-state')).toBe('active')
+    for (let i = 0; i < 5; i++) press('ArrowDown')
+    await flush()
+    expect(items()[2].getAttribute('data-state')).toBe('active')
+  })
+
+  it('closes on Escape and keeps the typed text out of its way', async () => {
+    const onUpdateOpen = vi.fn()
+    const { query } = mount({ query: 'sett', onUpdateOpen })
+    await flush()
+    press('Escape')
+    await flush()
+    expect(onUpdateOpen).toHaveBeenCalledWith(false)
+    expect(query.value).toBe('sett')
+  })
+
+  it('does not pick a disabled item', async () => {
+    const onSelect = vi.fn()
+    const Harness = defineComponent({
+      setup() {
+        return () =>
+          h(CommandPalette, { open: true, onSelect }, () => [
+            h(CommandPaletteList, () => [
+              h(CommandPaletteItem, { value: 'x', disabled: true }, () => 'X'),
+            ]),
+          ])
+      },
+    })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    app = createApp(Harness)
+    app.mount(host)
+    await flush()
+    items()[0].click()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('hands the caller a click when Enter picks a row', async () => {
+    const onSelect = vi.fn()
+    mount({ onSelect })
+    await flush()
+    press('Enter')
+    await flush()
+    expect(onSelect.mock.calls[0][1].detail.originalEvent.type).toBe('click')
   })
 
   it('writes the typed text back through `update:query`', async () => {

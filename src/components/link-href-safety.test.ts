@@ -18,7 +18,7 @@ import CommandPalette from '../../experimental/CommandPalette/CommandPalette.vue
 import CommandPaletteList from '../../experimental/CommandPalette/CommandPaletteList.vue'
 import CommandPaletteItem from '../../experimental/CommandPalette/CommandPaletteItem.vue'
 
-// jsdom has no layout, so reka's scroll-the-highlight-into-view call throws.
+// jsdom has no scrollIntoView; a list scrolls its highlighted row into view.
 Element.prototype.scrollIntoView = vi.fn()
 
 const UNSAFE_HREFS = [

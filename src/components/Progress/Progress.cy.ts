@@ -26,7 +26,7 @@ describe('Progress', () => {
       .and('have.attr', 'aria-valuemax', '100')
       // the visible label, not a bare "20%", says what the bar measures
       .and('have.attr', 'aria-label', 'Uploading')
-      .and('have.attr', 'data-state', 'loading')
+      .and('have.attr', 'data-progressing')
   })
 
   it('gives unlabeled bars a generic accessible name', () => {
@@ -46,6 +46,19 @@ describe('Progress', () => {
         .should('have.attr', 'style')
         .and('include', `transform: translateX(${offset}%)`)
     }
+  })
+
+  it('shows exactly the value as filled', () => {
+    cy.mount(Progress, { props: { label: 'label', value: 20, size: 'xl' } })
+
+    // polls until the slide transition, if any, has settled
+    cy.get('[role=progressbar]').should(($track) => {
+      const track = $track[0].getBoundingClientRect()
+      const fill = $track.children()[0].getBoundingClientRect()
+      expect(track.width).to.be.greaterThan(0)
+      expect(fill.width).to.be.closeTo(track.width, 1)
+      expect(fill.right - track.left).to.be.closeTo(track.width * 0.2, 1)
+    })
   })
 
   it('renders the label without a hint', () => {

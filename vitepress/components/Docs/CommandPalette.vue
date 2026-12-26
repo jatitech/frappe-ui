@@ -3,13 +3,13 @@ import { useData, useRouter, withBase } from 'vitepress'
 import { computed, ref, watch } from 'vue'
 import fuzzysort from 'fuzzysort'
 import {
-  ListboxContent,
-  ListboxFilter,
-  ListboxGroup,
-  ListboxGroupLabel,
-  ListboxItem,
-  ListboxRoot,
-} from 'reka-ui'
+  Command,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@ui-sdk/vue/command'
 
 import { Dialog, KeyboardShortcut, toast, useColorScheme } from 'frappe-ui'
 import { pageMarkdown } from './pageMarkdown'
@@ -122,10 +122,8 @@ const hasResults = computed(
 const highlightedLink = ref<string | null>(null)
 // Actions share the list with links, as `action:<id>` values. Only links can
 // open in a new tab.
-const onHighlight = (payload: { value: unknown } | undefined) => {
-  const value = payload?.value
-  highlightedLink.value =
-    typeof value === 'string' && !value.startsWith('action:') ? value : null
+const onHighlight = (value: string | null) => {
+  highlightedLink.value = value?.startsWith('action:') ? null : value
 }
 
 const navigateTo = (item: SidebarItem) => {
@@ -136,13 +134,22 @@ const navigateTo = (item: SidebarItem) => {
 // Native click on the anchor: let the browser handle modifier-clicks
 // (Cmd/Ctrl/Shift/middle-click) via the `href`; only intercept plain
 // clicks to do SPA navigation. Keyboard Enter on the highlighted item
-// reaches here too — Reka synthesises a `.click()` on the element,
+// reaches here too — ui-sdk synthesises a `.click()` on the element,
 // which has no modifiers, so it falls through to `navigateTo`.
 const onItemClick = (e: MouseEvent, item: SidebarItem) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return
   e.preventDefault()
   navigateTo(item)
 }
+
+// ui-sdk clears the search text on Escape. Leave the key to the dialog, which
+// closes.
+const withoutEscape = (field: Record<string, any>) => ({
+  ...field,
+  onKeydown: (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') field.onKeydown(e)
+  },
+})
 
 const onFilterKeydown = (e: KeyboardEvent) => {
   if (e.key !== 'Enter') return
@@ -158,49 +165,53 @@ const onFilterKeydown = (e: KeyboardEvent) => {
 <template>
   <Dialog v-model:open="open" bare size="xl" position="top" padding-top="10vh">
     <template #default>
-      <ListboxRoot
+      <Command
+        v-model:query="filterText"
         class="flex flex-col"
-        highlight-on-hover
-        :model-value="null"
-        @highlight="onHighlight"
+        :filter="false"
+        :loop="false"
+        @value-change="onHighlight"
       >
         <!-- input -->
         <div class="relative">
           <div class="absolute inset-y-0 left-0 flex items-center pl-4.5">
             <span class="lucide-search h-4 w-4 text-ink-gray-6" />
           </div>
-          <ListboxFilter
-            v-model="filterText"
-            auto-focus
+          <CommandInput
+            autofocus
+            aria-label="Search documentation"
             placeholder="Search documentation"
             class="w-full border-none bg-transparent py-3 pl-11.5 pr-4.5 text-base text-ink-gray-7 placeholder-ink-gray-4 focus:ring-0"
-            autocomplete="off"
             @keydown="onFilterKeydown"
-          />
+          >
+            <template #render="{ props }">
+              <input v-bind="withoutEscape(props)" />
+            </template>
+          </CommandInput>
         </div>
 
         <!-- results -->
-        <ListboxContent
+        <CommandList
           class="max-h-96 overflow-auto border-t border-outline-gray-1 dark:border-outline-gray-2"
         >
-          <ListboxGroup
+          <CommandGroup
             v-if="matchedActions.length"
             class="mb-2 mt-4.5 first:mt-3"
           >
-            <ListboxGroupLabel
+            <CommandGroupLabel
               class="mb-2.5 block px-4.5 text-base text-ink-gray-5"
             >
               Actions
-            </ListboxGroupLabel>
+            </CommandGroupLabel>
             <div
               v-for="action in matchedActions"
               :key="action.id"
               class="px-2.5"
             >
-              <ListboxItem
+              <CommandItem
                 :value="`action:${action.id}`"
                 class="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-4 px-2 py-2 text-base font-medium text-ink-gray-7 outline-none data-[highlighted]:bg-surface-gray-3"
-                @select.prevent="runAction(action)"
+                :on-select="() => runAction(action)"
               >
                 {{ action.text }}
                 <code
@@ -208,35 +219,40 @@ const onFilterKeydown = (e: KeyboardEvent) => {
                   class="ml-auto rounded-1 bg-surface-gray-2 px-1.5 text-sm font-normal text-ink-gray-5"
                   >{{ action.hint }}</code
                 >
-              </ListboxItem>
+              </CommandItem>
             </div>
-          </ListboxGroup>
+          </CommandGroup>
 
-          <ListboxGroup
+          <CommandGroup
             v-for="group in groupedResults"
             :key="group.text"
             class="mb-2 mt-4.5 first:mt-3"
           >
-            <ListboxGroupLabel
+            <CommandGroupLabel
               class="mb-2.5 block px-4.5 text-base text-ink-gray-5"
             >
               {{ group.text }}
-            </ListboxGroupLabel>
+            </CommandGroupLabel>
 
             <div v-for="item in group.items" :key="item.link" class="px-2.5">
-              <ListboxItem
-                as="a"
-                :value="item.link"
-                :href="withBase(item.link)"
-                class="flex w-full min-w-0 items-center rounded-4 px-2 py-2 text-base font-medium text-ink-gray-7 outline-none data-[highlighted]:bg-surface-gray-3"
-                @click="onItemClick($event, item)"
-              >
-                <span class="overflow-hidden text-ellipsis whitespace-nowrap">
-                  {{ item.text }}
-                </span>
-              </ListboxItem>
+              <CommandItem :value="item.link">
+                <template #render="{ props }">
+                  <a
+                    v-bind="props"
+                    :href="withBase(item.link)"
+                    class="flex w-full min-w-0 items-center rounded-4 px-2 py-2 text-base font-medium text-ink-gray-7 outline-none data-[highlighted]:bg-surface-gray-3"
+                    @click="onItemClick($event, item)"
+                  >
+                    <span
+                      class="overflow-hidden text-ellipsis whitespace-nowrap"
+                    >
+                      {{ item.text }}
+                    </span>
+                  </a>
+                </template>
+              </CommandItem>
             </div>
-          </ListboxGroup>
+          </CommandGroup>
 
           <div
             v-if="filterText && !hasResults"
@@ -245,7 +261,7 @@ const onFilterKeydown = (e: KeyboardEvent) => {
             No results for "<b class="text-ink-gray-9">{{ filterText }}</b
             >"
           </div>
-        </ListboxContent>
+        </CommandList>
 
         <!-- footer -->
         <div
@@ -270,7 +286,7 @@ const onFilterKeydown = (e: KeyboardEvent) => {
             <span class="whitespace-nowrap">to open</span>
           </div>
         </div>
-      </ListboxRoot>
+      </Command>
     </template>
   </Dialog>
 </template>

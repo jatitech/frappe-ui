@@ -157,10 +157,9 @@ describe('Dialog', () => {
 
     cy.mount(Wrapper)
     cy.get('[role=dialog]').should('exist')
-    // `force` is required for any outside target: a modal Reka dialog sets
-    // `pointer-events: none` on <body>, so nothing outside the content is a hit
-    // target. The dismiss itself is driven by DismissableLayer's document-level
-    // pointerdown listener, which still sees the event.
+    // `force` is required: the viewport covers the backdrop, and a modal dialog
+    // makes the rest of the page inert. ui-sdk's window listener still sees the
+    // press.
     cy.get('.dialog-overlay').click(0, 0, { force: true })
     cy.get('[role=dialog]').should('not.exist')
   })
@@ -717,13 +716,13 @@ describe('Dialog', () => {
     cy.contains('button', 'Save').find('[role="status"]').should('not.exist')
   })
 
-  it('falls back to Reka default focus when nothing is marked', () => {
+  it('falls back to the default focus when nothing is marked', () => {
     cy.mount(Dialog, {
       props: { open: true, title: 'Plain', message: 'No marker here.' },
     })
 
-    // No `[autofocus]` → our handler is a no-op and Reka's FocusScope
-    // takes over. The important contract is that focus lands somewhere
+    // No `[autofocus]` → our composable is a no-op and ui-sdk's own
+    // focus applies. The important contract is that focus lands somewhere
     // inside the dialog (not on the body or a sibling).
     cy.get('[role=dialog]').should('exist')
     cy.focused().closest('[role=dialog]').should('exist')
@@ -755,9 +754,8 @@ describe('Dialog', () => {
     })
 
     cy.contains('button', 'Open dropdown').click()
-    // Reka copies the content's z-index onto its fixed floating wrapper at
-    // mount, so the menu only clears the z-50 dialog because `menuClasses`
-    // carries z-[100]. Hit-test rather than trust paint order.
+    // Both sit in the browser's top layer, where the last one shown is on top.
+    // Hit-test rather than trust it.
     cy.get('.menu-content').should(($menu) => {
       const r = $menu[0].getBoundingClientRect()
       const hit = document.elementFromPoint(

@@ -405,7 +405,7 @@ so the choice is a declared seam or an undeclared one.
 the limits, and `charts.md` states the contract.
 
 **Nothing else hands back a third-party object without an ADR.** That's the line
-that stops "just expose the reka instance" from spreading.
+that stops "just expose the library instance" from spreading.
 
 ### 2.5 Everything gets a type
 

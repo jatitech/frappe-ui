@@ -320,7 +320,7 @@ setTimeout(close, 5000)
 
 Root `class` fallthrough — `<MyDropdown class="my-4">` landing on the root via Vue's default attribute inheritance — is fine. P10 forbids *named class props for inner elements*, not the implicit single binding.
 
-**One exception: `ScrollArea.viewportClass`.** The scrolling viewport is an element reka-ui owns inside the root, so root `class` fallthrough cannot reach it, and layout rules that have to sit on the scroller itself (`[&>div]:h-full`, a grid, a min-width) have nowhere else to go. `data-slot="scroll-area-viewport"` covers styling from a stylesheet; it does not cover a Tailwind utility written at the call site. The prop stays, and it stays the only one: a second class prop needs an ADR.
+**One exception: `ScrollArea.viewportClass`.** The scrolling viewport is an element @ui-sdk/vue owns inside the root, so root `class` fallthrough cannot reach it, and layout rules that have to sit on the scroller itself (`[&>div]:h-full`, a grid, a min-width) have nowhere else to go. `data-slot="scroll-area-viewport"` covers styling from a stylesheet; it does not cover a Tailwind utility written at the call site. The prop stays, and it stays the only one: a second class prop needs an ADR.
 
 The exact data-slot / data-state taxonomy is per component family; each family's spec defines its own values.
 
@@ -342,15 +342,15 @@ The exact data-slot / data-state taxonomy is per component family; each family's
 
 ```html
 <!-- Good — component output -->
-<button data-slot="trigger" data-state="open" data-variant="solid">…</button>
-<div data-slot="content" data-state="open">
-  <div data-slot="item" data-state="active" data-disabled>…</div>
+<button data-slot="menu-trigger" data-state="open" data-variant="solid">…</button>
+<div data-slot="menu-content" data-state="open">
+  <div data-slot="menu-item" data-state="active" data-disabled>…</div>
 </div>
 ```
 ```css
 /* Good — caller CSS */
-[data-slot="trigger"][data-state="open"] { box-shadow: … }
-[data-slot="item"][data-disabled]        { opacity: .5 }
+[data-slot="menu-trigger"][data-state="open"] { box-shadow: … }
+[data-slot="menu-item"][data-disabled]        { opacity: .5 }
 ```
 
 ---
@@ -415,7 +415,7 @@ supported for existing callers. Other components continue to use only `icon`.
 
 **Edge cases:**
 1. **A11y vs visual design.** When a designer wants something a11y forbids (removing the focus ring), the component still ships the baseline. Visual customization happens via data-state hooks (P10), not by stripping the contract.
-2. **Wrapped libs.** Components wrapping `reka-ui` inherit a strong baseline — we audit and document deviations, not start from scratch.
+2. **Wrapped libs.** Components wrapping `@ui-sdk/vue` inherit a strong baseline — we audit and document deviations, not start from scratch.
 3. **Genuine compromises.** Some patterns lack a perfect a11y answer (e.g. virtualized listboxes). Document the deviation in the component spec, pick the least bad option, don't pretend the trade-off doesn't exist.
    - **`PullToRefresh` carve-out.** The pull is a touch shortcut with no keyboard equivalent: a component cannot offer a keyboard pull without adding a control the page did not ask for. It adds no focusable element and announces the refresh in a polite live region. Its docs tell the app to keep another way to reload.
 

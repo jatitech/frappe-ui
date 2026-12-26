@@ -246,20 +246,13 @@ describe('slot-derived computeds follow the slots', () => {
   // standalone close button. A `#title` behind a `v-if` left both wrong at
   // once: no header, and a floating close button in its place.
   it('Dialog brings in the header once #title fills', () => {
+    // Toggled from a ref: the page behind an open dialog is inert, so a button
+    // there takes no click.
+    const show = ref(false)
     const Harness = defineComponent({
       setup() {
-        const show = ref(false)
-
         return () =>
           h('div', [
-            h(
-              'button',
-              {
-                'data-cy': 'toggle',
-                onClick: () => (show.value = !show.value),
-              },
-              'Toggle',
-            ),
             h(
               Dialog,
               { modelValue: true },
@@ -274,10 +267,10 @@ describe('slot-derived computeds follow the slots', () => {
     cy.mount(Harness)
     cy.get('[data-cy="mark"]').should('not.exist')
 
-    cy.get('[data-cy="toggle"]').click({ force: true })
+    cy.then(() => (show.value = true))
     cy.get('[data-cy="mark"]').should('exist')
 
-    cy.get('[data-cy="toggle"]').click({ force: true })
+    cy.then(() => (show.value = false))
     cy.get('[data-cy="mark"]').should('not.exist')
   })
 

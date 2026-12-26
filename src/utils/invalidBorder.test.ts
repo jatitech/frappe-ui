@@ -41,9 +41,19 @@ describe('Inputs with an error draw a red border', () => {
   const cases: [string, any, string, Record<string, unknown>][] = [
     ['TextInput', TextInput, 'input', {}],
     ['Textarea', Textarea, 'textarea', {}],
-    ['Select', Select, '[data-slot="trigger"]', { options: ['A', 'B'] }],
-    ['Combobox', Combobox, '[data-slot="trigger"]', { options: ['A', 'B'] }],
-    ['MultiSelect', MultiSelect, '[data-slot="trigger"]', { options: ['A'] }],
+    ['Select', Select, '[data-slot="select-trigger"]', { options: ['A', 'B'] }],
+    [
+      'Combobox',
+      Combobox,
+      '[data-slot="combobox-trigger"]',
+      { options: ['A', 'B'] },
+    ],
+    [
+      'MultiSelect',
+      MultiSelect,
+      '[data-slot="combobox-trigger"]',
+      { options: ['A'] },
+    ],
   ]
 
   function borderOf(

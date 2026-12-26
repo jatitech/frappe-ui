@@ -212,7 +212,7 @@ describe('ChartLegend', () => {
     const inline = () => cy.get('[data-slot="chart-legend"] [aria-pressed]')
     const more = () =>
       cy.get('[data-slot="chart-legend"] [aria-label$="more series"]')
-    const list = () => cy.get('[data-slot="content"][role="listbox"]')
+    const list = () => cy.get('[data-slot="combobox-content"]')
     const rows = () => list().find('[role="option"]')
 
     // A parent that owns the hidden set the way a chart does, refusals
