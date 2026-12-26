@@ -3,9 +3,10 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, h, nextTick, reactive } from 'vue'
+import { createApp, h, nextTick, reactive, type App } from 'vue'
 import { createAgent } from '@ui-sdk/vue/agent'
 import { Breadcrumbs } from './components/Breadcrumbs'
+import { ListHeaderCellSort } from './molecules/list'
 import { Dialog } from './components/Dialog'
 import { Select } from './components/Select'
 import type { SelectOptionValue } from './components/Select/types'
@@ -17,10 +18,13 @@ import { Tag } from './components/Tag'
 
 const agent = createAgent()
 
+const mounted: App[] = []
+
 async function mountPage(render: () => any) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const app = createApp({ render })
+  mounted.push(app)
   app.mount(host)
   await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
@@ -28,7 +32,9 @@ async function mountPage(render: () => any) {
 }
 
 describe('agent-ready pilot', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    for (const app of mounted.splice(0)) app.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 0))
     document.body.innerHTML = ''
   })
 
@@ -229,6 +235,30 @@ describe('agent-ready pilot', () => {
 
     const result = await agent.act({
       steps: [{ ref: 'Search', action: 'press' }],
+    })
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(pressed).toBe(true)
+  })
+
+  it('an agent can find and press a sortable list header', async () => {
+    let pressed = false
+    await mountPage(() =>
+      h(
+        ListHeaderCellSort,
+        {
+          onClick: () => {
+            pressed = true
+          },
+        },
+        { default: () => 'Name' },
+      ),
+    )
+
+    const names = agent.snapshot().map((item) => item.label)
+    expect(names, 'Name is missing from the snapshot').toContain('Name')
+
+    const result = await agent.act({
+      steps: [{ ref: 'Name', action: 'press' }],
     })
     expect(result.ok, result.error?.message).toBe(true)
     expect(pressed).toBe(true)
