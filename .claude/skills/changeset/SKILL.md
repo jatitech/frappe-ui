@@ -34,7 +34,7 @@ Tests, stories, playgrounds and Markdown files do not count, even inside
 | Bug fix, or a visual or behavior correction | `patch` |
 | New public API: a component, prop, slot, event, export or token | `minor` |
 | Deprecation of a public API | `minor` |
-| Breaking change | Stop. Ask a maintainer. v1 takes no major release from a PR. |
+| Breaking change | Stop. Ask a maintainer. `major` needs the `release:major` label, and only a maintainer adds it. |
 
 `minor` needs the `release:minor` label on the PR. A maintainer adds it.
 Without the label, the check fails. Say in the PR description why the change
