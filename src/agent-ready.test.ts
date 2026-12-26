@@ -131,7 +131,8 @@ describe('agent-ready pilot', () => {
         Tabs,
         {
           modelValue: state.view,
-          'onUpdate:modelValue': (value: string) => (state.view = value),
+          'onUpdate:modelValue': (value: string | number) =>
+            (state.view = String(value)),
         },
         () => [
           h(TabList, null, () => [
