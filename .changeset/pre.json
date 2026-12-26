@@ -1,0 +1,8 @@
+{
+  "mode": "pre",
+  "tag": "jatitech",
+  "initialVersions": {
+    "frappe-ui": "1.3.0"
+  },
+  "changesets": []
+}
