@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, reactive, type App } from 'vue'
 import { createAgent } from '@ui-sdk/vue/agent'
 import { Breadcrumbs } from './components/Breadcrumbs'
@@ -16,6 +16,9 @@ import { SidebarItem, SidebarSection } from './components/Sidebar'
 import { Tree } from './components/Tree'
 import { SidebarRailItem } from './components/SidebarRail'
 import { Tag } from './components/Tag'
+
+// jsdom has no CSS.escape, and ui-sdk calls it 300 ms after an unnamed listbox mounts.
+globalThis.CSS ??= { escape: (value: string) => value } as typeof CSS
 
 const agent = createAgent()
 
@@ -33,9 +36,6 @@ async function mountPage(render: () => any) {
 }
 
 describe('agent-ready pilot', () => {
-  // ui-sdk checks names 300 ms after mount, which can outlive the file's jsdom.
-  afterAll(() => new Promise((resolve) => setTimeout(resolve, 350)))
-
   afterEach(async () => {
     for (const app of mounted.splice(0)) app.unmount()
     await new Promise((resolve) => setTimeout(resolve, 0))
