@@ -1,5 +1,52 @@
 # frappe-ui
 
+## 2.0.0-jatitech.1
+
+### Major Changes
+
+- TextInput and Textarea render ui-sdk's Input and Textarea. Their element now
+  has `data-slot="input"` or `data-slot="textarea"`, where it had
+  `data-slot="control"`. `data-disabled` and `data-required` are presence
+  attributes, with no `"true"` value. Update any selector or style that matches
+  `[data-slot="control"]` on these components. A `data-slot` the caller passes
+  still wins. [#8](https://github.com/frappe/frappe-ui/pull/8)
+
+### Patch Changes
+
+- Button: renders its element through `@ui-sdk/vue`, so an agent can find and
+  press it. The element gets a `data-slot="button"` attribute. Props, classes
+  and events are unchanged, and `onClick` now also receives ui-sdk's second
+  `details` argument. [#8](https://github.com/frappe/frappe-ui/pull/8)
+- CalendarPanel: each day cell renders through `@ui-sdk/vue`, so an agent can
+  pick a date by its full name. Each cell gets a `data-slot="button"` attribute.
+  Keyboard navigation, selection and classes are unchanged. Mounting a calendar
+  takes about twice as long in jsdom, from about 10 ms to about 18 ms.
+  [#8](https://github.com/frappe/frappe-ui/pull/8)
+- Editor: the toolbar, media, table, image and attachment buttons render through
+  `@ui-sdk/vue`, so an agent can find and press them. Each button gets a
+  `data-slot="button"` attribute unless it already sets its own `data-slot`.
+  Pointer and keyboard handlers stay on the native button, so the editor's
+  selection and focus behave as before.
+  [#8](https://github.com/frappe/frappe-ui/pull/8)
+- Editor: clicking an image that is the only content of a list item or quote no
+  longer throws when the editor is first used. Dependency security fixes:
+  tiptap, DOMPurify, markdown-it, ws and others.
+  [#7](https://github.com/frappe/frappe-ui/pull/7)
+- Tree expand toggle, DatePicker year and month buttons, the Sidebar section
+  toggle, and the FunnelChart and PercentageBarChart segments now render their
+  elements through `@ui-sdk/vue`, so an agent can find and press them. Each
+  element gets a `data-slot="button"` attribute unless it already sets its own
+  `data-slot`. Props, classes and events are unchanged.
+  [#8](https://github.com/frappe/frappe-ui/pull/8)
+- Tag, Password, Breadcrumbs, MobileNavItem, SidebarItem and SidebarRailItem:
+  their native buttons now render through `@ui-sdk/vue`, so an agent can find
+  and press them. Each element gets a `data-slot="button"` attribute, unless the
+  component already sets its own `data-slot`. Props, classes and events are
+  unchanged. [#8](https://github.com/frappe/frappe-ui/pull/8)
+- TableSizePicker: the table size follows the pointer only when it moves. A
+  pointer that rests over a cell when the picker opens no longer overrides the
+  keyboard size. [#8](https://github.com/frappe/frappe-ui/pull/8)
+
 ## 2.0.0-jatitech.0
 
 ### Major Changes
