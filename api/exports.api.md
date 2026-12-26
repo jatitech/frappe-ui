@@ -6,7 +6,7 @@
 
 ```ts
 const Alert: unknown
-type AlertAction: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: AlertActionContext) => void | Promise<void>) | undefined; }
+type AlertAction: {} & { theme?: Theme | undefined; size?: Size | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: AlertActionContext) => void | Promise<void>) | undefined; }
 type AlertActionContext: { dismiss: () => void; }
 type AlertActionsSlotProps: AlertActionsSlotProps
 type AlertEmits: AlertEmits
@@ -27,7 +27,7 @@ type BreadcrumbsProps: BreadcrumbsProps
 const Button: unknown
 const ButtonGroup: unknown
 type ButtonGroupSlots: ButtonGroupSlots
-type ButtonProps: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; }
+type ButtonProps: {} & { theme?: Theme | undefined; size?: Size | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; }
 type CacheKey: string | (string | number | boolean | object)[]
 function call: <TResponse = unknown>(method: string, args?: Record<string, any>, options?: CallOptions) => Promise<TResponse>
 const Checkbox: unknown
@@ -105,7 +105,7 @@ const DesktopShell: unknown
 type DesktopShellProps: DesktopShellProps
 const dialog: { confirm: (args: ConfirmArgs) => DialogHandle; prompt: (args: PromptArgs) => DialogHandle; danger: (args: DangerArgs) => DialogHandle; }
 const Dialog: any
-type DialogAction: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: DialogActionContext) => void | Promise<void>) | undefined; }
+type DialogAction: {} & { theme?: Theme | undefined; size?: Size | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: DialogActionContext) => void | Promise<void>) | undefined; }
 type DialogActionContext: { close: () => void; }
 type DialogActionsSlotProps: DialogActionsSlotProps
 type DialogControl: DialogControl
@@ -114,14 +114,14 @@ type DialogHandle: DialogHandle
 type DialogNamespace: { confirm: (args: ConfirmArgs) => DialogHandle; prompt: (args: PromptArgs) => DialogHandle; danger: (args: DangerArgs) => DialogHandle; }
 type DialogPosition: "center" | "top"
 type DialogProps: DialogProps
-type DialogReactiveAction: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: DialogActionContext) => void | Promise<void>) | undefined; } & { loading: boolean; }
+type DialogReactiveAction: {} & { theme?: Theme | undefined; size?: Size | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: DialogActionContext) => void | Promise<void>) | undefined; } & { loading: boolean; }
 const Dialogs: unknown
 type DialogSize: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl" | "7xl"
 type DialogSlotProps: DialogSlotProps
 type DialogSlots: DialogSlots
 type DialogTheme: "blue" | "green" | "red" | "amber"
 const Divider: unknown
-type DividerAction: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: void) => void | Promise<void>) | undefined; } & { label: string; }
+type DividerAction: {} & { theme?: Theme | undefined; size?: Size | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; } & { onClick?: ((context: void) => void | Promise<void>) | undefined; } & { label: string; }
 type DividerProps: DividerProps
 const Dropdown: unknown
 type DropdownActionOption: MenuActionOption
@@ -400,7 +400,7 @@ type TimePickerProps: TimePickerProps
 const toast: ((message: titleT, data?: ExternalToast<Component> | undefined) => string | number) & { success: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; info: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; warning: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; error: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; custom: (component: Component, data?: ExternalToast<Component> | undefined) => string | number; message: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; promise: <ToastData>(promise: PromiseT<ToastData>, data?: PromiseData<ToastData> | undefined) => (string & { unwrap: () => Promise<ToastData>; }) | (number & { unwrap: () => Promise<ToastData>; }) | { unwrap: () => Promise<ToastData>; } | undefined; dismiss: (id?: string | number | undefined) => string | number | undefined; loading: (message: titleT, data?: ExternalToast<Component> | undefined) => string | number; } & { getHistory: () => (ToastT<Component> | ToastToDismiss)[]; getToasts: () => (ToastT<Component> | ToastToDismiss)[]; }
 type ToastAction: Action
 type ToastId: string | number
-type ToastOptions: Omit<ToastT<Component>, "delete" | "type" | "title" | "id" | "promise"> & { id?: string | number | undefined; toasterId?: string | undefined; }
+type ToastOptions: Omit<ToastT<Component>, "type" | "delete" | "title" | "id" | "promise"> & { id?: string | number | undefined; toasterId?: string | undefined; }
 const ToastProvider: unknown
 type ToggleSize: "xs" | "sm" | "md"
 const Tooltip: unknown

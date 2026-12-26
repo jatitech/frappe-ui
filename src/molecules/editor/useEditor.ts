@@ -102,6 +102,10 @@ export function useEditor(
         dragstart: (view) => !view.editable,
       },
     },
+    // tiptap 3.30 adds the trailing node only on the first transaction, not at load.
+    onCreate: ({ editor: created }) => {
+      created.view.dispatch(created.state.tr.setMeta('addToHistory', false))
+    },
     onUpdate: ({ editor: tiptapEditor }) => {
       if (!isCollaborationMode && options.content && !applyingExternalUpdate) {
         const value = serializeContent(tiptapEditor, format)

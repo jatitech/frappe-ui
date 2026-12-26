@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest'
 import { resolvePropValue, _resetResolvePropValue } from './resolvePropValue'
 
 const table = {
@@ -9,7 +17,7 @@ const table = {
 
 const context = { component: 'Badge', prop: 'theme' }
 
-let warn: ReturnType<typeof vi.spyOn>
+let warn: MockInstance<typeof console.warn>
 
 beforeEach(() => {
   _resetResolvePropValue()
